@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Led Map</title>
-<meta name="theme-color" content="#14202b">
+<meta name="theme-color" content="#0e161d">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Led Map">
@@ -15,7 +15,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;600;700&family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet">
-<script>try{var t=localStorage.getItem("ledmap-tema");if(t&&t!=="auto")document.documentElement.setAttribute("data-theme",t)}catch(e){}</script>
+<script>try{var t=localStorage.getItem("ledmap-tema");if(!localStorage.getItem("ledmap-tema-v2")){t="escuro";localStorage.setItem("ledmap-tema","escuro");localStorage.setItem("ledmap-tema-v2","1")}if(t&&t!=="auto")document.documentElement.setAttribute("data-theme",t)}catch(e){}</script>
 </head>
 <body>
 <div class="toast" id="toast" role="status" hidden></div>
@@ -156,17 +156,18 @@
   <div class="top">
     <b class="brand">LED·MAP</b>
     <div class="tabs" role="tablist" aria-label="Áreas" id="tabs">
-      <button class="tab" id="tab-p" role="tab" aria-selected="false" aria-controls="view-p">Projeto</button>
-      <button class="tab" id="tab-m" role="tab" aria-selected="true" aria-controls="view-m">Palco</button>
-      <button class="tab" id="tab-x" role="tab" aria-selected="false" title="Endereçamento: Screen (mapa de pixels), Cabeamento e Composição">Endereçamento</button>
+      <button class="tab" id="tab-p" role="tab" aria-selected="false" aria-controls="view-p"><span class="st-n">1</span><svg class="st-i" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 6a2 2 0 0 1 2-2h4l2 2h6a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2z"/></svg><span class="st-t">Projeto</span></button>
+      <button class="tab" id="tab-m" role="tab" aria-selected="true" aria-controls="view-m"><span class="st-n">2</span><svg class="st-i" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3l9 5-9 5-9-5z"/><path d="M3 13l9 5 9-5"/></svg><span class="st-t">Palco</span></button>
+      <button class="tab" id="tab-x" role="tab" aria-selected="false" title="Endereçamento: Screen (mapa de pixels), Cabeamento e Composição"><span class="st-n">3</span><svg class="st-i" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="5" cy="6" r="2"/><circle cx="19" cy="6" r="2"/><circle cx="12" cy="18" r="2"/><path d="M7 6h10M6 8l5 8M18 8l-5 8"/></svg><span class="st-t">Endereçamento</span></button>
       <!-- os modos do Endereçamento: continuam como vistas próprias, escolhidas pela barra de modos de cada uma -->
       <button class="tab" id="tab-c" role="tab" aria-selected="false" aria-controls="view-c" hidden>Screen</button>
       <button class="tab" id="tab-k" role="tab" aria-selected="false" aria-controls="view-k" hidden>Cabeamento</button>
       <button class="tab" id="tab-n" role="tab" aria-selected="false" aria-controls="view-n" hidden>Composição</button>
-      <button class="tab" id="tab-e" role="tab" aria-selected="false" aria-controls="view-e">Elétrica</button>
-      <button class="tab" id="tab-r" role="tab" aria-selected="false" aria-controls="view-r">Caderno</button>
+      <button class="tab" id="tab-e" role="tab" aria-selected="false" aria-controls="view-e"><span class="st-n">4</span><svg class="st-i" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M13 2L4 14h7l-1 8 9-12h-7z"/></svg><span class="st-t">Elétrica</span></button>
+      <button class="tab" id="tab-r" role="tab" aria-selected="false" aria-controls="view-r"><span class="st-n">5</span><svg class="st-i" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 3h9l4 4v14H6z"/><path d="M14 3v5h5M9 13h7M9 17h7"/></svg><span class="st-t">Caderno</span></button>
     </div>
     <span class="sp"></span>
+    <button class="btn ico" id="gab-top" aria-label="Biblioteca de gabinetes" title="Biblioteca de gabinetes"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="8" height="8" rx="1"/><rect x="13" y="3" width="8" height="8" rx="1"/><rect x="3" y="13" width="8" height="8" rx="1"/><rect x="13" y="13" width="8" height="8" rx="1"/></svg></button>
     <button class="btn" id="undo" aria-label="Desfazer" title="Desfazer (Ctrl+Z)" disabled>↶</button>
     <button class="btn" id="redo" aria-label="Refazer" title="Refazer (Ctrl+Y)" disabled>↷</button>
     <div class="dd">
@@ -257,12 +258,14 @@
   </section>
 
   <section class="view" id="view-r" role="tabpanel" aria-labelledby="tab-r" hidden>
-    <div class="card soon">
+    <div class="r-barra">
       <h2>Caderno</h2>
-      <p>Documento do projeto para imprimir ou enviar.</p>
-      <ul><li>Capa com dados do projeto</li><li>Palco, Screen e cabeamento em desenhos vetoriais</li><li>Tabelas de painéis, portas e energia</li></ul>
-      <p class="note">Em breve. Esta área ainda não calcula nada.</p>
+      <span class="sp"></span>
+      <button class="btn" id="r-print" title="Abre a impressão: escolha “Salvar como PDF” para gerar o arquivo">Imprimir / salvar PDF</button>
+      <button class="btn" id="r-png" title="O diagrama da cadeia de sinal em imagem">Diagrama (PNG)</button>
+      <button class="btn" id="r-csv" title="Lista de portas com carga e estado">Portas (CSV)</button>
     </div>
+    <div id="r-root" class="r-root"></div>
   </section>
 
   <section class="view palco" id="view-m" role="tabpanel" aria-labelledby="tab-m">
@@ -326,6 +329,7 @@
       <div class="rec-barra" id="m-rec-barra" role="status" hidden><span id="m-rec-txt"></span><button class="btn" id="m-rec-ok" type="button">Concluir recorte</button></div>
       <div class="m-vazio" id="m-vazio" hidden><button class="btn" id="add-open3">+ Adicionar o primeiro painel</button></div>
     </div>
+    <div class="m-split3d" id="m-split3d" hidden></div>
     </div>
     <nav class="p-vistas" id="m-vistas" aria-label="Vistas: Frente, Atrás, Esquerda, Direita, Topo (teclas 1 a 5) e 3D (tecla 0)"></nav>
     <aside class="p-estudio" id="m-estudio" aria-label="Estúdio">

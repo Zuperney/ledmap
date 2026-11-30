@@ -114,7 +114,10 @@ function criar(alvo, op) {
 
   var scene = new THREE.Scene();
   // tema claro: os gabinetes escuros se destacam do fundo e os contornos mostram onde cada um termina
-  scene.background = new THREE.Color(0xeef1f4);
+  // o fundo segue o tema do app (--bg); no tema escuro, contornos e grade ficam claros
+  var corBg = (getComputedStyle(document.documentElement).getPropertyValue("--bg") || "").trim() || "#eef1f4";
+  var fundo = new THREE.Color(corBg), escuroTema = (fundo.r * 0.299 + fundo.g * 0.587 + fundo.b * 0.114) < 0.4;
+  scene.background = fundo;
   scene.add(new THREE.HemisphereLight(0xffffff, 0x8a96a3, 1.25));
   var sol = new THREE.DirectionalLight(0xffffff, 1.2); sol.position.set(4, 8, 10); scene.add(sol);
 
@@ -181,14 +184,14 @@ function criar(alvo, op) {
     pintarSel();
     var gArestas = new THREE.BufferGeometry();
     gArestas.setAttribute("position", new THREE.Float32BufferAttribute(arestas.length ? arestas : [0, 0, 0, 0, 0, 0], 3));
-    geo.add(new THREE.LineSegments(gArestas, new THREE.LineBasicMaterial({ color: 0x141a21, transparent: true, opacity: 0.45 })));
+    geo.add(new THREE.LineSegments(gArestas, new THREE.LineBasicMaterial({ color: escuroTema ? 0x9fb2c4 : 0x141a21, transparent: true, opacity: escuroTema ? 0.35 : 0.45 })));
 
     // limites do conjunto no palco (m): enquadramento e chão
     gArestas.computeBoundingBox();
     L = gArestas.boundingBox; cx = (L.min.x + L.max.x) / 2; cy = (L.min.y + L.max.y) / 2; cz = (L.min.z + L.max.z) / 2;
     larg = Math.max(L.max.x - L.min.x, (L.max.z - L.min.z) * 0.7); alt = L.max.y - L.min.y;
     var lado = Math.ceil(Math.max(L.max.x - L.min.x, L.max.z - L.min.z, alt) / 2 + 6);
-    var grade = new THREE.GridHelper(lado * 2, lado * 2, 0x9aa5b1, 0xd3d9df);
+    var grade = new THREE.GridHelper(lado * 2, lado * 2, escuroTema ? 0x3d4f5f : 0x9aa5b1, escuroTema ? 0x24323f : 0xd3d9df);
     grade.position.set(Math.round(cx), 0, Math.round(cz));
     geo.add(grade);
     // eixo 0 do Rig (centro do palco), no chão

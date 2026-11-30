@@ -410,3 +410,62 @@ body.rig-3d #view-m .mwrap.mv-2, body.rig-3d #view-m .mwrap.mv-4 { grid-template
   /* abas sem desenho: a largura toda */
   #view-p, #view-e, #view-r { max-width: none; }
 }
+
+/* ===== Etapas numeradas com ícones (no estilo do LEDBRAIN): Projeto → Palco → Endereçamento → Elétrica → Caderno ===== */
+.top .tabs { border: 0; background: none; border-radius: 0; overflow-x: auto; gap: 0; align-items: center; }
+.top .tab { display: inline-flex; align-items: center; gap: 7px; padding: 6px 12px; border: 1px solid transparent; border-radius: 999px; color: var(--muted); font: 600 12px var(--font-data); letter-spacing: .02em; background: none; position: relative; }
+.top .tab + .tab { border-left: 1px solid transparent; margin-left: 14px; }
+.top .tab + .tab::before { content: ""; position: absolute; left: -13px; top: 50%; width: 12px; height: 1px; background: var(--line); }
+.top .tab[hidden] + .tab::before, .top .tab[hidden] + .tab[hidden] + .tab::before { display: none; }
+.top .tab:hover { color: var(--fg); background: var(--panel); border-color: var(--line); }
+.top .tab[aria-selected="true"] { background: color-mix(in srgb, var(--imag) 18%, var(--panel)); color: var(--fg); border-color: var(--imag); }
+.st-n { display: inline-grid; place-items: center; width: 18px; height: 18px; border-radius: 50%; font: 700 10px var(--font-data); background: var(--grid); color: var(--muted); flex: none; }
+.top .tab[aria-selected="true"] .st-n { background: var(--imag); color: var(--bg); }
+.st-i { width: 17px; height: 17px; flex: none; }
+.btn.ico { display: inline-grid; place-items: center; padding: 5px 8px; }
+@media (max-width: 760px) {
+  .top .tab { padding: 6px 8px; margin-left: 8px !important; }
+  .top .tab + .tab::before { left: -8px; width: 7px; }
+  .top .tab:not([aria-selected="true"]) .st-t, .top .tab:not([aria-selected="true"]) .st-n { display: none; }
+}
+
+/* ===== 3D ao lado do 2D (tela larga): o 2D continua editável, o 3D acompanha ao vivo ===== */
+.m-split3d { position: relative; min-width: 0; min-height: 0; background: #0e161d; border-left: 1px solid var(--line); }
+.m-split3d[hidden] { display: none; }
+@media (min-width: 1100px) {
+  body.rig-split #view-m.palco > .mwrap { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) !important; align-items: stretch; }
+  body.rig-split #view-m.palco > .mwrap > .m-split3d { height: 100%; }
+}
+/* o 3D acompanha o tema: no escuro, fundo escuro */
+:root[data-theme="escuro"] .v3d, :root[data-theme="norte"] .v3d, :root[data-theme="instrumento"] .v3d, :root[data-theme="palco"] .v3d, :root[data-theme="contraste"] .v3d { background: var(--bg); }
+.m-split3d .v3d-dica { display: none; }
+
+/* ===== Caderno (etapa 5): ficha do instalador ===== */
+#view-r { max-width: 1280px; }
+.r-barra { display: flex; align-items: center; gap: 8px; margin-bottom: 10px; }
+.r-barra h2 { font-size: 16px; }
+.r-barra .sp { flex: 1; }
+.r-root { display: flex; flex-direction: column; gap: 14px; }
+.r-capa { background: var(--panel); border: 1px solid var(--line); border-radius: 8px; padding: 14px; display: flex; flex-direction: column; gap: 8px; }
+.r-capa h2 { font: 700 22px var(--font-display); letter-spacing: .03em; margin: 0; }
+.r-meta, .r-obs, .r-aviso { margin: 0; font-size: 12px; color: var(--muted); line-height: 1.45; }
+.r-obs { color: var(--fg); white-space: pre-wrap; }
+.r-sec { background: var(--panel); border: 1px solid var(--line); border-radius: 8px; padding: 12px; display: flex; flex-direction: column; gap: 8px; }
+.r-sec h3 { margin: 0; font: 700 14px var(--font-display); letter-spacing: .05em; text-transform: uppercase; color: var(--imag); }
+.r-tab { width: 100%; border-collapse: collapse; font-size: 12px; }
+.r-tab th, .r-tab td { padding: 6px 8px; border-bottom: 1px solid var(--line); text-align: left; }
+.r-tab th { font: 600 10px var(--font-data); color: var(--muted); text-transform: uppercase; letter-spacing: .05em; }
+.r-tab .num { text-align: right; font-variant-numeric: tabular-nums; }
+.r-diagrama { overflow-x: auto; border-radius: 6px; }
+.r-diagrama svg { display: block; width: 100%; min-width: 760px; height: auto; }
+@media print {
+  @page { margin: 12mm; }
+  html:root[data-theme], html:root:not([data-theme]), html:root { --bg: #fff; --panel: #fff; --fg: #111; --muted: #555; --line: #c8cfd6; --grid: #eef1f4; --imag: #1b6fa8; color-scheme: light; }
+  body * { visibility: hidden !important; }
+  #view-r, #view-r * { visibility: visible !important; }
+  #view-r { position: absolute; left: 0; top: 0; width: 100%; max-width: none; display: block !important; }
+  .r-barra { display: none !important; }
+  .r-sec, .r-capa { break-inside: avoid; border-color: #c8cfd6; }
+  .r-diagrama svg { min-width: 0; }
+  body { background: #fff !important; }
+}

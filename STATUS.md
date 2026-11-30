@@ -5,6 +5,10 @@ Objetivo: planejador de rig/canvas/cabeamento de telas LED que substitui o LED L
 
 ## Já feito
 
+- **Visual no estilo LEDBRAIN (30/11/2026).** Etapas numeradas com ícones no topo (1 Projeto → 2 Palco → 3 Endereçamento → 4 Elétrica → 5 Caderno; no celular só o ícone, e o texto na etapa atual); tema escuro como padrão (uma vez, depois vale a escolha do usuário) e o 3D segue o tema; botão de gabinetes na barra de cima; **2D e 3D lado a lado** no Palco (botão na barra das vistas, só em tela ≥ 1100 px, lembra a escolha; o 2D continua editável e o 3D acompanha ao vivo; não anda junto com o Multiview).
+- **Caderno (etapa 5)** deixou de ser "em breve": capa com dados do projeto, gabinetes, Screens, **diagrama da cadeia de sinal** (fonte → processador → portas → gabinetes, desenhado em SVG), tabela de portas e aviso de planejamento; botões Imprimir / salvar PDF (impressão com cores claras), Diagrama (PNG) e Portas (CSV). Código em `caderno.js`.
+- Ainda não feito (ideias do LEDBRAIN): exportar .scr do NovaLCT, XML do Resolume, MVR/Vectorworks/grandMA3, importar modelo de palco (.glb/.obj/MVR), links de edição compartilháveis, etapa de HUB.
+
 - **Correções da análise de 21/11/2026**: falha ao salvar (armazenamento do navegador cheio ou bloqueado) agora mostra uma faixa de aviso com o botão Exportar projeto, até a próxima gravação dar certo (`gravacao.js`, usado pelo projeto, cabeamento, composição e elétrica); no Cabeamento, o Travar da vista e o Travar da porta tinham o mesmo id e se misturavam — o da porta virou "Travar porta"; o deploy do site roda `npm run testar` antes do build (nada é publicado se um teste falhar) e não baixa mais o Electron.
 - **Etapa 5 do PLANO.md (configuração).**
   - **Aba Endereçamento**: Screen, Cabeamento e Composição viraram uma aba só, com a barra de modos no topo (Screen · Cabeamento · Composição); abre no último modo usado.

@@ -82,12 +82,15 @@ function atualizarBotao() {
 }
 export function alternarMultiview() {
   n = n === 1 ? 2 : n === 2 ? 4 : 1;
+  if (n > 1) window.dispatchEvent(new CustomEvent("ledmap:multiview"));
   try { localStorage.setItem(CHAVE, String(n)); } catch (e) {}
   atualizarBotao(); montar();
 }
 
 export function init() {
+  window.addEventListener("ledmap:split", function () { if (n > 1) { n = 1; try { localStorage.setItem(CHAVE, "1"); } catch (e) {} atualizarBotao(); montar(); } });
   try { var s = Number(localStorage.getItem(CHAVE)); if (s === 2 || s === 4) n = s; } catch (e) {}
+  if (n > 1 && document.body.classList.contains("rig-split")) n = 1; // 3D ao lado do 2D e multiview não andam juntos
   var nav = $("m-vistas");
   if (nav) {
     var d = document.createElement("span"); d.className = "p-div"; nav.appendChild(d);
