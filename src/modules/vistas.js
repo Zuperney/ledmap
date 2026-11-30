@@ -26,6 +26,34 @@ var DICA = {
 var TODAS = ORDEM_VISTAS.concat(["3d"]);
 var CHAVE_3D = "ledmap-rig-3d"; // a vista 3D continua aberta depois das recargas (adicionar, excluir painel…)
 var em3D = false;
+// 3D ao lado do 2D (como o LEDBRAIN): o desenho 2D continua editável e o 3D acompanha ao vivo, na metade da direita.
+// Só em tela larga; no 3D de tela inteira (botão 3D) o lado a lado fecha e volta ao sair.
+var CHAVE_SPLIT = "ledmap-split3d", split = false, seqSplit = 0, modSplit = null;
+function larga() { return window.matchMedia && matchMedia("(min-width: 1100px)").matches; }
+function querSplit() { return split && !em3D && larga(); }
+function posicionarSplit() {
+  var caixa = $("m-split3d"), quer = querSplit(), n = ++seqSplit;
+  if (!caixa) return;
+  document.body.classList.toggle("rig-split", quer);
+  caixa.hidden = !quer;
+  var b = $("m-split"); if (b) b.setAttribute("aria-pressed", String(split));
+  if (!quer && !modSplit) return;
+  import("./vista3d.js").then(function (m) {
+    modSplit = m; if (n !== seqSplit) return;
+    if (!quer) { m.fechar3DNoRig(caixa); return; }
+    if (!m.abrir3DNoRig(caixa, { vista: vistaM })) { split = false; guardarSplit(); posicionarSplit(); return; }
+    registrar3D({ atualizar: m.atualizar3D, marcarSel: m.marcarSel3D });
+    m.atualizar3D();
+    requestAnimationFrame(function () { window.dispatchEvent(new Event("resize")); var z = $("m-zfit"); if (z && !em3D) z.click(); }); // o 2D ficou com metade da largura: enquadra de novo
+  }).catch(function () { if (quer) pmsg("Não consegui carregar a Vista 3D. Confira a conexão e tente de novo."); });
+}
+function guardarSplit() { try { localStorage.setItem(CHAVE_SPLIT, split ? "1" : "0"); } catch (e) {} }
+export function alternarSplit() {
+  split = !split; guardarSplit();
+  if (split) window.dispatchEvent(new CustomEvent("ledmap:split", { detail: { on: true } })); // o multiview some (um por vez)
+  posicionarSplit();
+  requestAnimationFrame(function () { window.dispatchEvent(new Event("resize")); if (viewM && !em3D) viewM.enquadrar(); });
+}
 
 export function nomeVista(id) { return id === "3d" ? "3D" : VISTAS[id] ? VISTAS[id].nome : "Frente"; }
 function atual() { return em3D ? "3d" : vistaM; }
@@ -43,7 +71,7 @@ function guardar3D(on) { try { if (on) sessionStorage.setItem(CHAVE_3D, "1"); el
 var seq3D = 0, import3D = false, mod3D = null;
 function posicionar3D() {
   var palco = $("svg-m").closest(".stagebox"), quer = em3D, n = ++seq3D;
-  if (!quer) registrar3D(null);
+  if (!quer && !querSplit()) registrar3D(null);
   // o three.js fica num pedaço à parte: só baixa quando o 3D abre
   if (!quer && !import3D) return;
   import("./vista3d.js").then(function (m) {
@@ -57,6 +85,7 @@ function posicionar3D() {
 
 function setEm3D(on) {
   em3D = on;
+  posicionarSplit();
   if (on && editM) setEditM(false);
   document.body.classList.toggle("rig-3d", on);
   guardar3D(on);
@@ -110,5 +139,15 @@ export function init() {
   var volta = false;
   try { volta = sessionStorage.getItem(CHAVE_3D) === "1"; } catch (e) {}
   if (volta) setEm3D(true);
-  atualizarNav(); posicionar3D();
+  // botão "2D | 3D" na barra de vistas
+  var dv = document.createElement("span"); dv.className = "p-div"; grupo.appendChild(dv);
+  var bs = document.createElement("button"); bs.type = "button"; bs.className = "vbtn"; bs.id = "m-split";
+  bs.innerHTML = '<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><rect x="3" y="5" width="8" height="14" rx="1"/><path d="M14 8l4-2 3 2v7l-3 2-4-2z M14 8l4 2 3-2 M18 10v7"/></svg>';
+  bs.title = "2D e 3D lado a lado (só em tela larga)"; bs.setAttribute("aria-label", "2D e 3D lado a lado");
+  bs.addEventListener("click", alternarSplit);
+  grupo.appendChild(bs);
+  try { var sv = localStorage.getItem(CHAVE_SPLIT); split = sv === null ? larga() : sv === "1"; } catch (e) {}
+  window.addEventListener("ledmap:multiview", function () { if (split) { split = false; guardarSplit(); posicionarSplit(); } });
+  window.addEventListener("resize", function () { if (querSplit() !== document.body.classList.contains("rig-split")) posicionarSplit(); });
+  atualizarNav(); posicionar3D(); posicionarSplit();
 }

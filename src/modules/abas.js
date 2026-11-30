@@ -5,6 +5,7 @@ import { viewK, renderCabling } from "./cabeamento.js";
 import { atualizarResumoProjeto } from "./projeto-ui.js";
 import { renderEletrica } from "./eletrica.js";
 import { renderComp } from "./composicao.js";
+import { renderCaderno } from "./caderno.js";
 
 const TABS = ["p", "m", "c", "k", "n", "e", "r"];
 // Endereçamento: uma aba com três modos (Screen = mapa de pixels, Cabeamento, Composição); cada modo é uma das vistas
@@ -37,6 +38,7 @@ export function showTab(which) {
     if (which === "m") { viewM.apply(); renderCabM(); }
     if (which === "c") viewC.apply();
     if (which === "e") renderEletrica();
+    if (which === "r") renderCaderno(false);
     if (which === "n") { renderComp(); requestAnimationFrame(function () { requestAnimationFrame(renderComp); }); } // de novo depois que a área tem a altura final
     if (which === "k") { renderCabling(); viewK.apply(); }
   }
@@ -53,6 +55,8 @@ export function init() {
     });
   try { var mm = localStorage.getItem("ledmap-modo-end"); if (MODOS.indexOf(mm) >= 0) modoEnd = mm; } catch (e) {}
   document.getElementById("tab-x").addEventListener("click", function () { showTab(modoEnd); });
+  var gt = document.getElementById("gab-top");
+  if (gt) gt.addEventListener("click", function () { var o = document.getElementById("gab-open"); if (o) o.click(); });
   // a barra de modos no topo de cada modo
   MODOS.forEach(function (w) {
     var topo = document.querySelector("#view-" + w + " .of-topo");

@@ -1,0 +1,192 @@
+/* Etapa 5 — Caderno: o que sai do projeto. Diagrama da cadeia de sinal (fonte → processador → portas → gabinetes) e a
+   ficha do instalador (dados do projeto, gabinetes, Screens, portas e energia), prontas para imprimir ou salvar em PDF.
+   Tudo é calculado dos dados que já existem (Palco, Cabeamento, Elétrica); este módulo não guarda nada. */
+import { tiles, groups, res, nf, fmt, gname } from "./core.js";
+import { cabDe, cabNome, pitchMm } from "./gabinetes.js";
+import { ports, routes, cellEl, portState, limiteRota, pname, pcolor, sinalState, resumoScreens } from "./cabeamento.js";
+import { calcular } from "./eletrica.js";
+import { projetoAtivo } from "./projetos.js";
+import { saveFile, pmsg, csv } from "./exportar.js";
+
+var NS = "http://www.w3.org/2000/svg";
+var MONO = "IBM Plex Mono, ui-monospace, Menlo, Consolas, monospace";
+var ultimoSvg = null;
+
+function $(id) { return document.getElementById(id); }
+function h(tag, cls, txt) { var e = document.createElement(tag); if (cls) e.className = cls; if (txt != null) e.textContent = txt; return e; }
+function s(tag, attrs, pai) {
+  var e = document.createElementNS(NS, tag);
+  Object.keys(attrs || {}).forEach(function (k) { e.setAttribute(k, attrs[k]); });
+  if (pai) pai.appendChild(e);
+  return e;
+}
+
+// ---- dados: o que o diagrama e a ficha mostram ----
+export function coletarCadeia() {
+  var porG = {};
+  ports.slice().sort(function (a, b) { return a.n - b.n; }).forEach(function (p) {
+    var r = (routes[p.id] || []).filter(function (k) { return cellEl[k]; });
+    if (!r.length) return;
+    var st = portState(r), lim = limiteRota(r), gid = cellEl[r[0]].t.grp || "", cabs = {};
+    r.forEach(function (k) { cabs[cabNome(cellEl[k].t)] = 1; });
+    (porG[gid] = porG[gid] || []).push({
+      nome: pname(p), n: r.length, load: st.load, lim: lim, pct: lim ? Math.round(st.load / lim * 100) : 0,
+      cls: st.cls, txt: st.txt, cabs: Object.keys(cabs).join(", "), cor: pcolor(p)
+    });
+  });
+  var chaves = groups.map(function (g) { return { id: g.id, nome: gname(g) }; }).concat([{ id: "", nome: "Sem screen" }]);
+  return chaves.map(function (c) { return { id: c.id, nome: c.nome, portas: porG[c.id] || [] }; }).filter(function (g) { return g.portas.length; });
+}
+
+// ---- diagrama de sinal (SVG autônomo, com cores resolvidas: serve para tela, impressão e PNG) ----
+function paleta(claro) {
+  if (claro) return { fundo: "#ffffff", caixa: "#f3f6f9", linha: "#9aa8b5", texto: "#14202b", mudo: "#566877", ok: "#1e8f5e", aviso: "#b86e00", ruim: "#d12f2f", acento: "#1b84c4" };
+  var cs = getComputedStyle(document.documentElement);
+  function v(n, d) { return (cs.getPropertyValue(n) || "").trim() || d; }
+  return { fundo: v("--bg", "#0e161d"), caixa: v("--panel", "#16212a"), linha: v("--line", "#2a3945"), texto: v("--fg", "#e6edf2"), mudo: v("--muted", "#8da0af"), ok: "#3fb27f", aviso: v("--cpiece", "#f2ab35"), ruim: v("--bad", "#ff6b6b"), acento: v("--imag", "#3aa9f2") };
+}
+
+export function desenharDiagrama(claro) {
+  var C = paleta(claro), gs = coletarCadeia(), maxP = sinalState().maxPortas;
+  var W = 1200, ROW = 30, TOP = 56, svg = s("svg", { xmlns: NS, viewBox: "0 0 " + W + " 100", "font-family": MONO });
+  var fundo = s("rect", { x: 0, y: 0, width: W, height: 100, fill: C.fundo }, svg);
+  function txt(pai, x, y, str, tam, cor, peso, ancora) {
+    var t = s("text", { x: x, y: y, "font-size": tam, fill: cor, "font-weight": peso || 400 }, pai);
+    if (ancora) t.setAttribute("text-anchor", ancora);
+    t.textContent = str; return t;
+  }
+  txt(svg, 20, 28, "Cadeia de sinal", 16, C.texto, 700);
+  txt(svg, 20, 44, "fonte → processador → portas → gabinetes (cada quadradinho é um gabinete, na ordem do cabo)", 10, C.mudo);
+  if (!gs.length) {
+    txt(svg, 20, 90, "Nenhuma porta com cabeamento ainda. Trace as portas em Endereçamento › Cabeamento.", 12, C.mudo);
+    svg.setAttribute("viewBox", "0 0 " + W + " 110"); fundo.setAttribute("height", 110);
+    return svg;
+  }
+  var y = TOP, blocos = [];
+  gs.forEach(function (g) {
+    var alto = Math.max(74, g.portas.length * ROW + 10);
+    blocos.push({ g: g, y: y, h: alto }); y += alto + 18;
+  });
+  var total = y + 6;
+  // fonte
+  var fy = TOP + (total - TOP - 24) / 2 - 36;
+  var fonte = s("g", {}, svg);
+  s("rect", { x: 20, y: fy, width: 150, height: 72, rx: 8, fill: C.caixa, stroke: C.acento, "stroke-width": 1.5 }, fonte);
+  txt(fonte, 95, fy + 30, "Fonte de vídeo", 12, C.texto, 700, "middle");
+  txt(fonte, 95, fy + 48, "PC / servidor", 10, C.mudo, 400, "middle");
+  blocos.forEach(function (b) {
+    var g = b.g, cy = b.y + b.h / 2;
+    s("path", { d: "M170," + (fy + 36) + " C210," + (fy + 36) + " 210," + cy + " 250," + cy, fill: "none", stroke: C.linha, "stroke-width": 1.5 }, svg);
+    var pr = s("g", {}, svg);
+    s("rect", { x: 250, y: b.y, width: 180, height: b.h, rx: 8, fill: C.caixa, stroke: C.acento, "stroke-width": 1.5 }, pr);
+    txt(pr, 340, cy - 12, "Processador", 12, C.texto, 700, "middle");
+    var nome = g.nome.length > 22 ? g.nome.slice(0, 21) + "…" : g.nome;
+    txt(pr, 340, cy + 5, nome, 11, C.acento, 600, "middle");
+    txt(pr, 340, cy + 21, g.portas.length + " de " + maxP + " portas", 10, C.mudo, 400, "middle");
+    var y0 = b.y + (b.h - g.portas.length * ROW) / 2;
+    g.portas.forEach(function (p, i) {
+      var py = y0 + i * ROW + ROW / 2, estado = p.cls === "ok" ? C.ok : p.cls === "oc" ? C.aviso : p.cls === "bad" ? C.ruim : C.mudo;
+      s("path", { d: "M430," + cy + " C455," + cy + " 445," + py + " 478," + py, fill: "none", stroke: p.cor, "stroke-width": 1.5 }, svg);
+      s("rect", { x: 478, y: py - 11, width: 74, height: 22, rx: 5, fill: C.caixa, stroke: p.cor, "stroke-width": 1.5 }, svg);
+      txt(svg, 515, py + 4, p.nome.length > 9 ? p.nome.slice(0, 8) + "…" : p.nome, 10, C.texto, 700, "middle");
+      var max = 22, q = Math.min(p.n, max), x = 562;
+      s("line", { x1: 552, y1: py, x2: 562, y2: py, stroke: p.cor, "stroke-width": 1.5 }, svg);
+      for (var k = 0; k < q; k++) { s("rect", { x: x + k * 15, y: py - 6, width: 12, height: 12, rx: 2, fill: p.cor, opacity: 0.85 }, svg); if (k) s("line", { x1: x + k * 15 - 3, y1: py, x2: x + k * 15, y2: py, stroke: p.cor }, svg); }
+      var fim = x + q * 15 + 4;
+      if (p.n > max) txt(svg, fim, py + 4, "+" + (p.n - max), 10, C.mudo);
+      txt(svg, 935, py + 4, p.n + " gab · " + nf(p.load) + " px · " + p.pct + "%", 10, estado, 600);
+      txt(svg, W - 14, py + 4, p.txt, 10, estado, 700, "end");
+    });
+  });
+  svg.setAttribute("viewBox", "0 0 " + W + " " + total); fundo.setAttribute("height", total);
+  return svg;
+}
+
+// ---- tabelas da ficha ----
+function tabela(cabecas, linhas, classes) {
+  var t = h("table", "r-tab"), th = h("thead"), tr = h("tr"), tb = h("tbody");
+  cabecas.forEach(function (c, i) { var e = h("th", classes && classes[i] || "", c); tr.appendChild(e); });
+  th.appendChild(tr); t.appendChild(th);
+  linhas.forEach(function (l) { var r = h("tr"); l.forEach(function (c, i) { var e = h("td", classes && classes[i] || "", c); r.appendChild(e); }); tb.appendChild(r); });
+  t.appendChild(tb);
+  var w = h("div", "tablewrap"); w.appendChild(t); return w;
+}
+function secao(titulo, filho) { var d = h("section", "r-sec"); d.appendChild(h("h3", "", titulo)); d.appendChild(filho); return d; }
+function ek(t, v) { var d = h("div", "ek"); d.appendChild(h("span", "ek-t", t)); d.appendChild(h("b", "ek-v", v)); return d; }
+
+function dadosGabinetes() {
+  var m = {};
+  tiles.forEach(function (t) { var g = cabDe(t), n = res(t).n; if (!m[g.id]) m[g.id] = { g: g, n: 0 }; m[g.id].n += n; });
+  return Object.keys(m).map(function (k) { return m[k]; }).sort(function (a, b) { return b.n - a.n; });
+}
+
+export function renderCaderno(claro) {
+  var raiz = $("r-root");
+  if (!raiz) return;
+  raiz.textContent = "";
+  if (!tiles.length) { raiz.appendChild(h("p", "p-nada", "Adicione painéis no Palco para montar o caderno do projeto.")); return; }
+  var pj = projetoAtivo() || {}, gabs = dadosGabinetes(), cab = 0, px = 0, peso = 0, kva = 0, pw = 0;
+  tiles.forEach(function (t) { var q = res(t), g = cabDe(t); cab += q.n; px += q.total; peso += q.n * g.peso; pw += q.n * g.pw; });
+  try { kva = calcular().total.kVA; } catch (e) {}
+
+  var capa = h("section", "r-capa");
+  capa.appendChild(h("h2", "", pj.nome || "Projeto"));
+  var meta = [pj.cliente && "Cliente: " + pj.cliente, pj.local && "Local: " + pj.local, pj.data && "Data: " + pj.data].filter(Boolean);
+  capa.appendChild(h("p", "r-meta", meta.length ? meta.join("  ·  ") : "Preencha cliente, local e data na etapa 1 (Projeto)."));
+  if (pj.obs) capa.appendChild(h("p", "r-obs", pj.obs));
+  var res0 = h("div", "egrid");
+  res0.appendChild(ek("Painéis", nf(tiles.length))); res0.appendChild(ek("Gabinetes", nf(cab))); res0.appendChild(ek("Pixels", nf(px)));
+  res0.appendChild(ek("Peso", nf(Math.round(peso)) + " kg")); res0.appendChild(ek("Potência máx.", fmt(Math.round(pw / 100) / 10) + " kW")); res0.appendChild(ek("Pico", fmt(Math.round(kva * 10) / 10) + " kVA"));
+  capa.appendChild(res0);
+  raiz.appendChild(capa);
+
+  raiz.appendChild(secao("Gabinetes", tabela(["Modelo", "Qtd", "Pitch (mm)", "Pixels", "Tamanho (m)", "Peso", "Potência máx."],
+    gabs.map(function (o) { var g = o.g; return [(g.marca && g.nome.indexOf(g.marca) !== 0 ? g.marca + " " : "") + g.nome, nf(o.n), fmt(pitchMm(g)), g.rx + " × " + g.ry, fmt(g.mw) + " × " + fmt(g.mh), fmt(Math.round(o.n * g.peso * 10) / 10) + " kg", nf(o.n * g.pw) + " W"]; }),
+    ["", "num", "num", "num", "num", "num", "num"])));
+
+  var rs = resumoScreens(groups);
+  raiz.appendChild(secao("Screens", tabela(["Screen", "Painéis", "Pixels", "Limite/porta", "Portas mín.", "Portas usadas"],
+    rs.map(function (r) { return [r.nome, nf(r.telas), nf(r.px), nf(r.limite), String(r.min), String(r.usadas)]; }), ["", "num", "num", "num", "num", "num"])));
+
+  var cx = h("div", "r-diagrama");
+  var svg = desenharDiagrama(!!claro);
+  cx.appendChild(svg); ultimoSvg = svg;
+  raiz.appendChild(secao("Cadeia de sinal", cx));
+
+  var gs = coletarCadeia(), linhas = [];
+  gs.forEach(function (g) { g.portas.forEach(function (p) { linhas.push([p.nome, g.nome, p.cabs, nf(p.n), nf(p.load), nf(p.lim), p.pct + "%", p.txt]); }); });
+  raiz.appendChild(secao("Portas", linhas.length ? tabela(["Porta", "Screen", "Gabinete", "Gab.", "Carga (px)", "Limite (px)", "%", "Estado"], linhas, ["", "", "", "num", "num", "num", "num", ""])
+    : h("p", "p-nada", "Nenhuma porta traçada. Use Endereçamento › Cabeamento (ou a distribuição automática).")));
+
+  raiz.appendChild(h("p", "r-aviso", "Cálculos para planejamento. Confira os dados do gabinete e do processador no datasheet do fabricante e no software de configuração antes da instalação."));
+}
+
+// ---- saídas ----
+function svgParaPng(svg, nome) {
+  var vb = svg.getAttribute("viewBox").split(" ").map(Number), esc = 2, W = vb[2], H = vb[3];
+  var xml = new XMLSerializer().serializeToString(svg), url = URL.createObjectURL(new Blob([xml], { type: "image/svg+xml;charset=utf-8" })), img = new Image();
+  img.onload = function () {
+    var c = document.createElement("canvas"); c.width = W * esc; c.height = H * esc;
+    var g = c.getContext("2d"); g.fillStyle = "#fff"; g.fillRect(0, 0, c.width, c.height); g.drawImage(img, 0, 0, c.width, c.height);
+    URL.revokeObjectURL(url);
+    c.toBlob(function (b) { if (b) saveFile(nome, b); else pmsg("Não consegui gerar o PNG."); }, "image/png");
+  };
+  img.onerror = function () { URL.revokeObjectURL(url); pmsg("Não consegui gerar o PNG."); };
+  img.src = url;
+}
+
+function portasCsv() {
+  var rows = [["Screen", "Porta", "Gabinete", "Gabinetes", "Carga px", "Limite px", "Uso %", "Estado"]];
+  coletarCadeia().forEach(function (g) { g.portas.forEach(function (p) { rows.push([g.nome, p.nome, p.cabs, p.n, p.load, p.lim, p.pct, p.txt]); }); });
+  return csv(rows);
+}
+
+export function init() {
+  var imp = $("r-print"), png = $("r-png"), cs = $("r-csv");
+  if (imp) imp.addEventListener("click", function () { if (!tiles.length) { pmsg("Adicione painéis antes de imprimir."); return; } window.print(); });
+  if (png) png.addEventListener("click", function () { if (!tiles.length) { pmsg("Adicione painéis antes de exportar."); return; } svgParaPng(desenharDiagrama(true), "cadeia-de-sinal.png"); });
+  if (cs) cs.addEventListener("click", function () { if (!tiles.length) { pmsg("Adicione painéis antes de exportar."); return; } saveFile("portas.csv", portasCsv()); });
+  // na impressão o diagrama sai com cores claras, mesmo no tema escuro
+  window.addEventListener("beforeprint", function () { if (document.body.getAttribute("data-aba") === "r") renderCaderno(true); });
+  window.addEventListener("afterprint", function () { if (document.body.getAttribute("data-aba") === "r") renderCaderno(false); });
+}
