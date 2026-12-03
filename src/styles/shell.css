@@ -69,6 +69,14 @@ body[data-aba="p"] .wrap, body[data-aba="n"] .wrap, body[data-aba="e"] .wrap, bo
 .sinal .hint { font-size: 11px; color: var(--muted); margin: 0; }
 .sinal .srow { display: flex; justify-content: space-between; gap: 8px; font-size: 11px; padding: 3px 0; border-top: 1px solid var(--line); }
 .sinal .srow.bad b { color: var(--bad); }
+.sinal .srow { flex-wrap: wrap; }
+.sinal .sproc { flex-basis: 100%; display: flex; flex-wrap: wrap; gap: 4px 8px; align-items: center; }
+.sinal .sproc select { flex: 1 1 120px; min-width: 0; font: 500 11px var(--font-data); color: var(--fg); background: var(--bg); border: 1px solid var(--line); border-radius: 4px; padding: 3px 4px; }
+.detail .snap:has(#screen-proc) { min-width: 0; max-width: 100%; }
+.detail .snap .nsel { min-width: 0; max-width: 180px; overflow: hidden; }
+.detail .snap .nsel span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.sinal .sprob { flex-basis: 100%; margin: 0; color: var(--bad); font-size: 11px; }
+.lnk { background: none; border: 0; padding: 0; color: var(--imag, #3aa9f2); font: inherit; font-size: 11px; text-decoration: underline; cursor: pointer; text-align: left; }
 .sinal .ka-acoes { display: flex; gap: 6px; flex-wrap: wrap; }
 .sinal .ka-acoes .btn { flex: 1 1 auto; }
 .ka-comp { display: flex; flex-direction: column; gap: 6px; }
@@ -502,3 +510,17 @@ body.rig-3d #view-m .mwrap.mv-2, body.rig-3d #view-m .mwrap.mv-4 { grid-template
 .cv-pre { display: flex; flex-wrap: wrap; gap: 4px; }
 .cv-pre .btn { padding: 3px 6px; font-size: 11px; }
 .cv-m .hint { font-size: 11px; color: var(--muted); margin: 0; max-width: 240px; }
+
+/* seletor de palco (F1) na barra de cima */
+.pal-dd #pal-b { max-width: 200px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.pal-m { min-width: 260px; padding: 8px; gap: 8px; }
+.pal-lista { display: flex; flex-direction: column; gap: 2px; max-height: 40vh; overflow-y: auto; }
+.pal-i { display: flex; flex-direction: column; align-items: flex-start; gap: 1px; text-align: left; }
+.pal-i small { font-size: 10px; color: var(--muted); }
+.pal-i[aria-pressed="true"] { color: var(--imag); cursor: default; }
+.pal-m .fld { display: flex; flex-direction: column; gap: 2px; font-size: 10px; color: var(--muted); }
+.pal-m .fld input { font: 500 13px var(--font-data); color: var(--fg); background: var(--bg); border: 1px solid var(--line); border-radius: 4px; padding: 6px; min-width: 0; }
+.pal-acts { display: flex; flex-wrap: wrap; gap: 4px; }
+.pal-acts .btn { padding: 4px 8px; font-size: 11px; }
+.pal-m .hint { font-size: 11px; color: var(--muted); margin: 0; max-width: 260px; }
+@media (max-width: 600px) { .pal-dd #pal-b { max-width: 84px; padding-left: 6px; padding-right: 6px; } }

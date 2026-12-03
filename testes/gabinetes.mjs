@@ -1,5 +1,5 @@
 // Biblioteca de gabinetes em arquivo (node testes/gabinetes.mjs): exportar, conferir e mesclar sem perder nada.
-import { GABINETES } from "../src/modules/gabinetes.js";
+import { GABINETES, limpaGab } from "../src/modules/gabinetes.js";
 import { arquivoGabinetes, lerArquivoGabinetes, conferirGab, planejarMescla, TIPO_ARQ } from "../src/modules/gab-arquivo.js";
 import { lerProjeto, bancada } from "./util-projeto.mjs";
 
@@ -62,5 +62,15 @@ b.igual(m3.acoes[0].tipo, "atualiza", "fora de uso e com outro tamanho: atualiza
 const proj = lerArquivoGabinetes(lerProjeto("../exemplos/prime-rock-arena-h9.json"));
 b.igual(proj.erro, "", "projeto do Led Map é aceito");
 b.igual(proj.itens.map(i => i.gab.id), ["5"], "o projeto da Arena traz o Absen PL3.9 Pro");
+
+
+// placa receptora: modelo e quantidade por gabinete; sem modelo a quantidade é 0, com modelo vai de 1 a 16
+const base = { id: "9", nome: "Teste", rx: 128, ry: 128, mw: 0.5, mh: 0.5 };
+b.igual([limpaGab(base).placa, limpaGab(base).placas], ["", 0], "sem placa receptora: quantidade 0");
+b.igual([limpaGab({ ...base, placa: " A8s ", placas: 2 }).placa, limpaGab({ ...base, placa: "A8s", placas: 2 }).placas], ["A8s", 2], "A8s, duas por gabinete");
+b.igual(limpaGab({ ...base, placa: "A8s", placas: 99 }).placas, 1, "quantidade fora de 1 a 16 volta a 1");
+b.igual(limpaGab({ ...base, placas: 3 }).placas, 0, "quantidade sem modelo não conta");
+const mescla = planejarMescla([limpaGab(base)], [{ gab: limpaGab({ ...base, placa: "A8s" }) }], {}, () => "x");
+b.igual(mescla.acoes[0].tipo, "atualiza", "importar o mesmo gabinete com a placa preenchida atualiza");
 
 b.fim();

@@ -134,7 +134,10 @@
         <label class="fld">Fator de potência <input type="number" id="g-fp" min="0.3" max="1" step="0.01" inputmode="decimal"></label>
         <label class="fld">Conector de energia <input type="text" id="g-con" maxlength="40" autocomplete="off"></label>
         <label class="fld">Corrente do conector (A) <input type="number" id="g-amp" min="1" max="125" step="1" inputmode="numeric"></label>
+        <label class="fld">Placa receptora <input type="text" id="g-placa" maxlength="40" autocomplete="off" list="g-placas-lista" placeholder="modelo, ex.: A8s"></label>
+        <label class="fld">Placas por gabinete <input type="number" id="g-placas" min="1" max="16" step="1" inputmode="numeric"></label>
       </div>
+      <datalist id="g-placas-lista"><option value="A5s Plus"><option value="A7s Plus"><option value="A8s"><option value="A10s Plus"><option value="A10s Pro"><option value="MRV336"><option value="MRV416"><option value="MRV432"></datalist>
       <label class="fld">Fonte dos dados <input type="text" id="g-fonte" maxlength="160" autocomplete="off" placeholder="datasheet, revisão ou link"></label>
       <div class="prev" id="g-prev"></div>
       <div class="err" id="g-err" role="alert"></div>
@@ -144,6 +147,40 @@
         <span class="sp"></span>
         <button class="btn" id="g-voltar">Voltar</button>
         <button class="btn" id="g-ok" aria-pressed="true">Salvar</button>
+      </div>
+    </div>
+  </div>
+</div>
+<div class="modal" id="proc-modal" role="dialog" aria-modal="true" aria-labelledby="proc-h" hidden>
+  <div class="box gab-box">
+    <div id="proc-v-lista">
+      <h2 id="proc-h">Processadores</h2>
+      <p class="sub">Os processadores deste projeto. Cada Screen escolhe o seu no painel Sinal (Cabeamento) ou na aba Screen, e o limite de portas passa a ser o dele. Números das fichas da NovaStar: confira a ficha atual antes do show.</p>
+      <div class="glist" id="proc-lista"></div>
+      <div class="acts">
+        <span class="sp"></span>
+        <button class="btn" id="proc-fechar">Fechar</button>
+        <button class="btn" id="proc-novo" aria-pressed="true">+ Processador</button>
+      </div>
+    </div>
+    <div id="proc-v-form" hidden>
+      <h2 id="proc-tit">Processador</h2>
+      <label class="fld">Modelo <select id="pr-modelo"></select></label>
+      <div class="two" id="pr-h">
+        <label class="fld">Cartão de saída <select id="pr-cartao"></select></label>
+        <label class="fld">Quantos cartões <input type="number" id="pr-cartoes" min="1" step="1" inputmode="numeric"></label>
+      </div>
+      <div class="two">
+        <label class="fld">Nome (opcional) <input type="text" id="pr-nome" maxlength="40" autocomplete="off" placeholder="ex.: Arena principal"></label>
+        <label class="fld">Portas de reserva <input type="number" id="pr-reserva" min="0" max="256" step="1" inputmode="numeric" title="Portas que ficam livres de propósito (backup, gabinete extra)"></label>
+      </div>
+      <div class="prev" id="pr-ficha"></div>
+      <div class="err" id="pr-err" role="alert"></div>
+      <div class="acts">
+        <button class="btn" id="pr-del">Excluir</button>
+        <span class="sp"></span>
+        <button class="btn" id="pr-voltar">Voltar</button>
+        <button class="btn" id="pr-ok" aria-pressed="true">Salvar</button>
       </div>
     </div>
   </div>
@@ -171,6 +208,21 @@
       <button class="tab" id="tab-r" role="tab" aria-selected="false" aria-controls="view-r"><span class="st-n">5</span><svg class="st-i" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 3h9l4 4v14H6z"/><path d="M14 3v5h5M9 13h7M9 17h7"/></svg><span class="st-t">Caderno</span></button>
     </div>
     <span class="sp"></span>
+    <div class="dd pal-dd">
+      <button class="btn dd-b" id="pal-b" title="Palcos do projeto">Palco 1 ▾</button>
+      <div class="dd-m keep right pal-m" id="pal-m" hidden>
+        <div class="pal-lista" id="pal-lista"></div>
+        <label class="fld">Nome deste palco <input type="text" id="pal-nome" maxlength="40" autocomplete="off"></label>
+        <div class="pal-acts">
+          <button class="btn" id="pal-novo" title="Palco vazio, com canvas próprio">+ Novo palco</button>
+          <button class="btn" id="pal-dup" title="Cópia deste palco: painéis, Screens, cabos, composição e elétrica">Duplicar</button>
+          <button class="btn" id="pal-trazer" title="Traz os palcos de outro projeto do Led Map para este">Trazer de um arquivo…</button>
+          <button class="btn" id="pal-del" hidden>Excluir este palco</button>
+        </div>
+        <p class="hint">Cada palco tem o seu canvas, Screens, cabos e elétrica. Processadores e gabinetes são do projeto.</p>
+        <input type="file" id="pal-file" accept=".json,application/json" hidden>
+      </div>
+    </div>
     <button class="btn ico" id="gab-top" aria-label="Biblioteca de gabinetes" title="Biblioteca de gabinetes"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="8" height="8" rx="1"/><rect x="13" y="3" width="8" height="8" rx="1"/><rect x="3" y="13" width="8" height="8" rx="1"/><rect x="13" y="13" width="8" height="8" rx="1"/></svg></button>
     <button class="btn" id="undo" aria-label="Desfazer" title="Desfazer (Ctrl+Z)" disabled>↶</button>
     <button class="btn" id="redo" aria-label="Refazer" title="Refazer (Ctrl+Y)" disabled>↷</button>
@@ -540,6 +592,7 @@
       <div class="chips" id="chips"></div>
       <div class="detail" id="detail" hidden>
         <label class="snap" for="screen-name">Nome <input type="text" id="screen-name" maxlength="40" autocomplete="off"></label>
+        <label class="snap" for="screen-proc">Processador <select id="screen-proc"></select></label>
         <button class="btn" id="btn-group-move" aria-pressed="true">Mover screen inteira</button>
         <button class="btn" id="btn-del-screen">Excluir screen</button>
         <div class="st" id="screen-stat"></div>
@@ -597,8 +650,9 @@
           <label class="fld">Alerta acima de (% da porta) <input type="number" id="ks-margem" min="50" max="100" step="1" inputmode="numeric"><span class="presets" data-for="ks-margem"><button type="button">85</button><button type="button">90</button><button type="button">100</button></span></label>
           <p class="hint" id="ks-info"></p>
           <button class="btn" id="ks-padrao" hidden>Usar o padrão do projeto</button>
-          <label class="fld">Máximo de portas por Screen <input type="number" id="ks-max" min="1" max="256" step="1" inputmode="numeric"></label>
           <div id="ks-lista"></div>
+          <button class="btn" id="ks-procs">Processadores…</button>
+          <label class="fld">Máximo de portas por Screen sem processador <input type="number" id="ks-max" min="1" max="256" step="1" inputmode="numeric"></label>
         </div>
       </details>
       <details class="sinal" id="k-auto">

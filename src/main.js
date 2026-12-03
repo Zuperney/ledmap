@@ -27,6 +27,8 @@ import { init as init_eletrica } from "./modules/eletrica.js";
 import { init as init_seletor } from "./modules/seletor.js";
 import { init as init_composicao } from "./modules/composicao.js";
 import { init as init_gab_ui } from "./modules/gab-ui.js";
+import { init as init_proc_ui } from "./modules/proc-ui.js";
+import { init as init_palcos_ui } from "./modules/palcos-ui.js";
 import { init as init_rig_cartao } from "./modules/rig-cartao.js";
 import { init as init_menu_contexto } from "./modules/menu-contexto.js";
 import { init as init_screen_cartao } from "./modules/screen-cartao.js";
@@ -64,6 +66,7 @@ init_gaveta();
 init_eletrica();
 init_composicao();
 init_gab_ui();
+init_proc_ui();
 init_rig_cartao();
 init_menu_contexto();
 init_screen_cartao();
@@ -73,6 +76,7 @@ init_vistas();
 init_campos();
 init_palco();
 init_ui();
+init_palcos_ui(); // depois do ui: o menu já tem o abrir e fechar, e o projeto pendente já foi aplicado
 
 iniciarTemas();
 

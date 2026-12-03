@@ -1,7 +1,7 @@
 // Modelo v3 e migração v2 → v3 (node testes/modelo.mjs).
 import * as A from "../src/modules/auto-cabos.js";
 import { limitePx } from "../src/modules/sinal.js";
-import { paraV3, palcoPlano, outrosPalcos, montarV3, juntarProjetos, limpaCanvas, CANVAS_PADRAO, CAMPOS_PALCO, VERSAO } from "../src/modules/modelo.js";
+import { paraV3, palcoPlano, outrosPalcos, montarV3, juntarProjetos, limpaCanvas, CANVAS_PADRAO, CAMPOS_PALCO, VERSAO, novoPalco, duplicarPalco, excluirPalco, anexarProjeto, comPalcoAtivo, proximoIdPalco } from "../src/modules/modelo.js";
 import { lerProjeto, celulasDoProjeto, bancada } from "./util-projeto.mjs";
 
 const b = bancada("Modelo v3");
@@ -47,6 +47,29 @@ b.igual(comArena.palcoAtivo, "s2", "salvar com a Arena aberta marca a Arena como
 b.igual(comArena.palcos.map(p => p.id), ["s1", "s2"], "a ordem dos palcos se mantém");
 b.igual(comArena.gabinetes.map(g => g.id).sort(), ["5", "6"], "os gabinetes do palco guardado não se perdem");
 
+// vários palcos (F1): novo, duplicar, excluir, trocar e trazer de outro arquivo, sem mexer no original
+const antes = JSON.stringify(pr);
+const n3 = novoPalco(pr, "Palco B");
+b.igual([n3.palcoAtivo, n3.palcos.map(p => p.nome)], ["s3", ["Igloo", "Arena", "Palco B"]], "novo palco entra no fim e fica ativo");
+b.igual([palcoPlano(n3).extras, palcoPlano(n3).canvas], [[], CANVAS_PADRAO], "palco novo: sem painéis (lista vazia) e canvas padrão");
+const d3 = duplicarPalco(pr, "s1");
+b.igual(d3.palcos.map(p => [p.id, p.nome]), [["s1", "Igloo"], ["s3", "Igloo (cópia)"], ["s2", "Arena"]], "cópia logo depois do original, com id novo");
+b.igual(palcoPlano(d3).extras, palcoPlano(pr, "s1").extras, "a cópia traz os mesmos painéis");
+b.igual([excluirPalco(pr, "s2").palcos.map(p => p.id), excluirPalco(comPalcoAtivo(pr, "s2"), "s2").palcoAtivo], [["s1"], "s1"], "excluir a Arena aberta volta para o Igloo");
+b.ok(/pelo menos um palco/.test((() => { try { excluirPalco(paraV3(igloo), "s1"); return ""; } catch (e) { return e.message; } })()), "o último palco não sai");
+b.igual(JSON.stringify(pr), antes, "as operações não mexem no projeto original");
+b.igual(proximoIdPalco({ palcos: [{ id: "s1" }, { id: "s7" }] }), "s8", "id do próximo palco");
+// trazer de outro arquivo: o processador p1 que chega colide com o p1 daqui e vira p2, e a Screen passa a apontar o p2
+const comProc = Object.assign(paraV3(igloo), { processadores: [{ id: "p1", modelo: "vx2000pro", nome: "Igloo" }] });
+comProc.palcos[0].screens = [{ id: "g1", nome: "VX2000", processador: "p1" }];
+const arenaProc = Object.assign(paraV3(arena), { processadores: [{ id: "p1", modelo: "h9", cartao: "H_20xRJ45", cartoes: 1 }] });
+arenaProc.palcos[0].screens = [{ id: "g1", nome: "H9", processador: "p1" }];
+const an = anexarProjeto(comProc, arenaProc, "Arena");
+b.igual([an.novos, an.projeto.palcoAtivo, an.projeto.palcos.map(p => p.nome)], [["s2"], "s2", ["Palco 1", "Arena"]], "palco trazido entra com id novo e fica ativo");
+b.igual(an.projeto.processadores.map(p => [p.id, p.modelo]), [["p1", "vx2000pro"], ["p2", "h9"]], "processador com id repetido ganha id novo");
+b.igual([an.projeto.palcos[0].screens[0].processador, an.projeto.palcos[1].screens[0].processador], ["p1", "p2"], "cada Screen continua no seu processador");
+b.igual(an.projeto.gabinetes.map(g => g.id).sort(), ["5", "6"], "gabinetes juntados sem repetir");
+
 // canvas: cada palco tem o seu; valores fora da faixa voltam ao padrão
 b.igual(limpaCanvas({ w: 3840, h: 2160 }), { w: 3840, h: 2160 }, "canvas 4K");
 b.igual(limpaCanvas({ w: 100, h: 2160 }), CANVAS_PADRAO, "largura abaixo de 256: padrão");
@@ -63,6 +86,6 @@ const erro = f => { try { f(); return ""; } catch (e) { return e.message; } };
 b.ok(/mais nova/.test(erro(() => paraV3({ tipo: "ledmap", versao: 4, palcos: [] }))), "versão 4: pede para atualizar o app");
 b.ok(/não é um projeto/.test(erro(() => paraV3({ tipo: "outro" }))), "tipo errado: recusa");
 b.ok(/nenhum palco/.test(erro(() => paraV3({ tipo: "ledmap", versao: 3, palcos: [] }))), "v3 sem palcos: recusa");
-b.igual(paraV3({ tipo: "ledmap", versao: 3, processadores: [{ id: "x" }, { id: "x" }, null], palcos: [{}] }).processadores, [{ id: "x" }], "processadores sem id repetido");
+b.igual(paraV3({ tipo: "ledmap", versao: 3, processadores: [{ id: "p1", modelo: "vx1000" }, { id: "p1" }, { id: "x" }, null], palcos: [{}] }).processadores, [{ id: "p1", nome: "", modelo: "vx1000", reserva: 0 }], "processadores limpos, sem id repetido nem inválido");
 
 b.fim();

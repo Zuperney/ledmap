@@ -1,6 +1,10 @@
 import { tiles, active, gC, gM, groups, members, gname, bbox, nf, groupById, el, nextG, save, groupMove, set_active, set_nextG, set_groupMove, set_groups } from "./core.js";
 import { boxes } from "./canvas.js";
 import { refreshSelects } from "./tabela.js";
+import { preencherSelectProc, ligarSelectProc, onScreensProc } from "./proc-ui.js";
+import { onProcessadores } from "./palcos.js";
+import { resumoScreens } from "./cabeamento.js";
+import { sugerirProcessador } from "./processadores.js";
 
 let chipsEl, detailEl, nameInput, btnGroupMove, btnDel, armTimer;
 
@@ -58,7 +62,7 @@ export function setActive(id) {
     disarm();
     var g = id === null ? null : groupById(id);
     detailEl.hidden = !g;
-    if (g) nameInput.value = g.name;
+    if (g) { nameInput.value = g.name; preencherSelectProc(document.getElementById("screen-proc"), g.processador); }
     applyFocus(); renderChips(); updateBoxes(); updateDetailStat();
   }
 
@@ -90,6 +94,14 @@ export function init() {
       setActive(g.id);
       save();
     });
+  // processador da Screen em foco (F2); "+ Novo" sugere pelo mínimo de área ou pelas portas em uso, o que for maior
+  var selProc = document.getElementById("screen-proc");
+  ligarSelectProc(selProc, function () { return active; }, function () {
+    var x = resumoScreens(groups).filter(function (r) { return r.id === active; })[0];
+    return x ? sugerirProcessador({ portas: Math.max(x.min, x.usadas), w: x.w, h: x.h }) : null;
+  });
+  function refazProc() { var g = active === null ? null : groupById(active); if (g) preencherSelectProc(selProc, g.processador); }
+  onProcessadores(refazProc); onScreensProc(refazProc);
   nameInput.addEventListener("input", function () {
       var g = groupById(active);
       if (!g) return;
