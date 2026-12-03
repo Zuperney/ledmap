@@ -1,12 +1,13 @@
 // Processadores do projeto (Fase 3 do roadmap, F2): janela com a lista e o formulário, e a escolha do processador de cada
 // Screen (painel Sinal do Cabeamento e aba Screen). O catálogo e as contas ficam em processadores.js.
 import { groups, groupById, save, nf } from "./core.js";
-import { twoStep, renderCabling } from "./cabeamento.js";
+import { twoStep, renderCabling, vjState } from "./cabeamento.js";
+import { TIPOS, ORIGENS, PAPEIS, tipoPorId, proximoIdEntrada, nomeEntrada, verificarEntradas, MAX_ENTRADAS } from "./entradas.js";
 import { palcosState, setProcessadores, proximoIdProcessador, onProcessadores } from "./palcos.js";
 import { CATALOGO, modeloPorId, cartaoPorId, limpaProcessador, resolver } from "./processadores.js";
 import { pmsg } from "./exportar.js";
 
-var modal, atual = null, paraScreen = "";
+var modal, atual = null, paraScreen = "", ents = [], prev = "";
 function $(id) { return document.getElementById(id); }
 function vista(form) { $("proc-v-lista").hidden = form; $("proc-v-form").hidden = !form; }
 function lista() { return palcosState().processadores; }
@@ -60,7 +61,7 @@ function desenharLista() {
     var nm = document.createElement("span"); nm.className = "nm"; nm.textContent = r ? r.nome : (p.nome || p.modelo);
     var sb = document.createElement("span"); sb.className = "sb";
     var usa = screensDe(p.id);
-    sb.textContent = r ? (r.nome !== r.descricao ? r.descricao + " · " : "") + r.portas + " portas" + (r.reserva ? " (" + r.reserva + " de reserva)" : "") + " · " + nf(r.capacidade) + " px" + (usa.length ? " · " + usa.join(", ") : " · sem Screen neste palco")
+    sb.textContent = r ? (r.nome !== r.descricao ? r.descricao + " · " : "") + r.portas + " portas" + (r.reserva ? " (" + r.reserva + " de reserva)" : "") + " · " + nf(r.capacidade) + " px" + (r.entradas.length ? " · " + r.entradas.length + (r.entradas.length === 1 ? " entrada" : " entradas") : "") + (usa.length ? " · " + usa.join(", ") : " · sem Screen neste palco")
       : "Modelo fora do catálogo desta versão: as Screens dele usam o máximo manual.";
     nm.appendChild(sb); b.appendChild(nm);
     b.addEventListener("click", function () { editar(p); });
@@ -91,7 +92,49 @@ function preencherCartoes(m, valor) {
 }
 
 function lerForm() {
-  return limpaProcessador({ id: atual ? atual.id : proximoIdProcessador(), nome: $("pr-nome").value, modelo: $("pr-modelo").value, cartao: $("pr-cartao").value, cartoes: $("pr-cartoes").value, reserva: $("pr-reserva").value });
+  return limpaProcessador({ id: atual ? atual.id : proximoIdProcessador(), nome: $("pr-nome").value, modelo: $("pr-modelo").value, cartao: $("pr-cartao").value, cartoes: $("pr-cartoes").value, reserva: $("pr-reserva").value, entradas: ents, preview: prev });
+}
+
+// ---- entradas de vídeo (F6): editadas aqui, gravadas com o processador ao salvar ----
+function opcoesSel(sel, lista, valor) {
+  sel.textContent = "";
+  lista.forEach(function (o) { var e = document.createElement("option"); e.value = o.id; e.textContent = o.nome; sel.appendChild(e); });
+  sel.value = valor;
+}
+function desenharEntradas() {
+  var box = $("pr-entradas");
+  box.textContent = "";
+  ents.forEach(function (e) {
+    var row = document.createElement("div"); row.className = "pr-erow";
+    var rot = document.createElement("input");
+    rot.type = "text"; rot.maxLength = 40; rot.autocomplete = "off"; rot.value = e.rotulo; rot.placeholder = nomeEntrada(Object.assign({}, e, { rotulo: "" }));
+    rot.setAttribute("aria-label", "Nome da entrada");
+    rot.addEventListener("input", function () { e.rotulo = rot.value; preencherPreview(); });
+    var tipo = document.createElement("select"), orig = document.createElement("select"), pap = document.createElement("select");
+    tipo.setAttribute("aria-label", "Tipo da entrada"); orig.setAttribute("aria-label", "Origem do sinal"); pap.setAttribute("aria-label", "Papel da entrada");
+    opcoesSel(tipo, TIPOS, e.tipo); opcoesSel(orig, ORIGENS, e.origem); opcoesSel(pap, PAPEIS, e.papel);
+    tipo.addEventListener("change", function () { e.tipo = tipo.value; ficha(); });
+    orig.addEventListener("change", function () { e.origem = orig.value; });
+    pap.addEventListener("change", function () { e.papel = pap.value; rot.placeholder = nomeEntrada(Object.assign({}, e, { rotulo: "" })); preencherPreview(); ficha(); });
+    var del = document.createElement("button");
+    del.type = "button"; del.className = "btn pr-edel"; del.textContent = "×"; del.title = "Tirar esta entrada";
+    del.addEventListener("click", function () { ents = ents.filter(function (x) { return x !== e; }); if (prev === e.id) prev = ""; desenharEntradas(); ficha(); });
+    row.appendChild(rot); row.appendChild(del); row.appendChild(tipo); row.appendChild(orig); row.appendChild(pap);
+    box.appendChild(row);
+  });
+  if (!ents.length) { var p = document.createElement("p"); p.className = "empty"; p.textContent = "Nenhuma entrada. Liste o que chega no processador (programa, load-in, câmeras) e de onde vem."; box.appendChild(p); }
+  $("pr-ent-add").disabled = ents.length >= MAX_ENTRADAS;
+  preencherPreview();
+}
+function preencherPreview() {
+  var sel = $("pr-preview");
+  opcoesSel(sel, [{ id: "", nome: "Nenhuma" }].concat(ents.map(function (e) { return { id: e.id, nome: nomeEntrada(e) + " · " + tipoPorId(e.tipo).nome }; })), ents.some(function (e) { return e.id === prev; }) ? prev : "");
+  sel.disabled = !ents.length;
+}
+function novaEntrada(campos) {
+  var e = Object.assign({ id: proximoIdEntrada(ents), tipo: "hdmi", rotulo: "", origem: "sala", papel: "" }, campos);
+  ents.push(e);
+  return e;
 }
 
 function ficha() {
@@ -105,6 +148,10 @@ function ficha() {
   if (r.cartao) linha("Cartão: " + r.cartao.nome + ", " + nf(r.cartao.capacidade) + " px e máx. " + r.cartao.maxW + " × " + r.cartao.maxH + " px por cartão. " + r.cartao.fibra);
   else linha("Fibra: " + m.fibra);
   linha("Entradas: " + m.entradas.join(", ") + ".");
+  $("pr-ent-info").textContent = r.conectores ? "Pela ficha: " + TIPOS.filter(function (t) { return r.conectores[t.id]; }).map(function (t) { return r.conectores[t.id] + " " + t.nome; }).join(", ") + ". A origem diz de onde o sinal sai; cada origem vira um ponto da cadeia de sinal no Caderno."
+    : "Série H: as entradas dependem dos cartões de entrada instalados (" + m.entradas[0] + "). A origem diz de onde o sinal sai; cada origem vira um ponto da cadeia de sinal no Caderno.";
+  var pe = verificarEntradas(r, { vj: vjState() });
+  $("pr-ent-err").textContent = pe.map(function (x) { return x.texto; }).join(" ");
   linha("Redundância: " + (r.cartao ? r.cartao.redundancia + " " : "") + m.redundancia);
   if (r.pxPorta) linha("Px por porta pela ficha: " + nf(r.pxPorta[8]) + " (8 bits), " + nf(r.pxPorta[10]) + " (10 bits). O cabeamento usa o valor do painel Sinal.");
   linha("Fonte: " + m.fonte + ".");
@@ -123,6 +170,9 @@ function editar(p, sugestao) {
   $("pr-cartoes").value = base.cartoes || 1;
   $("pr-nome").value = p ? p.nome : "";
   $("pr-reserva").value = p ? p.reserva : 0;
+  ents = (p && p.entradas || []).map(function (e) { return Object.assign({}, e); });
+  prev = p && p.preview || "";
+  desenharEntradas();
   $("pr-del").hidden = !p;
   vista(true); ficha();
 }
@@ -166,6 +216,14 @@ export function init() {
   $("pr-modelo").addEventListener("change", function () { var m = modeloPorId($("pr-modelo").value); if (m && m.grupo === "h") { preencherCartoes(m, $("pr-cartao").value); $("pr-cartoes").value = Math.min(m.cartoesMax, Number($("pr-cartoes").value) || 1); } ficha(); });
   ["pr-cartao", "pr-cartoes", "pr-reserva", "pr-nome"].forEach(function (id) { $(id).addEventListener("input", ficha); $(id).addEventListener("change", ficha); });
   $("proc-novo").addEventListener("click", function () { editar(null); });
+  $("pr-ent-add").addEventListener("click", function () { novaEntrada({}); desenharEntradas(); ficha(); var l = $("pr-entradas").querySelectorAll("input"); if (l.length) l[l.length - 1].focus(); });
+  $("pr-ent-vj").addEventListener("click", function () {
+    if (!ents.some(function (e) { return e.papel === "programa"; })) novaEntrada({ rotulo: "Programa", papel: "programa" });
+    var li = ents.filter(function (e) { return e.papel === "loadin"; })[0] || novaEntrada({ rotulo: "Load-in", papel: "loadin" });
+    if (!prev) prev = li.id;
+    desenharEntradas(); ficha();
+  });
+  $("pr-preview").addEventListener("change", function () { prev = $("pr-preview").value; ficha(); });
   $("proc-fechar").addEventListener("click", fechar);
   $("pr-voltar").addEventListener("click", function () { if (paraScreen) { fechar(); return; } atual = null; vista(false); desenharLista(); });
   $("pr-ok").addEventListener("click", salvar);

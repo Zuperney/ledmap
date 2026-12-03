@@ -4,8 +4,9 @@
    aqui é o meio físico (F3): meio, comprimento e conversor de cada trecho, sobre o diagrama, guardados no cabeamento. */
 import { tiles, groups, res, nf, fmt, gname, blocosDe, CW, CH } from "./core.js";
 import { cabDe, cabNome, pitchMm } from "./gabinetes.js";
-import { ports, routes, cellEl, portState, limiteRota, pname, pcolor, sinalState, resumoScreens, usoProcessadores, diagRota, owners, avaliarTrechos, setTrecho, onTrechos } from "./cabeamento.js";
+import { ports, routes, cellEl, portState, limiteRota, pname, pcolor, sinalState, resumoScreens, usoProcessadores, diagRota, owners, avaliarTrechos, setTrecho, onTrechos, vjState } from "./cabeamento.js";
 import { MEIOS, CONVERSORES } from "./meios.js";
+import { ORIGENS, tipoPorId, origemPorId, papelPorId, nomeEntrada } from "./entradas.js";
 import { calcular } from "./eletrica.js";
 import { checagemPreShow } from "./checagem.js";
 import { projetoAtivo } from "./projetos.js";
@@ -62,7 +63,7 @@ export function desenharDiagrama(claro) {
     t.textContent = str; return t;
   }
   txt(svg, 20, 28, "Cadeia de sinal", 16, C.texto, 700);
-  txt(svg, 20, 44, "fonte → processador → portas → gabinetes (cada quadradinho é um gabinete, na ordem do cabo)", 10, C.mudo);
+  txt(svg, 20, 44, "origem → processador → portas → gabinetes (cada quadradinho é um gabinete, na ordem do cabo; PVW = entrada no preview)", 10, C.mudo);
   if (!gs.length) {
     txt(svg, 20, 90, "Nenhuma porta com cabeamento ainda. Trace as portas em Endereçamento › Cabeamento.", 12, C.mudo);
     svg.setAttribute("viewBox", "0 0 " + W + " 110"); fundo.setAttribute("height", 110);
@@ -73,16 +74,48 @@ export function desenharDiagrama(claro) {
     var alto = Math.max(90, g.portas.length * ROW + 10);
     blocos.push({ g: g, y: y, h: alto }); y += alto + 18;
   });
-  var total = y + 6;
-  // fonte
-  var fy = TOP + (total - TOP - 24) / 2 - 36;
-  var fonte = s("g", {}, svg);
-  s("rect", { x: 20, y: fy, width: 150, height: 72, rx: 8, fill: C.caixa, stroke: C.acento, "stroke-width": 1.5 }, fonte);
-  txt(fonte, 95, fy + 30, "Fonte de vídeo", 12, C.texto, 700, "middle");
-  txt(fonte, 95, fy + 48, "PC / servidor", 10, C.mudo, 400, "middle");
+  // origens (F6): cada origem das entradas dos processadores é um ponto da cadeia, com as entradas que saem dela e um
+  // fio até cada processador que ela alimenta. Sem entradas cadastradas, fica a fonte genérica.
+  var porOrigem = {}, procs = {};
+  blocos.forEach(function (b) { var x = rsc[b.g.id]; if (x && x.proc) procs[x.proc.id] = 1; });
+  var variosProc = Object.keys(procs).length > 1;
+  blocos.forEach(function (b) {
+    var x = rsc[b.g.id], r = x && x.proc;
+    (r ? r.entradas : []).forEach(function (e) {
+      var o = porOrigem[e.origem] = porOrigem[e.origem] || { linhas: [], vistos: {}, blocos: [] }, k = r.id + ":" + e.id;
+      if (!o.vistos[k]) {
+        o.vistos[k] = 1;
+        var l = (variosProc ? r.nome + ": " : "") + nomeEntrada(e) + " · " + tipoPorId(e.tipo).nome + (r.preview === e.id ? " · PVW" : "");
+        o.linhas.push(l.length > 27 ? l.slice(0, 26) + "…" : l);
+      }
+      if (o.blocos.indexOf(b) < 0) o.blocos.push(b);
+    });
+  });
+  var origens = ORIGENS.filter(function (o) { return porOrigem[o.id]; }).map(function (o) {
+    var d = porOrigem[o.id], n = Math.min(d.linhas.length, 6) + (d.linhas.length > 6 ? 1 : 0);
+    return { nome: o.nome, linhas: d.linhas, blocos: d.blocos, h: 34 + n * 13 };
+  });
+  if (!origens.length) origens = [{ nome: "Fonte de vídeo", linhas: [], blocos: blocos, h: 72, generica: true }];
+  var altO = origens.reduce(function (a, o) { return a + o.h; }, 0) + (origens.length - 1) * 12;
+  var total = Math.max(y + 6, TOP + altO + 12);
+  var oy = TOP + Math.max(0, (total - TOP - 6 - altO) / 2);
+  origens.forEach(function (o) {
+    var gO = s("g", {}, svg), my = oy + o.h / 2;
+    s("rect", { x: 20, y: oy, width: 150, height: o.h, rx: 8, fill: C.caixa, stroke: C.acento, "stroke-width": 1.5 }, gO);
+    if (o.generica) { txt(gO, 95, oy + 30, o.nome, 12, C.texto, 700, "middle"); txt(gO, 95, oy + 48, "PC / servidor", 10, C.mudo, 400, "middle"); }
+    else {
+      txt(gO, 95, oy + 19, o.nome, 11, C.texto, 700, "middle");
+      o.linhas.slice(0, 6).forEach(function (l, i) { txt(gO, 28, oy + 36 + i * 13, l, 9, C.mudo); });
+      if (o.linhas.length > 6) txt(gO, 28, oy + 36 + 6 * 13, "+" + (o.linhas.length - 6) + " entradas", 9, C.mudo);
+    }
+    o.blocos.forEach(function (b) {
+      var cy = b.y + b.h / 2;
+      s("path", { d: "M170," + my + " C210," + my + " 210," + cy + " 250," + cy, fill: "none", stroke: C.linha, "stroke-width": 1.5 }, svg);
+    });
+    oy += o.h + 12;
+  });
   blocos.forEach(function (b) {
     var g = b.g, cy = b.y + b.h / 2;
-    s("path", { d: "M170," + (fy + 36) + " C210," + (fy + 36) + " 210," + cy + " 250," + cy, fill: "none", stroke: C.linha, "stroke-width": 1.5 }, svg);
     var pr = s("g", {}, svg);
     s("rect", { x: 250, y: b.y, width: 180, height: b.h, rx: 8, fill: C.caixa, stroke: C.acento, "stroke-width": 1.5 }, pr);
     // com processador escolhido (F2): o nome dele, e portas e livres pelo limite dele (livres descontam as outras Screens)
@@ -284,6 +317,20 @@ export function renderCaderno(claro) {
   if (up.length) raiz.appendChild(secao("Processadores", tabela(["Processador", "Modelo", "Screens", "Portas", "Retângulo / capacidade (px)", "Ficha"],
     up.map(function (u) { var r = rs.filter(function (x) { return x.processador === u.id; })[0], m = r && r.proc ? r.proc.modelo : null; return [u.nome, u.descricao, u.screens.join(", "), u.usadas + " de " + u.uteis + (u.reserva ? " (+" + u.reserva + " reserva)" : ""), nf(u.area) + " / " + nf(u.capacidade), m ? m.fonte : ""]; }),
     ["", "", "", "num", "num", ""])));
+
+  // entradas de vídeo (F6): o que chega em cada processador, de onde, e o preview
+  var linhasE = [];
+  up.forEach(function (u) {
+    var r = (rs.filter(function (x) { return x.processador === u.id; })[0] || {}).proc;
+    if (r) r.entradas.forEach(function (e) { linhasE.push([u.nome, nomeEntrada(e), tipoPorId(e.tipo).nome, origemPorId(e.origem).nome, papelPorId(e.papel).nome, r.preview === e.id ? "Sim" : ""]); });
+  });
+  var vj = vjState();
+  if (linhasE.length || vj) {
+    var be = h("div", "r-meio");
+    if (vj) be.appendChild(h("p", "r-fonte", "Palco com programação de VJ: cada processador precisa das entradas de programa e load-in e de um preview (a checagem confere)."));
+    be.appendChild(linhasE.length ? tabela(["Processador", "Entrada", "Tipo", "Origem", "Papel", "Preview"], linhasE) : h("p", "p-nada", "Nenhuma entrada cadastrada. Use Cabeamento › Sinal › Processadores e entradas…"));
+    raiz.appendChild(secao("Entradas de vídeo", be));
+  }
 
   var cx = h("div", "r-diagrama");
   var svg = desenharDiagrama(!!claro);

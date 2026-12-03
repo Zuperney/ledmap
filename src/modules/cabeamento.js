@@ -12,7 +12,7 @@ import { palcosState, onProcessadores } from "./palcos.js";
 import { resolver, usoDosProcessadores } from "./processadores.js";
 import { limpaTrecho, limpaTrechos, avaliarTrecho, saidaFibra, MEIO_PADRAO } from "./meios.js";
 
-let trechos = [], trechosHook = null;
+let trechos = [], trechosHook = null, vj = false;
 let sinal, sinalScreens, maxPortas, autoCfg, CSTORE, svgK, ports, routes, nextP, activePort, oc, traceOn, orderOn, cellEl, gK, paint, linesK, viewK, btnTrace, btnOrder, btnOc;
 
 export function kmsg(t) { document.getElementById("k-msg").textContent = t || ""; }
@@ -60,10 +60,16 @@ export function resumoScreens(groups) {
     return lista;
   }
 
-// portas, capacidade, largura e altura de cada processador em uso no palco aberto (checagem e painel Sinal)
+// portas, capacidade, largura e altura de cada processador em uso no palco aberto (checagem e painel Sinal), e as
+// entradas (F6): com programação de VJ no palco, cada processador precisa de programa, load-in e preview
 export function usoProcessadores() {
-  return usoDosProcessadores(palcosState().processadores, resumoScreens(groups).map(function (x) { return { nome: x.nome, processador: x.processador, usadas: x.usadas, min: x.min, w: x.w, h: x.h }; }));
+  return usoDosProcessadores(palcosState().processadores, resumoScreens(groups).map(function (x) { return { nome: x.nome, processador: x.processador, usadas: x.usadas, min: x.min, w: x.w, h: x.h }; }), { vj: vj });
 }
+
+// palco com programação de VJ (F6), guardado com o cabeamento do palco
+export function vjState() { return vj; }
+export function loadVJ(b) { vj = b === true; }
+export function setVJ(b) { vj = !!b; renderCabling(); ksave(); if (trechosHook) trechosHook(); }
 
 // meio físico (F3): o trecho do processador até o LED de cada Screen (meios.js), guardado com o cabeamento do palco
 export function trechosState() { return trechos; }
@@ -216,7 +222,7 @@ export function ksave() {
 export function kflush() {
     if (ksaveT === null) return;
     clearTimeout(ksaveT); ksaveT = null;
-    gravarDados(CSTORE, JSON.stringify({ ports: ports, routes: routes, nextP: nextP, oc: oc, sinal: sinal, sinalScreens: sinalScreens, maxPortas: maxPortas, auto: autoCfg, trechos: trechos }));
+    gravarDados(CSTORE, JSON.stringify({ ports: ports, routes: routes, nextP: nextP, oc: oc, sinal: sinal, sinalScreens: sinalScreens, maxPortas: maxPortas, auto: autoCfg, trechos: trechos, vj: vj }));
   }
 
 export function portById(id) { for (var i = 0; i < ports.length; i++) if (ports[i].id === id) return ports[i]; return null; }
@@ -496,6 +502,7 @@ export function init() {
         loadSinal(sk.sinal, sk.sinalScreens, sk.maxPortas);
         autoCfg = limpaAuto(sk.auto);
         loadTrechos(sk.trechos);
+        loadVJ(sk.vj);
         routes = (sk.routes && typeof sk.routes === "object") ? sk.routes : {};
       }
     } catch (e) {}

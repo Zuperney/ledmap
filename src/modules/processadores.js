@@ -11,6 +11,8 @@
 // A capacidade por porta continua sendo a do painel Sinal (655.360 px a 8 bits e 60 Hz, regra do app); a da ficha
 // (650.000 px na série H) aparece só como informação.
 
+import { limpaEntradas, verificarEntradas } from "./entradas.js";
+
 // Cartões de saída da série H (fichas H9 V1.12.0, H2 V1.14.0, H20 V1.3.0, H15 V1.6.0, H5 V1.6.0: mesmos números)
 export const CARTOES = [
   {
@@ -32,10 +34,12 @@ export const CARTOES = [
 ];
 
 // grupo: "vx" (tudo-em-um) ou "h" (modular). Para a série H: entradas = cartões de entrada; cartoesMax = cartões de saída LED.
+// conectores (só VX): quantas entradas de cada tipo (entradas.js) a ficha dá, somando as linhas de "entradas".
 export const CATALOGO = [
   {
     id: "vx600pro", grupo: "vx", fabricante: "NovaStar", modelo: "VX600 Pro", portas: 6, capacidade: 3900000, maxW: 10240, maxH: 8192,
     entradas: ["1× HDMI 2.0", "2× HDMI 1.3", "1× 3G-SDI", "1× USB 3.0 (mídia)", "OPT 1 (10G) como entrada ou saída"],
+    conectores: { hdmi: 3, sdi: 1, usb: 1, opt: 1 },
     fibra: "2 OPT: OPT 1 envia as portas 1–6 (ou é entrada); OPT 2 copia ou faz backup das 6 portas.",
     redundancia: "Backup entre portas de rede, entre OPT e portas, entre fontes e entre aparelhos.",
     fonte: "NovaStar VX600 Pro All-in-One Controller Specifications V1.3.0 (11/02/2026)"
@@ -43,6 +47,7 @@ export const CATALOGO = [
   {
     id: "vx600", grupo: "vx", fabricante: "NovaStar", modelo: "VX600", portas: 6, capacidade: 3900000, maxW: 10240, maxH: 8192,
     entradas: ["2× HDMI 1.3", "1× DVI", "1× 3G-SDI", "OPT 1 (10G) como entrada ou saída"],
+    conectores: { hdmi: 2, dvi: 1, sdi: 1, opt: 1 },
     fibra: "2 OPT: OPT 1 copia as 6 portas (ou é entrada); OPT 2 copia ou faz backup das 6 portas.",
     redundancia: "Backup entre portas de rede, entre fontes e entre aparelhos.",
     fonte: "NovaStar VX600 All-in-One Controller Specifications V1.7.1 (28/04/2025)"
@@ -50,6 +55,7 @@ export const CATALOGO = [
   {
     id: "vx1000", grupo: "vx", fabricante: "NovaStar", modelo: "VX1000", portas: 10, capacidade: 6500000, maxW: 10240, maxH: 8192,
     entradas: ["2× HDMI 1.4", "2× DVI", "1× 3G-SDI", "OPT 1 (10G) como entrada ou saída"],
+    conectores: { hdmi: 2, dvi: 2, sdi: 1, opt: 1 },
     fibra: "2 OPT: OPT 1 copia as 10 portas (ou é entrada); OPT 2 copia ou faz backup das 10 portas.",
     redundancia: "Backup entre portas de rede, entre fontes e entre aparelhos.",
     fonte: "NovaStar VX1000 All-in-One Controller Specifications V1.6.0 (08/07/2024)"
@@ -57,6 +63,7 @@ export const CATALOGO = [
   {
     id: "vx2000pro", grupo: "vx", fabricante: "NovaStar", modelo: "VX2000 Pro", portas: 20, capacidade: 13000000, maxW: 16384, maxH: 8192,
     entradas: ["1× DP 1.2", "2× HDMI 2.0", "4× HDMI 1.3", "1× 12G-SDI", "OPT 1 e 2 (10G) como entrada ou saída"],
+    conectores: { dp: 1, hdmi: 6, sdi: 1, opt: 2 },
     fibra: "4 OPT 10G: OPT 1/2 entrada ou saída (portas 1–10 e 11–20); OPT 3/4 copiam ou fazem backup das portas 1–10 e 11–20.",
     redundancia: "Backup entre portas de rede, entre OPT e portas, entre fontes e entre aparelhos.",
     fonte: "NovaStar VX2000 Pro All-in-One Controller Specifications V1.0.3 (19/06/2025)"
@@ -112,6 +119,12 @@ export function limpaProcessador(p) {
     if (p.cartoes !== undefined) out.cartoes = inteiro(p.cartoes, 1, 256, 1);
   }
   out.reserva = inteiro(p.reserva, 0, 256, 0);
+  // entradas de vídeo (F6): só aparecem quando há alguma; o preview aponta uma delas
+  var ents = limpaEntradas(p.entradas);
+  if (ents.length) {
+    out.entradas = ents;
+    if (ents.some(function (e) { return e.id === p.preview; })) out.preview = p.preview;
+  }
   return out;
 }
 
@@ -129,7 +142,7 @@ export function limpaProcessadores(l) {
 export function resolver(inst) {
   var p = limpaProcessador(inst), m = p && modeloPorId(p.modelo);
   if (!m) return null;
-  var r = { id: p.id, modelo: m, cartao: null, reserva: p.reserva };
+  var r = { id: p.id, modelo: m, cartao: null, reserva: p.reserva, entradas: p.entradas || [], preview: p.preview || "", conectores: m.conectores || null };
   if (m.grupo === "h") {
     var c = cartaoPorId(p.cartao);
     r.cartao = c; r.cartoes = p.cartoes;
@@ -148,7 +161,8 @@ export function resolver(inst) {
 // Uso dos processadores no palco aberto. telas = [{ nome, processador (id ou ""), usadas, min, w, h }], com w × h = o
 // retângulo que envolve os painéis da Screen no canvas (a ficha: o retângulo da tela carregada pelo aparelho precisa
 // caber na capacidade). Devolve uma linha por processador em uso, com os problemas (nivel "erro" ou "alerta").
-export function usoDosProcessadores(instancias, telas) {
+// opcoes = { vj: palco com programação de VJ } entra na conferência das entradas (entradas.js).
+export function usoDosProcessadores(instancias, telas, opcoes) {
   var porId = {}, ordem = [];
   (instancias || []).forEach(function (i) { var r = resolver(i); if (r) porId[r.id] = r; });
   var uso = {};
@@ -167,6 +181,7 @@ export function usoDosProcessadores(instancias, telas) {
     if (u.area > r.capacidade) probs.push({ nivel: "erro", texto: "O retângulo da tela tem " + u.area + " px, acima da capacidade de " + r.capacidade + " px." });
     if (r.maxW && u.w > r.maxW) probs.push({ nivel: "erro", texto: "Largura de " + u.w + " px, acima do máximo de " + r.maxW + " px." });
     if (r.maxH && u.h > r.maxH) probs.push({ nivel: "erro", texto: "Altura de " + u.h + " px, acima do máximo de " + r.maxH + " px." });
+    probs = probs.concat(verificarEntradas(r, opcoes));
     return { id: id, nome: r.nome, descricao: r.descricao, screens: u.screens, usadas: u.usadas, min: u.min, uteis: r.uteis, portas: r.portas, reserva: r.reserva, area: u.area, capacidade: r.capacidade, livres: Math.max(0, r.uteis - u.usadas), problemas: probs };
   });
 }

@@ -156,6 +156,16 @@ input[type="number"]::-webkit-outer-spin-button, input[type="number"]::-webkit-i
 .grow .nm { flex: 1; min-width: 0; font-weight: 700; overflow: hidden; text-overflow: ellipsis; }
 .grow .sb { display: block; font-weight: 400; font-size: 10px; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 #gab-v-form .acts .sp, #gab-v-lista .acts .sp { flex: 1; }
+/* entradas de vídeo do processador (F6) */
+.pr-ent { border: 1px solid var(--line); border-radius: 6px; padding: 8px; margin: 0; display: flex; flex-direction: column; gap: 6px; min-width: 0; }
+.pr-ent legend { font: 600 10px var(--font-data); text-transform: uppercase; letter-spacing: .05em; color: var(--muted); padding: 0 4px; }
+#pr-entradas { display: flex; flex-direction: column; gap: 6px; max-height: 34vh; overflow-y: auto; }
+.pr-erow { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)) auto; gap: 4px; padding: 6px; background: var(--bg); border: 1px solid var(--line); border-radius: 4px; }
+.pr-erow input { grid-column: 1 / 4; font: 500 13px var(--font-data); color: var(--fg); background: var(--panel); border: 1px solid var(--line); border-radius: 4px; padding: 6px; min-width: 0; }
+.pr-erow .nsel { min-width: 0; width: 100%; }
+.pr-erow .pr-edel { padding: 4px 10px; }
+.pr-ent-acts { display: flex; gap: 6px; flex-wrap: wrap; }
+.chk small { display: block; color: var(--muted); font-size: 10px; }
 .btn.lnk { align-self: flex-start; background: none; border: 0; padding: 0; color: var(--imag); text-decoration: underline; cursor: pointer; font-size: 12px; }
 
 /* Composição */

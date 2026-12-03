@@ -175,6 +175,17 @@
         <label class="fld">Portas de reserva <input type="number" id="pr-reserva" min="0" max="256" step="1" inputmode="numeric" title="Portas que ficam livres de propósito (backup, gabinete extra)"></label>
       </div>
       <div class="prev" id="pr-ficha"></div>
+      <fieldset class="pr-ent">
+        <legend>Entradas de vídeo</legend>
+        <p class="sub" id="pr-ent-info"></p>
+        <div id="pr-entradas"></div>
+        <div class="pr-ent-acts">
+          <button class="btn" id="pr-ent-add" type="button">+ Entrada</button>
+          <button class="btn" id="pr-ent-vj" type="button" title="Duas entradas HDMI da sala de vídeo: programa e load-in, com o load-in no preview">Programa + load-in</button>
+        </div>
+        <label class="fld">Entrada no preview <select id="pr-preview"></select></label>
+        <div class="err" id="pr-ent-err" role="alert"></div>
+      </fieldset>
       <div class="err" id="pr-err" role="alert"></div>
       <div class="acts">
         <button class="btn" id="pr-del">Excluir</button>
@@ -651,7 +662,8 @@
           <p class="hint" id="ks-info"></p>
           <button class="btn" id="ks-padrao" hidden>Usar o padrão do projeto</button>
           <div id="ks-lista"></div>
-          <button class="btn" id="ks-procs">Processadores…</button>
+          <label class="chk"><input type="checkbox" id="ks-vj"><span>Palco com programação de VJ <small>cada processador precisa das entradas de programa e load-in e de um preview</small></span></label>
+          <button class="btn" id="ks-procs">Processadores e entradas…</button>
           <label class="fld">Máximo de portas por Screen sem processador <input type="number" id="ks-max" min="1" max="256" step="1" inputmode="numeric"></label>
         </div>
       </details>
