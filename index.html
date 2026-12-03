@@ -443,6 +443,18 @@
           <button class="mi" id="scr-png">Screens (PNG)</button>
         </div>
       </div>
+      <div class="dd">
+        <button class="btn dd-b" id="cv-b" title="Tamanho do canvas do processador neste palco">Canvas ▾</button>
+        <div class="dd-m keep cv-m" hidden>
+          <div class="cv-f">
+            <label class="fld">Largura (px) <input type="number" id="cv-w" min="256" max="32768" step="1" inputmode="numeric"></label>
+            <label class="fld">Altura (px) <input type="number" id="cv-h" min="256" max="32768" step="1" inputmode="numeric"></label>
+          </div>
+          <div class="cv-pre" id="cv-pre"></div>
+          <p class="hint" id="cv-info"></p>
+          <button class="btn" id="cv-ok">Aplicar</button>
+        </div>
+      </div>
       <button class="btn" id="btn-dentro" hidden title="Leva para dentro do canvas os painéis que estão fora">Trazer para dentro</button>
     </div>
     <div class="medit" id="c-edit-panel" hidden>

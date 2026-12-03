@@ -75,13 +75,13 @@ export function duplicarProjeto(id) {
   if (!src) return null;
   var nid = novoId();
   indice.push(Object.assign({}, src, { id: nid, nome: (src.nome + " (cópia)").slice(0, 80), criado: Date.now(), atualizado: Date.now() }));
-  ["config", "cabos", "eletrica", "comp"].forEach(function (b) { var v = null; try { v = localStorage.getItem(k(id, b)); } catch (e) {} if (v) gravar(k(nid, b), v); });
+  ["config", "cabos", "eletrica", "comp", "palcos"].forEach(function (b) { var v = null; try { v = localStorage.getItem(k(id, b)); } catch (e) {} if (v) gravar(k(nid, b), v); });
   salvarIndice();
   return nid;
 }
 export function excluirProjeto(id) {
   indice = indice.filter(function (p) { return p.id !== id; });
-  ["config", "cabos", "eletrica", "comp"].forEach(function (b) { try { localStorage.removeItem(k(id, b)); } catch (e) {} });
+  ["config", "cabos", "eletrica", "comp", "palcos"].forEach(function (b) { try { localStorage.removeItem(k(id, b)); } catch (e) {} });
   if (!indice.length) { indice = []; }
   salvarIndice();
   if (id === ativoId) { ativoId = indice.length ? indice[0].id : ""; gravar(ACT, ativoId); }
