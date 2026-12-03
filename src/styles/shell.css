@@ -478,6 +478,18 @@ body.rig-3d #view-m .mwrap.mv-2, body.rig-3d #view-m .mwrap.mv-4 { grid-template
 .r-tab .num { text-align: right; font-variant-numeric: tabular-nums; }
 .r-diagrama { overflow-x: auto; border-radius: 6px; }
 .r-diagrama svg { display: block; width: 100%; min-width: 760px; height: auto; }
+/* meio físico (F3): trechos editáveis sobre o diagrama da cadeia de sinal */
+.r-meio { display: flex; flex-direction: column; gap: 6px; }
+.r-trechos td { vertical-align: middle; }
+.r-trechos td small { display: block; color: var(--muted); font-size: 10px; }
+.r-trechos input { width: 90px; font: 500 12px var(--font-data); color: var(--fg); background: var(--bg); border: 1px solid var(--line); border-radius: 4px; padding: 5px 6px; text-align: right; }
+.r-trechos .nsel { max-width: 230px; }
+.r-est { font-size: 11px; line-height: 1.4; max-width: 320px; }
+.r-est.ok { color: #3fb27f; }
+.r-est.mudo { color: var(--muted); }
+.r-est.alerta { color: var(--cpiece); }
+.r-est.erro { color: var(--bad); font-weight: 600; }
+.r-fonte { margin: 0; font-size: 10px; line-height: 1.45; color: var(--muted); }
 .r-check { display: flex; flex-direction: column; gap: 8px; }
 .r-check-res { margin: 0; font-size: 13px; font-weight: 600; }
 .r-check-res.ok { color: #3fb27f; }
@@ -499,6 +511,9 @@ body.rig-3d #view-m .mwrap.mv-2, body.rig-3d #view-m .mwrap.mv-4 { grid-template
   .r-barra { display: none !important; }
   .r-sec, .r-capa { break-inside: avoid; border-color: #c8cfd6; }
   .r-diagrama svg { min-width: 0; }
+  .r-trechos input, .r-trechos .nsel { border: 0 !important; background: none !important; padding: 0 !important; box-shadow: none !important; }
+  .r-trechos input::placeholder { color: #555; }
+  .r-trechos .nsel::after, .r-trechos .nsel svg { display: none !important; }
   body { background: #fff !important; }
 }
 

@@ -1,9 +1,11 @@
 /* Etapa 5 — Caderno: o que sai do projeto. Diagrama da cadeia de sinal (fonte → processador → portas → gabinetes) e a
    ficha do instalador (dados do projeto, gabinetes, Screens, portas e energia), prontas para imprimir ou salvar em PDF.
-   Tudo é calculado dos dados que já existem (Palco, Cabeamento, Elétrica); este módulo não guarda nada. */
+   Tudo é calculado dos dados que já existem (Palco, Cabeamento, Elétrica); este módulo não guarda nada. A única edição
+   aqui é o meio físico (F3): meio, comprimento e conversor de cada trecho, sobre o diagrama, guardados no cabeamento. */
 import { tiles, groups, res, nf, fmt, gname, blocosDe, CW, CH } from "./core.js";
 import { cabDe, cabNome, pitchMm } from "./gabinetes.js";
-import { ports, routes, cellEl, portState, limiteRota, pname, pcolor, sinalState, resumoScreens, usoProcessadores, diagRota, owners } from "./cabeamento.js";
+import { ports, routes, cellEl, portState, limiteRota, pname, pcolor, sinalState, resumoScreens, usoProcessadores, diagRota, owners, avaliarTrechos, setTrecho, onTrechos } from "./cabeamento.js";
+import { MEIOS, CONVERSORES } from "./meios.js";
 import { calcular } from "./eletrica.js";
 import { checagemPreShow } from "./checagem.js";
 import { projetoAtivo } from "./projetos.js";
@@ -49,8 +51,9 @@ function paleta(claro) {
 }
 
 export function desenharDiagrama(claro) {
-  var C = paleta(claro), gs = coletarCadeia(), maxP = sinalState().maxPortas, rsc = {};
+  var C = paleta(claro), gs = coletarCadeia(), maxP = sinalState().maxPortas, rsc = {}, trs = {};
   resumoScreens(groups).forEach(function (x) { rsc[x.id] = x; });
+  avaliarTrechos().forEach(function (x) { trs[x.id] = x; });
   var W = 1200, ROW = 30, TOP = 56, svg = s("svg", { xmlns: NS, viewBox: "0 0 " + W + " 100", "font-family": MONO });
   var fundo = s("rect", { x: 0, y: 0, width: W, height: 100, fill: C.fundo }, svg);
   function txt(pai, x, y, str, tam, cor, peso, ancora) {
@@ -67,7 +70,7 @@ export function desenharDiagrama(claro) {
   }
   var y = TOP, blocos = [];
   gs.forEach(function (g) {
-    var alto = Math.max(74, g.portas.length * ROW + 10);
+    var alto = Math.max(90, g.portas.length * ROW + 10);
     blocos.push({ g: g, y: y, h: alto }); y += alto + 18;
   });
   var total = y + 6;
@@ -84,10 +87,13 @@ export function desenharDiagrama(claro) {
     s("rect", { x: 250, y: b.y, width: 180, height: b.h, rx: 8, fill: C.caixa, stroke: C.acento, "stroke-width": 1.5 }, pr);
     // com processador escolhido (F2): o nome dele, e portas e livres pelo limite dele (livres descontam as outras Screens)
     var x = rsc[g.id], pn = x && x.proc ? x.proc.nome : "Processador", lim = x ? x.max : maxP, livres = x ? x.livres : Math.max(0, maxP - g.portas.length);
-    txt(pr, 340, cy - 12, pn.length > 22 ? pn.slice(0, 21) + "…" : pn, 12, C.texto, 700, "middle");
+    txt(pr, 340, cy - 20, pn.length > 22 ? pn.slice(0, 21) + "…" : pn, 12, C.texto, 700, "middle");
     var nome = g.nome.length > 22 ? g.nome.slice(0, 21) + "…" : g.nome;
-    txt(pr, 340, cy + 5, nome, 11, C.acento, 600, "middle");
-    txt(pr, 340, cy + 21, g.portas.length + " de " + lim + " portas · " + livres + " livres", 10, C.mudo, 400, "middle");
+    txt(pr, 340, cy - 3, nome, 11, C.acento, 600, "middle");
+    txt(pr, 340, cy + 13, g.portas.length + " de " + lim + " portas · " + livres + " livres", 10, C.mudo, 400, "middle");
+    // meio físico até o LED (F3): meio e comprimento; vermelho com problema, apagado sem comprimento
+    var tr = trs[g.id];
+    if (tr) txt(pr, 340, cy + 29, rotuloTrecho(tr), 10, tr.av.problemas.length ? C.ruim : tr.trecho.comprimento === null ? C.mudo : C.ok, 600, "middle");
     var y0 = b.y + (b.h - g.portas.length * ROW) / 2;
     g.portas.forEach(function (p, i) {
       var py = y0 + i * ROW + ROW / 2, estado = p.cls === "ok" ? C.ok : p.cls === "oc" || p.cls === "alerta" ? C.aviso : p.cls === "bad" ? C.ruim : C.mudo;
@@ -105,6 +111,65 @@ export function desenharDiagrama(claro) {
   });
   svg.setAttribute("viewBox", "0 0 " + W + " " + total); fundo.setAttribute("height", total);
   return svg;
+}
+
+function fmtM(m) { return m >= 1000 ? fmt(Math.round(m / 100) / 10) + " km" : fmt(m) + " m"; }
+function rotuloTrecho(x) {
+  var t = x.trecho, a = x.av;
+  // cabe na caixa do processador (180 px): o nome do conversor fica na tabela acima do diagrama
+  return (a.problemas.length ? "⚠ " : "→ ") + a.meio.curto + " · " + (t.comprimento === null ? "? m" : fmtM(t.comprimento)) + (a.conversor ? " · CVT" : "");
+}
+
+// ---- meio físico (F3): um trecho por Screen, do processador até o LED; mexer aqui refaz o caderno ----
+function opcoes(sel, lista, valor) {
+  lista.forEach(function (o) { var e = h("option", "", o[1]); e.value = o[0]; sel.appendChild(e); });
+  sel.value = valor;
+}
+function conversoresTxt(a) {
+  if (!a.meio.fibra) return "—";
+  var nome = a.conversor ? a.conversor.nome : "conversor";
+  return a.noLed + "× " + nome + " no LED" + (a.noProc === null ? " · confira se o processador tem saída de fibra" : a.noProc ? " + " + a.noProc + "× junto do processador (sem saída de fibra)" : "");
+}
+function editorTrechos() {
+  var lista = avaliarTrechos();
+  if (!lista.length) return null;
+  var t = h("table", "r-tab r-trechos"), th = h("thead"), tr = h("tr"), tb = h("tbody");
+  ["Screen", "Meio", "Comprimento (m)", "Conversor no LED", "Conversores", "Estado"].forEach(function (c) { tr.appendChild(h("th", "", c)); });
+  th.appendChild(tr); t.appendChild(th);
+  lista.forEach(function (x) {
+    var r = h("tr"), a = x.av, tc = x.trecho;
+    var c0 = h("td"); c0.appendChild(h("b", "", x.nome)); c0.appendChild(h("small", "", (x.proc ? x.proc.nome : "Processador") + " → LED")); r.appendChild(c0);
+    var c1 = h("td"), sm = h("select");
+    sm.setAttribute("aria-label", "Meio de " + x.nome);
+    opcoes(sm, MEIOS.map(function (m) { return [m.id, m.nome + " · até " + fmtM(m.limite)]; }), tc.meio);
+    sm.addEventListener("change", function () { setTrecho(x.id, { meio: sm.value }); });
+    c1.appendChild(sm); r.appendChild(c1);
+    var c2 = h("td", "num"), ic = h("input");
+    ic.type = "number"; ic.min = "0"; ic.step = "0.1"; ic.inputMode = "decimal"; ic.placeholder = "a medir";
+    ic.value = tc.comprimento === null ? "" : String(tc.comprimento);
+    ic.setAttribute("aria-label", "Comprimento do trecho de " + x.nome + " em metros");
+    ic.setAttribute("data-foco", x.id + ":m");
+    ic.addEventListener("change", function () { setTrecho(x.id, { comprimento: ic.value === "" ? null : ic.value }); });
+    c2.appendChild(ic); r.appendChild(c2);
+    var c3 = h("td");
+    if (a.meio.fibra) {
+      var sc = h("select");
+      sc.setAttribute("aria-label", "Conversor junto do LED de " + x.nome);
+      opcoes(sc, [["", "Nenhum"]].concat(CONVERSORES.map(function (c) { return [c.id, c.nome]; })), tc.conversor);
+      sc.addEventListener("change", function () { setTrecho(x.id, { conversor: sc.value }); });
+      c3.appendChild(sc);
+    } else c3.textContent = "—";
+    r.appendChild(c3);
+    r.appendChild(h("td", "", conversoresTxt(a)));
+    var est = a.problemas.length ? a.problemas.map(function (p) { return p.texto; }).join(" ") : tc.comprimento === null ? "Falta medir o comprimento." : "Dentro do limite de " + fmtM(a.limite) + ".";
+    r.appendChild(h("td", "r-est " + (a.problemas.length ? a.problemas[0].nivel : tc.comprimento === null ? "mudo" : "ok"), est));
+    tb.appendChild(r);
+  });
+  t.appendChild(tb);
+  var w = h("div", "tablewrap"); w.appendChild(t);
+  var box = h("div", "r-meio"); box.appendChild(w);
+  box.appendChild(h("p", "r-fonte", "Limites: " + MEIOS.map(function (m) { return m.tipo + " até " + fmtM(m.limite) + " (" + m.fonte + ")"; }).join("; ") + ". Conversor: " + CONVERSORES[0].fonte + "."));
+  return box;
 }
 
 // ---- tabelas da ficha ----
@@ -138,6 +203,7 @@ export function dadosChecagem() {
   // Screens com processador são conferidas pelo processador (portas somadas, capacidade, largura e altura); as outras, pelo máximo manual
   d.screens = resumoScreens(groups).filter(function (x) { return !x.processador; }).map(function (x) { return { nome: x.nome, usadas: x.usadas, min: x.min, max: x.max }; });
   d.processadores = usoProcessadores();
+  d.trechos = avaliarTrechos().map(function (x) { return { nome: x.nome, problemas: x.av.problemas }; });
   // canvas: blocos de cada painel fora de 0..CW × 0..CH, ou cruzando o bloco de outro painel (como o aviso da aba Screen)
   var rets = [], fora = {}, sob = {};
   tiles.forEach(function (t) {
@@ -166,7 +232,7 @@ function secaoChecagem() {
   var r = checagemPreShow(dadosChecagem()), box = h("div", "r-check");
   box.appendChild(h("p", "r-check-res " + (r.erros ? "erro" : r.alertas ? "alerta" : "ok"),
     r.erros ? r.erros + (r.erros === 1 ? " erro" : " erros") + " para resolver antes do show" + (r.alertas ? " e " + r.alertas + (r.alertas === 1 ? " alerta" : " alertas") : "") + "."
-      : r.alertas ? "Nenhum erro. " + r.alertas + (r.alertas === 1 ? " alerta para conferir." : " alertas para conferir.") : "Nada a apontar: sinal, canvas e elétrica dentro dos limites."));
+      : r.alertas ? "Nenhum erro. " + r.alertas + (r.alertas === 1 ? " alerta para conferir." : " alertas para conferir.") : "Nada a apontar: sinal, canvas, meio físico e elétrica dentro dos limites."));
   if (r.itens.length) {
     var ul = h("ul");
     r.itens.forEach(function (i) {
@@ -222,7 +288,9 @@ export function renderCaderno(claro) {
   var cx = h("div", "r-diagrama");
   var svg = desenharDiagrama(!!claro);
   cx.appendChild(svg); ultimoSvg = svg;
-  raiz.appendChild(secao("Cadeia de sinal", cx));
+  var sc = secao("Cadeia de sinal", cx), ed = editorTrechos();
+  if (ed) sc.insertBefore(ed, cx);
+  raiz.appendChild(sc);
 
   var gs = coletarCadeia(), linhas = [];
   gs.forEach(function (g) { g.portas.forEach(function (p) { linhas.push([p.nome, g.nome, p.cabs, nf(p.n), nf(p.load), nf(p.lim), p.pct + "%", p.txt]); }); });
@@ -257,6 +325,16 @@ export function init() {
   if (imp) imp.addEventListener("click", function () { if (!tiles.length) { pmsg("Adicione painéis antes de imprimir."); return; } window.print(); });
   if (png) png.addEventListener("click", function () { if (!tiles.length) { pmsg("Adicione painéis antes de exportar."); return; } svgParaPng(desenharDiagrama(true), "cadeia-de-sinal.png"); });
   if (cs) cs.addEventListener("click", function () { if (!tiles.length) { pmsg("Adicione painéis antes de exportar."); return; } saveFile("portas.csv", portasCsv()); });
+  // meio físico mudou: refaz o caderno e devolve o foco ao campo onde a pessoa estava (Tab entre os comprimentos)
+  onTrechos(function () {
+    setTimeout(function () {
+      if (document.body.getAttribute("data-aba") !== "r") return;
+      var a = document.activeElement, k = a && a.getAttribute && a.getAttribute("data-foco");
+      renderCaderno(false);
+      var e = k && document.querySelector("[data-foco=\"" + k + "\"]");
+      if (e) e.focus();
+    }, 0);
+  });
   // na impressão o diagrama sai com cores claras, mesmo no tema escuro
   window.addEventListener("beforeprint", function () { if (document.body.getAttribute("data-aba") === "r") renderCaderno(true); });
   window.addEventListener("afterprint", function () { if (document.body.getAttribute("data-aba") === "r") renderCaderno(false); });
