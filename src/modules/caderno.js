@@ -82,10 +82,10 @@ export function desenharDiagrama(claro) {
     txt(pr, 340, cy - 12, "Processador", 12, C.texto, 700, "middle");
     var nome = g.nome.length > 22 ? g.nome.slice(0, 21) + "…" : g.nome;
     txt(pr, 340, cy + 5, nome, 11, C.acento, 600, "middle");
-    txt(pr, 340, cy + 21, g.portas.length + " de " + maxP + " portas", 10, C.mudo, 400, "middle");
+    txt(pr, 340, cy + 21, g.portas.length + " de " + maxP + " portas · " + Math.max(0, maxP - g.portas.length) + " livres", 10, C.mudo, 400, "middle");
     var y0 = b.y + (b.h - g.portas.length * ROW) / 2;
     g.portas.forEach(function (p, i) {
-      var py = y0 + i * ROW + ROW / 2, estado = p.cls === "ok" ? C.ok : p.cls === "oc" ? C.aviso : p.cls === "bad" ? C.ruim : C.mudo;
+      var py = y0 + i * ROW + ROW / 2, estado = p.cls === "ok" ? C.ok : p.cls === "oc" || p.cls === "alerta" ? C.aviso : p.cls === "bad" ? C.ruim : C.mudo;
       s("path", { d: "M430," + cy + " C455," + cy + " 445," + py + " 478," + py, fill: "none", stroke: p.cor, "stroke-width": 1.5 }, svg);
       s("rect", { x: 478, y: py - 11, width: 74, height: 22, rx: 5, fill: C.caixa, stroke: p.cor, "stroke-width": 1.5 }, svg);
       txt(svg, 515, py + 4, p.nome.length > 9 ? p.nome.slice(0, 8) + "…" : p.nome, 10, C.texto, 700, "middle");

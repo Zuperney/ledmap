@@ -39,10 +39,12 @@ export function atualizarSinal() {
     if (document.activeElement !== $("ks-bits")) $("ks-bits").value = c.bits;
     if (document.activeElement !== $("ks-hz")) $("ks-hz").value = c.hz;
     if (document.activeElement !== $("ks-cap")) $("ks-cap").value = c.cap || "";
+    if (document.activeElement !== $("ks-margem")) $("ks-margem").value = c.margem;
     $("ks-cap").placeholder = "auto: " + nf(capSugerida(c.bits));
     $("ks-padrao").hidden = !tem;
     var aviso = c.cap > 0 || c.bits === 8 || c.bits === 10 ? "" : " Para " + c.bits + " bits o valor é uma estimativa proporcional; confira no datasheet do processador e, se precisar, preencha o campo manualmente.";
-    $("ks-info").textContent = (escopo && !tem ? "Esta Screen usa o padrão do projeto. " : "") + "Capacidade: " + nf(limitePx(c)) + " px por porta a " + c.hz + " Hz, " + c.bits + " bits." + aviso;
+    var folga = c.margem < 100 ? " Acima de " + nf(Math.floor(limitePx(c) * c.margem / 100)) + " px (" + c.margem + "%) a porta fica em Alerta: sem folga para trocar um gabinete ou subir a taxa de quadros." : " Margem em 100%: sem alerta, só o limite.";
+    $("ks-info").textContent = (escopo && !tem ? "Esta Screen usa o padrão do projeto. " : "") + "Capacidade: " + nf(limitePx(c)) + " px por porta a " + c.hz + " Hz, " + c.bits + " bits." + folga + aviso;
     $("ks-max").value = st.maxPortas;
     $("ks-res").textContent = limiteTxt() + " px/porta";
     var box = $("ks-lista"); box.textContent = "";
@@ -50,19 +52,20 @@ export function atualizarSinal() {
       var d = document.createElement("div"), ruim = x.min > st.maxPortas || x.usadas > st.maxPortas;
       d.className = "srow" + (ruim ? " bad" : "");
       var a = document.createElement("span"); a.textContent = x.nome + " · " + nf(x.px) + " px";
-      var b = document.createElement("b"); b.textContent = x.usadas + " em uso · mín. " + x.min + " de " + st.maxPortas + (ruim ? " ⚠" : "");
+      var b = document.createElement("b"); b.textContent = x.usadas + " em uso · mín. " + x.min + " de " + st.maxPortas + " · " + x.livres + (x.livres === 1 ? " livre" : " livres") + (ruim ? " ⚠" : "");
+      b.title = "Portas livres ficam de reserva (backup de porta, gabinete extra, troca de última hora).";
       d.appendChild(a); d.appendChild(b); box.appendChild(d);
     });
   }
 
 function aplicar() {
-    var c = limpaSinal({ bits: $("ks-bits").value, hz: $("ks-hz").value, cap: $("ks-cap").value });
+    var c = limpaSinal({ bits: $("ks-bits").value, hz: $("ks-hz").value, cap: $("ks-cap").value, margem: $("ks-margem").value });
     setSinal(escopo, c);
   }
 
 export function init() {
   $("ks-escopo").addEventListener("change", function (e) { escopo = e.target.value; atualizarSinal(); });
-  ["ks-bits", "ks-hz", "ks-cap"].forEach(function (id) { $(id).addEventListener("change", aplicar); });
+  ["ks-bits", "ks-hz", "ks-cap", "ks-margem"].forEach(function (id) { $(id).addEventListener("change", aplicar); });
   Array.prototype.forEach.call(document.querySelectorAll(".presets button"), function (b) {
       b.addEventListener("click", function (e) {
         e.preventDefault();
