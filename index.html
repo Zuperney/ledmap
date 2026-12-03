@@ -148,6 +148,40 @@
     </div>
   </div>
 </div>
+<div class="modal" id="proc-modal" role="dialog" aria-modal="true" aria-labelledby="proc-h" hidden>
+  <div class="box gab-box">
+    <div id="proc-v-lista">
+      <h2 id="proc-h">Processadores</h2>
+      <p class="sub">Os processadores deste projeto. Cada Screen escolhe o seu no painel Sinal (Cabeamento) ou na aba Screen, e o limite de portas passa a ser o dele. Números das fichas da NovaStar: confira a ficha atual antes do show.</p>
+      <div class="glist" id="proc-lista"></div>
+      <div class="acts">
+        <span class="sp"></span>
+        <button class="btn" id="proc-fechar">Fechar</button>
+        <button class="btn" id="proc-novo" aria-pressed="true">+ Processador</button>
+      </div>
+    </div>
+    <div id="proc-v-form" hidden>
+      <h2 id="proc-tit">Processador</h2>
+      <label class="fld">Modelo <select id="pr-modelo"></select></label>
+      <div class="two" id="pr-h">
+        <label class="fld">Cartão de saída <select id="pr-cartao"></select></label>
+        <label class="fld">Quantos cartões <input type="number" id="pr-cartoes" min="1" step="1" inputmode="numeric"></label>
+      </div>
+      <div class="two">
+        <label class="fld">Nome (opcional) <input type="text" id="pr-nome" maxlength="40" autocomplete="off" placeholder="ex.: Arena principal"></label>
+        <label class="fld">Portas de reserva <input type="number" id="pr-reserva" min="0" max="256" step="1" inputmode="numeric" title="Portas que ficam livres de propósito (backup, gabinete extra)"></label>
+      </div>
+      <div class="prev" id="pr-ficha"></div>
+      <div class="err" id="pr-err" role="alert"></div>
+      <div class="acts">
+        <button class="btn" id="pr-del">Excluir</button>
+        <span class="sp"></span>
+        <button class="btn" id="pr-voltar">Voltar</button>
+        <button class="btn" id="pr-ok" aria-pressed="true">Salvar</button>
+      </div>
+    </div>
+  </div>
+</div>
 <div class="modal" id="img-modal" role="dialog" aria-modal="true" aria-label="Imagem exportada" hidden>
   <div class="box">
     <h2>Imagem gerada</h2>
@@ -540,6 +574,7 @@
       <div class="chips" id="chips"></div>
       <div class="detail" id="detail" hidden>
         <label class="snap" for="screen-name">Nome <input type="text" id="screen-name" maxlength="40" autocomplete="off"></label>
+        <label class="snap" for="screen-proc">Processador <select id="screen-proc"></select></label>
         <button class="btn" id="btn-group-move" aria-pressed="true">Mover screen inteira</button>
         <button class="btn" id="btn-del-screen">Excluir screen</button>
         <div class="st" id="screen-stat"></div>
@@ -597,8 +632,9 @@
           <label class="fld">Alerta acima de (% da porta) <input type="number" id="ks-margem" min="50" max="100" step="1" inputmode="numeric"><span class="presets" data-for="ks-margem"><button type="button">85</button><button type="button">90</button><button type="button">100</button></span></label>
           <p class="hint" id="ks-info"></p>
           <button class="btn" id="ks-padrao" hidden>Usar o padrão do projeto</button>
-          <label class="fld">Máximo de portas por Screen <input type="number" id="ks-max" min="1" max="256" step="1" inputmode="numeric"></label>
           <div id="ks-lista"></div>
+          <button class="btn" id="ks-procs">Processadores…</button>
+          <label class="fld">Máximo de portas por Screen sem processador <input type="number" id="ks-max" min="1" max="256" step="1" inputmode="numeric"></label>
         </div>
       </details>
       <details class="sinal" id="k-auto">

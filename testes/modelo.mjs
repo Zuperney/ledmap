@@ -63,6 +63,6 @@ const erro = f => { try { f(); return ""; } catch (e) { return e.message; } };
 b.ok(/mais nova/.test(erro(() => paraV3({ tipo: "ledmap", versao: 4, palcos: [] }))), "versão 4: pede para atualizar o app");
 b.ok(/não é um projeto/.test(erro(() => paraV3({ tipo: "outro" }))), "tipo errado: recusa");
 b.ok(/nenhum palco/.test(erro(() => paraV3({ tipo: "ledmap", versao: 3, palcos: [] }))), "v3 sem palcos: recusa");
-b.igual(paraV3({ tipo: "ledmap", versao: 3, processadores: [{ id: "x" }, { id: "x" }, null], palcos: [{}] }).processadores, [{ id: "x" }], "processadores sem id repetido");
+b.igual(paraV3({ tipo: "ledmap", versao: 3, processadores: [{ id: "p1", modelo: "vx1000" }, { id: "p1" }, { id: "x" }, null], palcos: [{}] }).processadores, [{ id: "p1", nome: "", modelo: "vx1000", reserva: 0 }], "processadores limpos, sem id repetido nem inválido");
 
 b.fim();

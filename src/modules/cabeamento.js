@@ -8,6 +8,8 @@ import { snakePorTela, esquemaDe, ordemPortas, areaRet, cortarPorArea, cabeNaPor
 function m4(v) { return Math.round(v * 10000) / 10000; }
 import { SINAL_PADRAO, MAX_PORTAS_PADRAO, limpaSinal, limitePx, limpaMax, estadoCarga } from "./sinal.js";
 import { gravarDados } from "./gravacao.js";
+import { palcosState, onProcessadores } from "./palcos.js";
+import { resolver, usoDosProcessadores } from "./processadores.js";
 
 let sinal, sinalScreens, maxPortas, autoCfg, CSTORE, svgK, ports, routes, nextP, activePort, oc, traceOn, orderOn, cellEl, gK, paint, linesK, viewK, btnTrace, btnOrder, btnOc;
 
@@ -37,17 +39,29 @@ export function limiteTxt() {
     return vals.length > 1 ? nf(Math.min.apply(null, vals)) + " a " + nf(Math.max.apply(null, vals)) : nf(vals.length ? vals[0] : limitePx(sinal));
   }
 
-// portas necessárias (mínimo por área), em uso e livres (a reserva do processador), por Screen
+// portas necessárias (mínimo por área), em uso e livres (a reserva do processador), por Screen. Com processador (F2), o
+// limite (max) é o dele, portas menos a reserva, e as livres descontam as outras Screens do mesmo processador; sem
+// processador, vale o máximo manual. w × h = retângulo dos painéis da Screen no canvas (com os blocos).
 export function resumoScreens(groups) {
-    var chaves = groups.map(function (g) { return { id: g.id, nome: g.name.trim() || "Sem nome" }; }).concat([{ id: "", nome: "Sem screen" }]);
-    var pe = {};
+    var chaves = groups.map(function (g) { return { id: g.id, nome: g.name.trim() || "Sem nome", proc: g.processador || "" }; }).concat([{ id: "", nome: "Sem screen", proc: "" }]);
+    var pe = {}, insts = {}, usoProc = {};
     ports.forEach(function (p) { var r = routes[p.id] || []; if (r.length) { var g = cellEl[r[0]].t.grp || ""; pe[g] = (pe[g] || 0) + 1; } });
-    return chaves.map(function (c) {
-      var px = 0, n = 0, lim = 0;
-      tiles.forEach(function (t) { if ((t.grp || "") === c.id) { px += res(t).total; n++; lim = limiteTela(t); } });
-      return { id: c.id, nome: c.nome, telas: n, px: px, limite: lim, min: n ? Math.ceil(px / lim) : 0, usadas: pe[c.id] || 0, livres: Math.max(0, maxPortas - (pe[c.id] || 0)) };
+    palcosState().processadores.forEach(function (p) { var r = resolver(p); if (r) insts[r.id] = r; });
+    var lista = chaves.map(function (c) {
+      var px = 0, n = 0, lim = 0, mem = [];
+      tiles.forEach(function (t) { if ((t.grp || "") === c.id) { px += res(t).total; n++; lim = limiteTela(t); mem.push(t); } });
+      var r = insts[c.proc] || null, b = mem.length ? bbox(mem) : { w: 0, h: 0 };
+      return { id: c.id, nome: c.nome, telas: n, px: px, limite: lim, min: n ? Math.ceil(px / lim) : 0, usadas: pe[c.id] || 0, max: r ? r.uteis : maxPortas, processador: r ? r.id : "", proc: r, w: b.w, h: b.h };
     }).filter(function (x) { return x.telas; });
+    lista.forEach(function (x) { if (x.processador) usoProc[x.processador] = (usoProc[x.processador] || 0) + x.usadas; });
+    lista.forEach(function (x) { x.livres = Math.max(0, x.max - (x.processador ? usoProc[x.processador] : x.usadas)); });
+    return lista;
   }
+
+// portas, capacidade, largura e altura de cada processador em uso no palco aberto (checagem e painel Sinal)
+export function usoProcessadores() {
+  return usoDosProcessadores(palcosState().processadores, resumoScreens(groups).map(function (x) { return { nome: x.nome, processador: x.processador, usadas: x.usadas, min: x.min, w: x.w, h: x.h }; }));
+}
 
 let sinalHook = null;
 export function onSinal(fn) { sinalHook = fn; }
@@ -134,9 +148,9 @@ export function distribuirAuto(escopo) {
     });
     setActivePort(final.length ? "p" + (nextP - final.length) : (ports.length ? ports[0].id : null));
     ksave();
-    var estouro = resumoScreens(groups).filter(function (x) { return x.usadas > maxPortas; }), peq = 0, sal = 0;
+    var estouro = resumoScreens(groups).filter(function (x) { return x.usadas > x.max; }), peq = 0, sal = 0;
     final.forEach(function (f) { var d = diagRota(f.cells.map(function (c) { return c.key; })); if (d.pequena) peq++; sal += d.saltos; });
-    return { portas: final.length, gabinetes: cels.length, pequenas: peq, saltos: sal, travadas: ports.filter(function (p) { return p.fixa; }).length, aviso: estouro.length ? "Passou de " + maxPortas + " portas em: " + estouro.map(function (x) { return x.nome + " (" + x.usadas + ")"; }).join(", ") + "." : "" };
+    return { portas: final.length, gabinetes: cels.length, pequenas: peq, saltos: sal, travadas: ports.filter(function (p) { return p.fixa; }).length, aviso: estouro.length ? "Passou do limite de portas em: " + estouro.map(function (x) { return x.nome + " (" + x.usadas + " de " + x.max + ")"; }).join(", ") + "." : "" };
   }
 
 // Assistente de distribuição: roda as quatro estratégias no escopo, com o resto da configuração atual, e devolve os
@@ -438,6 +452,7 @@ export function init() {
   maxPortas = MAX_PORTAS_PADRAO;
   autoCfg = { corner: "bl", routing: "updown", estrategia: "continuo", ordem: "row" };
   CSTORE = chave("cabos");
+  onProcessadores(function () { renderCabling(); }); // trocar ou editar processador muda limites e livres
   svgK = document.getElementById("svg-k");
   ports = [];
   routes = {};

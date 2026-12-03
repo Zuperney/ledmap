@@ -7,6 +7,8 @@
 // (painéis, canvas do processador, Screens, cabos, composição, elétrica) fica no palco. Screen aponta o processador
 // por id ("processador"), quando houver. O app edita um palco por vez: palcoPlano() devolve o palco ativo no formato
 // plano (o do v2), que é o que o resto do app sabe aplicar; montarV3() faz o caminho de volta.
+import { limpaProcessadores } from "./processadores.js";
+
 export const VERSAO = 3;
 export const CANVAS_PADRAO = { w: 6144, h: 2560 };
 // "vistas" só existe em arquivos antigos (vistas de montagem de antes do giro): vai junto para a migração do app
@@ -31,15 +33,6 @@ function limpaPalco(p, i, vistos) {
   var out = { id: id, nome: limpaNome(p.nome, i), canvas: limpaCanvas(p.canvas) };
   CAMPOS_PALCO.forEach(function (k) { if (p[k] !== undefined) out[k] = p[k]; });
   return out;
-}
-
-function limpaProcessadores(l) {
-  var vistos = {};
-  return (Array.isArray(l) ? l : []).filter(function (p) {
-    if (!p || typeof p !== "object" || typeof p.id !== "string" || !p.id || vistos[p.id]) return false;
-    vistos[p.id] = 1;
-    return true;
-  });
 }
 
 // qualquer projeto do Led Map (v2 ou v3) no formato v3. Lança erro se não for projeto ou se for de versão mais nova.
