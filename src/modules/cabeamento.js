@@ -3,7 +3,7 @@ import { cabNome, cabDe, corCab } from "./gabinetes.js";
 import { histTick } from "./historico.js";
 import { chave } from "./projetos.js";
 import { makeViewer, caixaPx } from "./visor.js";
-import { snakePorTela, aglomerados, portasPorBloco, esquemaDe, ordemPortas, areaRet, cortarPorArea, cabeNaPorta, planejar, diagnostico } from "./auto-cabos.js";
+import { snakePorTela, esquemaDe, ordemPortas, areaRet, cortarPorArea, cabeNaPorta, diagnostico, distribuirGrupo, ESTRATEGIAS, avaliarPlano, recomendar, minimoTeorico } from "./auto-cabos.js";
 
 function m4(v) { return Math.round(v * 10000) / 10000; }
 import { SINAL_PADRAO, MAX_PORTAS_PADRAO, limpaSinal, limitePx, limpaMax, estadoCarga } from "./sinal.js";
@@ -77,9 +77,10 @@ function limpaAuto(c) {
 
 export function setAuto(c) { autoCfg = limpaAuto(c); ksave(); }
 
-// Distribui os gabinetes do escopo ("*" = todos, "_" = sem Screen, "t:<id>" = um painel, ou id da Screen) em portas automáticas.
-// Portas travadas ficam como estão: os gabinetes delas não entram na distribuição.
-export function distribuirAuto(escopo) {
+// Plano da distribuição automática para o escopo ("*" = todos, "_" = sem Screen, "t:<id>" = um painel, ou id da Screen)
+// com a configuração cfg (a de autoState(), ou outra estratégia para comparar). Não mexe nas portas: só calcula.
+// Portas travadas ficam de fora (os gabinetes delas não entram).
+function planoAuto(escopo, cfg) {
     var alvo = {}, cels = [], travado = {};
     tiles.forEach(function (t) { if (escopo === "*" || (escopo === "_" ? !t.grp : escopo.indexOf("t:") === 0 ? "t:" + t.id === escopo : t.grp === escopo)) alvo[t.id] = 1; });
     ports.forEach(function (p) { if (p.fixa) (routes[p.id] || []).forEach(function (k) { travado[k] = 1; }); });
@@ -91,7 +92,6 @@ export function distribuirAuto(escopo) {
       // x, y, w, h = montagem (m, y de cima para baixo, no plano do painel): ordem e vizinhança do cabo; ax.. = canvas (px): área da porta
       if (alvo[c.t.id]) cels.push({ key: k, t: c.t, x: m4(f.x + c.c * q.mw), y: m4(f.y + c.r * q.mh), z: f.z, w: q.mw, h: q.mh, ax: gabPx(c.t, c.c, c.r)[0], ay: gabPx(c.t, c.c, c.r)[1], aw: q.cw, ah: q.ch });
     });
-    if (!cels.length) return { portas: 0, gabinetes: 0, aviso: "Não há gabinetes nesse escopo." };
     var grupos = {}, ordem = [];
     cels.forEach(function (c) {
       var k = (c.t.grp || "") + "|" + cabDe(c.t).id;
@@ -100,36 +100,28 @@ export function distribuirAuto(escopo) {
     });
     var porScreen = {};
     ordem.forEach(function (k) {
-      var g = grupos[k], t0 = g[0].t, q0 = res(t0), px = cabPx(t0), lim = limiteTela(t0), scr = t0.grp || "";
-      var budget = Math.max(1, oc ? Math.ceil(lim / px) : Math.floor(lim / px));
-      var lista = [];
-      if (autoCfg.estrategia === "continuo") {
-        lista = planejar(g, lim, oc, { routing: autoCfg.routing, corner: autoCfg.corner, salto: autoCfg.salto });
-      } else {
-        var vistos = {}, telasG = [];
-        g.forEach(function (c) {
-          if (vistos[c.t.id]) return;
-          vistos[c.t.id] = 1;
-          var q = res(c.t), f = qd[c.t.id];
-          telasG.push({ id: c.t.id, x: m4(f.x), y: m4(f.y), z: f.z, w: q.mw * q.cols, h: q.mh * q.rows, k: (function () { var b = bbox([c.t]); return { x: b.x, y: b.y, w: b.w, h: b.h }; })() });
-        });
-        aglomerados(telasG).forEach(function (ag) {
-          var ids = {}; ag.forEach(function (t) { ids[t.id] = 1; });
-          var cs = g.filter(function (c) { return ids[c.t.id]; });
-          var pb = portasPorBloco(cs, q0.mw, q0.mh, budget, autoCfg.estrategia, autoCfg.routing, autoCfg.corner);
-          // o bloco é montado na grade da montagem; se no canvas o retângulo passar do limite, volta para o contínuo
-          if (pb && !pb.every(function (p) { return cabeNaPorta(p, lim, oc); })) pb = null;
-          lista = lista.concat(pb || planejar(cs, lim, oc, { routing: autoCfg.routing, corner: autoCfg.corner, salto: autoCfg.salto }));
-        });
-      }
-      lista.forEach(function (ch) { (porScreen[scr] = porScreen[scr] || []).push(ch); });
+      var g = grupos[k], t0 = g[0].t, vistos = {}, telasG = [];
+      g.forEach(function (c) {
+        if (vistos[c.t.id]) return;
+        vistos[c.t.id] = 1;
+        var q = res(c.t), f = qd[c.t.id], b = bbox([c.t]);
+        telasG.push({ id: c.t.id, x: m4(f.x), y: m4(f.y), z: f.z, w: q.mw * q.cols, h: q.mh * q.rows, k: { x: b.x, y: b.y, w: b.w, h: b.h } });
+      });
+      distribuirGrupo(g, telasG, limiteTela(t0), oc, cfg).forEach(function (ch) { (porScreen[t0.grp || ""] = porScreen[t0.grp || ""] || []).push(ch); });
     });
     var gi = {}, final = [];
     groups.forEach(function (g, i) { gi[g.id] = i; });
-    var eixo = autoCfg.ordem.split("-")[0], serp = autoCfg.ordem.indexOf("serp") > 0;
+    var eixo = cfg.ordem.split("-")[0], serp = cfg.ordem.indexOf("serp") > 0;
     Object.keys(porScreen).sort(function (a, b) { return (a in gi ? gi[a] : 1e9) - (b in gi ? gi[b] : 1e9); }).forEach(function (g) {
-      ordemPortas(porScreen[g], esquemaDe(eixo, serp, autoCfg.corner)).forEach(function (cs) { final.push({ grp: g, cells: cs }); });
+      ordemPortas(porScreen[g], esquemaDe(eixo, serp, cfg.corner)).forEach(function (cs) { final.push({ grp: g, cells: cs }); });
     });
+    return { alvo: alvo, cels: cels, final: final };
+  }
+
+// Distribui os gabinetes do escopo em portas automáticas, com a configuração atual.
+export function distribuirAuto(escopo) {
+    var pl = planoAuto(escopo, autoCfg), alvo = pl.alvo, cels = pl.cels, final = pl.final;
+    if (!cels.length) return { portas: 0, gabinetes: 0, aviso: "Não há gabinetes nesse escopo." };
     // tira os gabinetes do escopo das rotas atuais e descarta portas que ficaram vazias
     ports.forEach(function (p) { if (!p.fixa) routes[p.id] = (routes[p.id] || []).filter(function (k) { return !alvo[cellEl[k] && cellEl[k].t.id]; }); });
     ports = ports.filter(function (p) { if (routes[p.id].length) return true; delete routes[p.id]; return false; });
@@ -145,6 +137,20 @@ export function distribuirAuto(escopo) {
     var estouro = resumoScreens(groups).filter(function (x) { return x.usadas > maxPortas; }), peq = 0, sal = 0;
     final.forEach(function (f) { var d = diagRota(f.cells.map(function (c) { return c.key; })); if (d.pequena) peq++; sal += d.saltos; });
     return { portas: final.length, gabinetes: cels.length, pequenas: peq, saltos: sal, travadas: ports.filter(function (p) { return p.fixa; }).length, aviso: estouro.length ? "Passou de " + maxPortas + " portas em: " + estouro.map(function (x) { return x.nome + " (" + x.usadas + ")"; }).join(", ") + "." : "" };
+  }
+
+// Assistente de distribuição: roda as quatro estratégias no escopo, com o resto da configuração atual, e devolve os
+// números de cada uma e a recomendada. Não aplica nada: portas, rotas e configuração ficam como estavam.
+export function compararEstrategias(escopo) {
+    var limDe = function (t) { return limiteTela(t); }, margemDe = function (t) { return cfgDe(t).margem; }, cels = null;
+    var resultados = ESTRATEGIAS.map(function (e) {
+      var pl = planoAuto(escopo, Object.assign({}, autoCfg, { estrategia: e }));
+      if (!cels) cels = pl.cels;
+      return Object.assign({ estrategia: e }, avaliarPlano(pl.final.map(function (f) { return f.cells; }), limDe, margemDe));
+    });
+    if (!cels.length) return { gabinetes: 0, minimo: 0, resultados: [], recomendada: "", motivo: "" };
+    var rec = recomendar(resultados);
+    return { gabinetes: cels.length, minimo: minimoTeorico(cels, limDe), resultados: resultados, recomendada: rec.estrategia, motivo: rec.motivo, oc: !!oc };
   }
 
 export function sinalState() { return { sinal: sinal, sinalScreens: sinalScreens, maxPortas: maxPortas }; }

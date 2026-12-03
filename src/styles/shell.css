@@ -69,6 +69,16 @@ body[data-aba="p"] .wrap, body[data-aba="n"] .wrap, body[data-aba="e"] .wrap, bo
 .sinal .hint { font-size: 11px; color: var(--muted); margin: 0; }
 .sinal .srow { display: flex; justify-content: space-between; gap: 8px; font-size: 11px; padding: 3px 0; border-top: 1px solid var(--line); }
 .sinal .srow.bad b { color: var(--bad); }
+.sinal .ka-acoes { display: flex; gap: 6px; flex-wrap: wrap; }
+.sinal .ka-acoes .btn { flex: 1 1 auto; }
+.ka-comp { display: flex; flex-direction: column; gap: 6px; }
+.ka-comp table { width: 100%; border-collapse: collapse; font: 11px var(--font-data); font-variant-numeric: tabular-nums; }
+.ka-comp th { text-align: left; font-weight: 500; color: var(--muted); padding: 3px 4px; border-bottom: 1px solid var(--line); }
+.ka-comp td { padding: 3px 4px; border-top: 1px solid var(--line); white-space: nowrap; }
+.ka-comp tr.rec td { color: var(--fg); font-weight: 600; background: color-mix(in srgb, var(--imag) 12%, transparent); }
+.ka-comp .ka-nome { font: inherit; color: inherit; background: none; border: 0; border-bottom: 1px dashed var(--muted); padding: 0; cursor: pointer; text-align: left; }
+.ka-comp .ka-nome[aria-pressed="true"] { border-bottom: 2px solid var(--imag); cursor: default; }
+.ka-comp .ka-nome:focus-visible { outline: 2px solid var(--imag); outline-offset: 2px; }
 
 /* Seletor próprio (substitui o <select> nativo) */
 .nsel-src { position: absolute !important; width: 1px; height: 1px; opacity: 0; pointer-events: none; overflow: hidden; clip: rect(0 0 0 0); }

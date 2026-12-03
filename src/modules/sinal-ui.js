@@ -1,11 +1,57 @@
 import { groups, gname } from "./core.js";
-import { sinalState, setSinal, setMaxPortas, resumoScreens, limiteTxt, onSinal, autoState, setAuto, distribuirAuto, kmsg, twoStep } from "./cabeamento.js";
+import { sinalState, setSinal, setMaxPortas, resumoScreens, limiteTxt, onSinal, autoState, setAuto, distribuirAuto, compararEstrategias, kmsg, twoStep } from "./cabeamento.js";
 import { tiles } from "./core.js";
 import { capSugerida, limitePx, limpaSinal } from "./sinal.js";
 import { nf } from "./core.js";
 
 let escopo = "";
 const $ = function (id) { return document.getElementById(id); };
+const NOME_ESTRATEGIA = { continuo: "Contínuo", linha: "Linha", coluna: "Coluna", bloco: "Bloco" };
+
+// Assistente de distribuição: tabela das quatro estratégias com a recomendada marcada. "Usar" só escolhe a estratégia;
+// aplicar continua sendo o Distribuir (que pede confirmação).
+function mostrarComparacao(r) {
+    var box = $("ka-comp-res");
+    box.textContent = "";
+    box.hidden = false;
+    if (!r.gabinetes) { box.appendChild(Object.assign(document.createElement("p"), { className: "hint", textContent: "Não há gabinetes livres nesse escopo (portas travadas ficam de fora)." })); return; }
+    var cab = document.createElement("p"); cab.className = "hint";
+    cab.textContent = r.gabinetes + " gabinetes · mínimo pela área: " + r.minimo + (r.minimo === 1 ? " porta" : " portas") + (r.oc ? " · overclock ligado" : "");
+    box.appendChild(cab);
+    // painel lateral é estreito: carga mínima e máxima numa coluna só, saltos só se alguma estratégia tiver, e o nome da
+    // estratégia é o botão que a escolhe (a marcada é a que está em uso)
+    var comSaltos = r.resultados.some(function (x) { return x.saltos > 0; });
+    var tb = document.createElement("table"), hd = tb.createTHead().insertRow();
+    [["Estratégia", "clique no nome para escolher"], ["Portas", "acima do limite entre parênteses"], ["Carga", "da porta mais vazia à mais cheia"], ["<50%", "portas com menos da metade da carga"]].concat(comSaltos ? [["Saltos", "cabos atravessando vão"]] : []).forEach(function (h) {
+      var th = document.createElement("th"); th.textContent = h[0]; th.title = h[1]; hd.appendChild(th);
+    });
+    var corpo = tb.createTBody(), atual = autoState().estrategia;
+    r.resultados.forEach(function (x) {
+      var tr = corpo.insertRow(), rec = x.estrategia === r.recomendada, uso = x.estrategia === atual;
+      if (rec) tr.className = "rec";
+      var bt = document.createElement("button");
+      bt.type = "button"; bt.className = "ka-nome";
+      bt.textContent = (rec ? "★ " : "") + NOME_ESTRATEGIA[x.estrategia];
+      bt.setAttribute("aria-pressed", String(uso));
+      bt.title = uso ? "Estratégia em uso" : "Usar " + NOME_ESTRATEGIA[x.estrategia] + " (o Distribuir aplica)";
+      bt.addEventListener("click", function () {
+        if (uso) return;
+        $("ka-estrategia").value = x.estrategia;
+        $("ka-estrategia").dispatchEvent(new Event("change", { bubbles: true }));
+        mostrarComparacao(r);
+        kmsg("Estratégia " + NOME_ESTRATEGIA[x.estrategia] + " escolhida. Clique em Distribuir para aplicar.");
+      });
+      tr.insertCell().appendChild(bt);
+      var carga = Math.round(x.cargaMin * 100) + "–" + Math.round(x.cargaMax * 100) + "%";
+      [x.portas + (x.excede ? " (" + x.excede + ")" : ""), carga, String(x.abaixo50)].concat(comSaltos ? [String(x.saltos)] : []).forEach(function (v) { tr.insertCell().textContent = v; });
+    });
+    box.appendChild(tb);
+    if (r.recomendada) {
+      var p = document.createElement("p"); p.className = "hint";
+      p.textContent = "Recomendada: " + NOME_ESTRATEGIA[r.recomendada] + " (" + r.motivo + "). Nada foi aplicado: escolha pelo nome e use Distribuir.";
+      box.appendChild(p);
+    }
+  }
 
 function cfgEscopo() { var st = sinalState(); return escopo ? (st.sinalScreens[escopo] || st.sinal) : st.sinal; }
 
@@ -77,6 +123,9 @@ export function init() {
   $("ks-max").addEventListener("change", function (e) { setMaxPortas(e.target.value); });
   $("ks-padrao").addEventListener("click", function () { setSinal(escopo, null); });
   ["ka-canto", "ka-sentido", "ka-estrategia", "ka-ordem", "ka-salto"].forEach(function (id) { $(id).addEventListener("change", function () { setAuto({ corner: $("ka-canto").value, routing: $("ka-sentido").value, estrategia: $("ka-estrategia").value, ordem: $("ka-ordem").value, salto: $("ka-salto").value }); }); });
+  // a comparação vale para o escopo e a configuração de quando foi feita: mudou, some (a estratégia não conta, a comparação cobre as quatro)
+  ["ka-escopo", "ka-canto", "ka-sentido", "ka-ordem", "ka-salto"].forEach(function (id) { $(id).addEventListener("change", function () { $("ka-comp-res").hidden = true; }); });
+  $("ka-comp").addEventListener("click", function () { mostrarComparacao(compararEstrategias($("ka-escopo").value)); });
   twoStep($("ka-go"), "Distribuir", "Confirmar: substitui as rotas", function () {
       var r = distribuirAuto($("ka-escopo").value);
       var extra = (r.travadas ? " " + r.travadas + (r.travadas === 1 ? " porta travada ficou" : " portas travadas ficaram") + " como estava." : "") +
