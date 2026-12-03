@@ -36,12 +36,15 @@ export function limpaGab(g) {
   var rx = Math.round(num(g.rx, 1, 4096, 0)), ry = Math.round(num(g.ry, 1, 4096, 0));
   var mw = num(g.mw, 0.05, 5, 0), mh = num(g.mh, 0.05, 5, 0);
   if (!nome || !rx || !ry || !mw || !mh) return null;
+  // placa receptora (Fase 3): modelo em texto e quantas por gabinete; sem modelo, a quantidade não conta (0)
+  var placa = typeof g.placa === "string" ? g.placa.trim().slice(0, 40) : "";
   return {
     id: id, marca: typeof g.marca === "string" ? g.marca.trim().slice(0, 40) : "", nome: nome,
     rx: rx, ry: ry, mw: Math.round(mw * 10000) / 10000, mh: Math.round(mh * 10000) / 10000,
     peso: num(g.peso, 0, 500, 0), pw: num(g.pw, 0, 10000, 0), pb: num(g.pb, 0, 10000, 0), fp: num(g.fp, 0.3, 1, 0.9),
     conector: typeof g.conector === "string" ? g.conector.trim().slice(0, 40) : "", amp: num(g.amp, 1, 125, 16),
-    fonte: typeof g.fonte === "string" ? g.fonte.trim().slice(0, 160) : ""
+    fonte: typeof g.fonte === "string" ? g.fonte.trim().slice(0, 160) : "",
+    placa: placa, placas: placa ? Math.round(num(g.placas, 1, 16, 1)) : 0
   };
 }
 

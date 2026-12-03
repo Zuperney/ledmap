@@ -134,7 +134,10 @@
         <label class="fld">Fator de potência <input type="number" id="g-fp" min="0.3" max="1" step="0.01" inputmode="decimal"></label>
         <label class="fld">Conector de energia <input type="text" id="g-con" maxlength="40" autocomplete="off"></label>
         <label class="fld">Corrente do conector (A) <input type="number" id="g-amp" min="1" max="125" step="1" inputmode="numeric"></label>
+        <label class="fld">Placa receptora <input type="text" id="g-placa" maxlength="40" autocomplete="off" list="g-placas-lista" placeholder="modelo, ex.: A8s"></label>
+        <label class="fld">Placas por gabinete <input type="number" id="g-placas" min="1" max="16" step="1" inputmode="numeric"></label>
       </div>
+      <datalist id="g-placas-lista"><option value="A5s Plus"><option value="A7s Plus"><option value="A8s"><option value="A10s Plus"><option value="A10s Pro"><option value="MRV336"><option value="MRV416"><option value="MRV432"></datalist>
       <label class="fld">Fonte dos dados <input type="text" id="g-fonte" maxlength="160" autocomplete="off" placeholder="datasheet, revisão ou link"></label>
       <div class="prev" id="g-prev"></div>
       <div class="err" id="g-err" role="alert"></div>

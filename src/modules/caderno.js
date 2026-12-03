@@ -204,9 +204,11 @@ export function renderCaderno(claro) {
   raiz.appendChild(capa);
   raiz.appendChild(secaoChecagem());
 
-  raiz.appendChild(secao("Gabinetes", tabela(["Modelo", "Qtd", "Pitch (mm)", "Pixels", "Tamanho (m)", "Peso", "Potência máx."],
-    gabs.map(function (o) { var g = o.g; return [(g.marca && g.nome.indexOf(g.marca) !== 0 ? g.marca + " " : "") + g.nome, nf(o.n), fmt(pitchMm(g)), g.rx + " × " + g.ry, fmt(g.mw) + " × " + fmt(g.mh), fmt(Math.round(o.n * g.peso * 10) / 10) + " kg", nf(o.n * g.pw) + " W"]; }),
-    ["", "num", "num", "num", "num", "num", "num"])));
+  // placa receptora (quando a biblioteca tem): modelo e o total de placas do palco, para a lista de material e reservas
+  var comPlaca = gabs.some(function (o) { return o.g.placa; });
+  raiz.appendChild(secao("Gabinetes", tabela(["Modelo", "Qtd", "Pitch (mm)", "Pixels", "Tamanho (m)", "Peso", "Potência máx."].concat(comPlaca ? ["Placa receptora"] : []),
+    gabs.map(function (o) { var g = o.g; return [(g.marca && g.nome.indexOf(g.marca) !== 0 ? g.marca + " " : "") + g.nome, nf(o.n), fmt(pitchMm(g)), g.rx + " × " + g.ry, fmt(g.mw) + " × " + fmt(g.mh), fmt(Math.round(o.n * g.peso * 10) / 10) + " kg", nf(o.n * g.pw) + " W"].concat(comPlaca ? [g.placa ? nf(o.n * g.placas) + "× " + g.placa + (g.placas > 1 ? " (" + g.placas + " por gabinete)" : "") : "—"] : []); }),
+    ["", "num", "num", "num", "num", "num", "num"].concat(comPlaca ? [""] : []))));
 
   var rs = resumoScreens(groups);
   raiz.appendChild(secao("Screens", tabela(["Screen", "Painéis", "Pixels", "Limite/porta", "Portas mín.", "Portas usadas"],
