@@ -3,10 +3,10 @@ import { cabNome, cabDe, corCab } from "./gabinetes.js";
 import { histTick } from "./historico.js";
 import { chave } from "./projetos.js";
 import { makeViewer, caixaPx } from "./visor.js";
-import { snakePorTela, aglomerados, portasPorBloco, esquemaDe, ordemPortas, areaRet, cortarPorArea, cabeNaPorta, planejar, diagnostico } from "./auto-cabos.js";
+import { snakePorTela, esquemaDe, ordemPortas, areaRet, cortarPorArea, cabeNaPorta, diagnostico, distribuirGrupo, ESTRATEGIAS, avaliarPlano, recomendar, minimoTeorico } from "./auto-cabos.js";
 
 function m4(v) { return Math.round(v * 10000) / 10000; }
-import { SINAL_PADRAO, MAX_PORTAS_PADRAO, limpaSinal, limitePx, limpaMax } from "./sinal.js";
+import { SINAL_PADRAO, MAX_PORTAS_PADRAO, limpaSinal, limitePx, limpaMax, estadoCarga } from "./sinal.js";
 import { gravarDados } from "./gravacao.js";
 
 let sinal, sinalScreens, maxPortas, autoCfg, CSTORE, svgK, ports, routes, nextP, activePort, oc, traceOn, orderOn, cellEl, gK, paint, linesK, viewK, btnTrace, btnOrder, btnOc;
@@ -24,13 +24,20 @@ export function limiteRota(route) {
     return m === Infinity ? limitePx(sinal) : m;
   }
 
+// margem de carga da rota: a menor entre as telas que ela atravessa (o alerta aparece mais cedo, nunca mais tarde)
+export function margemRota(route) {
+    var m = Infinity;
+    route.forEach(function (k) { m = Math.min(m, cfgDe(cellEl[k].t).margem); });
+    return m === Infinity ? sinal.margem : m;
+  }
+
 export function limiteTxt() {
     var seen = {}, vals = [];
     tiles.forEach(function (t) { var v = limiteTela(t); if (!seen[v]) { seen[v] = 1; vals.push(v); } });
     return vals.length > 1 ? nf(Math.min.apply(null, vals)) + " a " + nf(Math.max.apply(null, vals)) : nf(vals.length ? vals[0] : limitePx(sinal));
   }
 
-// portas necessárias (mínimo por área) e em uso, por Screen
+// portas necessárias (mínimo por área), em uso e livres (a reserva do processador), por Screen
 export function resumoScreens(groups) {
     var chaves = groups.map(function (g) { return { id: g.id, nome: g.name.trim() || "Sem nome" }; }).concat([{ id: "", nome: "Sem screen" }]);
     var pe = {};
@@ -38,7 +45,7 @@ export function resumoScreens(groups) {
     return chaves.map(function (c) {
       var px = 0, n = 0, lim = 0;
       tiles.forEach(function (t) { if ((t.grp || "") === c.id) { px += res(t).total; n++; lim = limiteTela(t); } });
-      return { id: c.id, nome: c.nome, telas: n, px: px, limite: lim, min: n ? Math.ceil(px / lim) : 0, usadas: pe[c.id] || 0 };
+      return { id: c.id, nome: c.nome, telas: n, px: px, limite: lim, min: n ? Math.ceil(px / lim) : 0, usadas: pe[c.id] || 0, livres: Math.max(0, maxPortas - (pe[c.id] || 0)) };
     }).filter(function (x) { return x.telas; });
   }
 
@@ -70,9 +77,10 @@ function limpaAuto(c) {
 
 export function setAuto(c) { autoCfg = limpaAuto(c); ksave(); }
 
-// Distribui os gabinetes do escopo ("*" = todos, "_" = sem Screen, "t:<id>" = um painel, ou id da Screen) em portas automáticas.
-// Portas travadas ficam como estão: os gabinetes delas não entram na distribuição.
-export function distribuirAuto(escopo) {
+// Plano da distribuição automática para o escopo ("*" = todos, "_" = sem Screen, "t:<id>" = um painel, ou id da Screen)
+// com a configuração cfg (a de autoState(), ou outra estratégia para comparar). Não mexe nas portas: só calcula.
+// Portas travadas ficam de fora (os gabinetes delas não entram).
+function planoAuto(escopo, cfg) {
     var alvo = {}, cels = [], travado = {};
     tiles.forEach(function (t) { if (escopo === "*" || (escopo === "_" ? !t.grp : escopo.indexOf("t:") === 0 ? "t:" + t.id === escopo : t.grp === escopo)) alvo[t.id] = 1; });
     ports.forEach(function (p) { if (p.fixa) (routes[p.id] || []).forEach(function (k) { travado[k] = 1; }); });
@@ -84,7 +92,6 @@ export function distribuirAuto(escopo) {
       // x, y, w, h = montagem (m, y de cima para baixo, no plano do painel): ordem e vizinhança do cabo; ax.. = canvas (px): área da porta
       if (alvo[c.t.id]) cels.push({ key: k, t: c.t, x: m4(f.x + c.c * q.mw), y: m4(f.y + c.r * q.mh), z: f.z, w: q.mw, h: q.mh, ax: gabPx(c.t, c.c, c.r)[0], ay: gabPx(c.t, c.c, c.r)[1], aw: q.cw, ah: q.ch });
     });
-    if (!cels.length) return { portas: 0, gabinetes: 0, aviso: "Não há gabinetes nesse escopo." };
     var grupos = {}, ordem = [];
     cels.forEach(function (c) {
       var k = (c.t.grp || "") + "|" + cabDe(c.t).id;
@@ -93,36 +100,28 @@ export function distribuirAuto(escopo) {
     });
     var porScreen = {};
     ordem.forEach(function (k) {
-      var g = grupos[k], t0 = g[0].t, q0 = res(t0), px = cabPx(t0), lim = limiteTela(t0), scr = t0.grp || "";
-      var budget = Math.max(1, oc ? Math.ceil(lim / px) : Math.floor(lim / px));
-      var lista = [];
-      if (autoCfg.estrategia === "continuo") {
-        lista = planejar(g, lim, oc, { routing: autoCfg.routing, corner: autoCfg.corner, salto: autoCfg.salto });
-      } else {
-        var vistos = {}, telasG = [];
-        g.forEach(function (c) {
-          if (vistos[c.t.id]) return;
-          vistos[c.t.id] = 1;
-          var q = res(c.t), f = qd[c.t.id];
-          telasG.push({ id: c.t.id, x: m4(f.x), y: m4(f.y), z: f.z, w: q.mw * q.cols, h: q.mh * q.rows, k: (function () { var b = bbox([c.t]); return { x: b.x, y: b.y, w: b.w, h: b.h }; })() });
-        });
-        aglomerados(telasG).forEach(function (ag) {
-          var ids = {}; ag.forEach(function (t) { ids[t.id] = 1; });
-          var cs = g.filter(function (c) { return ids[c.t.id]; });
-          var pb = portasPorBloco(cs, q0.mw, q0.mh, budget, autoCfg.estrategia, autoCfg.routing, autoCfg.corner);
-          // o bloco é montado na grade da montagem; se no canvas o retângulo passar do limite, volta para o contínuo
-          if (pb && !pb.every(function (p) { return cabeNaPorta(p, lim, oc); })) pb = null;
-          lista = lista.concat(pb || planejar(cs, lim, oc, { routing: autoCfg.routing, corner: autoCfg.corner, salto: autoCfg.salto }));
-        });
-      }
-      lista.forEach(function (ch) { (porScreen[scr] = porScreen[scr] || []).push(ch); });
+      var g = grupos[k], t0 = g[0].t, vistos = {}, telasG = [];
+      g.forEach(function (c) {
+        if (vistos[c.t.id]) return;
+        vistos[c.t.id] = 1;
+        var q = res(c.t), f = qd[c.t.id], b = bbox([c.t]);
+        telasG.push({ id: c.t.id, x: m4(f.x), y: m4(f.y), z: f.z, w: q.mw * q.cols, h: q.mh * q.rows, k: { x: b.x, y: b.y, w: b.w, h: b.h } });
+      });
+      distribuirGrupo(g, telasG, limiteTela(t0), oc, cfg).forEach(function (ch) { (porScreen[t0.grp || ""] = porScreen[t0.grp || ""] || []).push(ch); });
     });
     var gi = {}, final = [];
     groups.forEach(function (g, i) { gi[g.id] = i; });
-    var eixo = autoCfg.ordem.split("-")[0], serp = autoCfg.ordem.indexOf("serp") > 0;
+    var eixo = cfg.ordem.split("-")[0], serp = cfg.ordem.indexOf("serp") > 0;
     Object.keys(porScreen).sort(function (a, b) { return (a in gi ? gi[a] : 1e9) - (b in gi ? gi[b] : 1e9); }).forEach(function (g) {
-      ordemPortas(porScreen[g], esquemaDe(eixo, serp, autoCfg.corner)).forEach(function (cs) { final.push({ grp: g, cells: cs }); });
+      ordemPortas(porScreen[g], esquemaDe(eixo, serp, cfg.corner)).forEach(function (cs) { final.push({ grp: g, cells: cs }); });
     });
+    return { alvo: alvo, cels: cels, final: final };
+  }
+
+// Distribui os gabinetes do escopo em portas automáticas, com a configuração atual.
+export function distribuirAuto(escopo) {
+    var pl = planoAuto(escopo, autoCfg), alvo = pl.alvo, cels = pl.cels, final = pl.final;
+    if (!cels.length) return { portas: 0, gabinetes: 0, aviso: "Não há gabinetes nesse escopo." };
     // tira os gabinetes do escopo das rotas atuais e descarta portas que ficaram vazias
     ports.forEach(function (p) { if (!p.fixa) routes[p.id] = (routes[p.id] || []).filter(function (k) { return !alvo[cellEl[k] && cellEl[k].t.id]; }); });
     ports = ports.filter(function (p) { if (routes[p.id].length) return true; delete routes[p.id]; return false; });
@@ -138,6 +137,20 @@ export function distribuirAuto(escopo) {
     var estouro = resumoScreens(groups).filter(function (x) { return x.usadas > maxPortas; }), peq = 0, sal = 0;
     final.forEach(function (f) { var d = diagRota(f.cells.map(function (c) { return c.key; })); if (d.pequena) peq++; sal += d.saltos; });
     return { portas: final.length, gabinetes: cels.length, pequenas: peq, saltos: sal, travadas: ports.filter(function (p) { return p.fixa; }).length, aviso: estouro.length ? "Passou de " + maxPortas + " portas em: " + estouro.map(function (x) { return x.nome + " (" + x.usadas + ")"; }).join(", ") + "." : "" };
+  }
+
+// Assistente de distribuição: roda as quatro estratégias no escopo, com o resto da configuração atual, e devolve os
+// números de cada uma e a recomendada. Não aplica nada: portas, rotas e configuração ficam como estavam.
+export function compararEstrategias(escopo) {
+    var limDe = function (t) { return limiteTela(t); }, margemDe = function (t) { return cfgDe(t).margem; }, cels = null;
+    var resultados = ESTRATEGIAS.map(function (e) {
+      var pl = planoAuto(escopo, Object.assign({}, autoCfg, { estrategia: e }));
+      if (!cels) cels = pl.cels;
+      return Object.assign({ estrategia: e }, avaliarPlano(pl.final.map(function (f) { return f.cells; }), limDe, margemDe));
+    });
+    if (!cels.length) return { gabinetes: 0, minimo: 0, resultados: [], recomendada: "", motivo: "" };
+    var rec = recomendar(resultados);
+    return { gabinetes: cels.length, minimo: minimoTeorico(cels, limDe), resultados: resultados, recomendada: rec.estrategia, motivo: rec.motivo, oc: !!oc };
   }
 
 export function sinalState() { return { sinal: sinal, sinalScreens: sinalScreens, maxPortas: maxPortas }; }
@@ -221,12 +234,21 @@ export function travarPorta() {
     ksave(); setActivePort(activePort);
   }
 
+// OK até a margem de carga, Alerta entre a margem e o limite, Excede acima do limite (OC quando o overclock cobre)
 export function portState(route) {
     if (!route.length) return { cls: "", txt: "Vazia", load: 0 };
-    var load = routeLoad(route), LIMIT = limiteRota(route);
-    if (load <= LIMIT) return { cls: "ok", txt: "OK", load: load };
+    var load = routeLoad(route), LIMIT = limiteRota(route), e = estadoCarga(load, LIMIT, margemRota(route));
+    if (e === "ok") return { cls: "ok", txt: "OK", load: load };
+    if (e === "alerta") return { cls: "alerta", txt: "Alerta", load: load };
     if (route.length > 1 && routeLoad(route.slice(0, -1)) < LIMIT) return oc ? { cls: "oc", txt: "OC", load: load } : { cls: "bad", txt: "Excede, cabe com OC", load: load };
-    return { cls: "bad", txt: "Excedido", load: load };
+    return { cls: "bad", txt: "Excede", load: load };
+  }
+
+// portas em Alerta e acima do limite: para o resumo do Cabeamento e para a checagem pré-show
+export function contarEstados() {
+    var n = { ok: 0, alerta: 0, oc: 0, bad: 0 };
+    ports.forEach(function (p) { var r = routes[p.id] || []; if (r.length) n[portState(r).cls]++; });
+    return n;
   }
 
 function center(k) {
@@ -278,8 +300,9 @@ export function renderCabling() {
     });
     var geo = geoSig();
     renderLinhas(geo);
-    var totalCab = Object.keys(cellEl).length;
-    document.getElementById("k-stat").innerHTML = "<b>" + totalCab + "</b> gabinetes · <b>" + assigned + "</b> com porta · <b>" + (totalCab - assigned) + "</b> sem porta · mínimo de <b>" + resumoScreens(groups).reduce(function (a, x) { return a + x.min; }, 0) + "</b> portas";
+    var totalCab = Object.keys(cellEl).length, ne = contarEstados();
+    document.getElementById("k-stat").innerHTML = "<b>" + totalCab + "</b> gabinetes · <b>" + assigned + "</b> com porta · <b>" + (totalCab - assigned) + "</b> sem porta · mínimo de <b>" + resumoScreens(groups).reduce(function (a, x) { return a + x.min; }, 0) + "</b> portas" +
+      (ne.alerta ? " · <b class=\"k-alerta\">" + ne.alerta + "</b> em alerta" : "") + (ne.bad ? " · <b class=\"k-excede\">" + ne.bad + "</b> acima do limite" : "");
     renderPorts(geo);
     if (sinalHook) sinalHook();
   }
@@ -313,9 +336,9 @@ function renderLinhas(geo) {
 function renderPorts(geo) {
     var box = document.getElementById("ports"), vivas = {};
     ports.forEach(function (p) {
-      var route = routes[p.id], LIMIT = limiteRota(route), act = p.id === activePort;
+      var route = routes[p.id], LIMIT = limiteRota(route), MG = margemRota(route), act = p.id === activePort;
       vivas[p.id] = 1;
-      var sig = route.join(",") + "|" + LIMIT + "|" + oc + "|" + p.n + "|" + pname(p) + "|" + !!p.fixa + "|" + geo, bt = botoesK[p.id];
+      var sig = route.join(",") + "|" + LIMIT + "|" + MG + "|" + oc + "|" + p.n + "|" + pname(p) + "|" + !!p.fixa + "|" + geo, bt = botoesK[p.id];
       if (bt && bt.sig === sig) {
         bt.b.setAttribute("aria-pressed", String(act));
         box.appendChild(bt.b);
@@ -329,14 +352,15 @@ function renderPorts(geo) {
       var nm = document.createElement("span"); nm.className = "nm"; nm.textContent = pname(p);
       var pill = document.createElement("span"); pill.className = "pill " + st.cls; pill.textContent = st.txt;
       var mt = document.createElement("span"), dg = diagRota(route); mt.className = "mt";
-      mt.textContent = (p.fixa ? "🔒 " : "") + route.length + (route.length === 1 ? " gabinete" : " gabinetes") + " · " + nf(st.load) + " / " + nf(LIMIT) + " px" +
+      mt.textContent = (p.fixa ? "🔒 " : "") + route.length + (route.length === 1 ? " gabinete" : " gabinetes") + " · " + nf(st.load) + " / " + nf(LIMIT) + " px · " + Math.round(st.load / LIMIT * 100) + "%" +
         (dg.saltos ? " · " + dg.saltos + (dg.saltos === 1 ? " salto" : " saltos") : "") + (dg.pequena ? " · poucos gabinetes" : "");
       if (dg.saltos || dg.pequena) b.classList.add("aviso");
       var bar = document.createElement("span"); bar.className = "bar";
       var fill = document.createElement("i");
       fill.style.width = Math.min(100, st.load / LIMIT * 100) + "%";
-      fill.style.background = st.cls === "bad" ? "var(--bad)" : pcolor(p);
+      fill.style.background = st.cls === "bad" ? "var(--bad)" : st.cls === "alerta" || st.cls === "oc" ? "var(--cpiece)" : pcolor(p);
       bar.appendChild(fill);
+      if (MG < 100) { var mk = document.createElement("b"); mk.className = "mg"; mk.style.left = MG + "%"; mk.title = "Margem de carga: " + MG + "%"; bar.appendChild(mk); }
       b.appendChild(sw); b.appendChild(nm); b.appendChild(pill); b.appendChild(mt); b.appendChild(bar);
       var pid = p.id;
       b.addEventListener("click", function () { setActivePort(pid); });

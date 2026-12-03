@@ -2,8 +2,9 @@
 // A semente veio do LED Lab Core. Cada projeto guarda também a definição dos gabinetes que usa,
 // para não perder nada ao abrir em outro aparelho ou depois de uma exclusão aqui.
 // rx/ry = pixels do gabinete, mw/mh = tamanho em metros, peso em kg, pw = potência máx. em W,
-// pb = consumo no preto (W), fp = fator de potência, conector/amp = conector de energia e corrente nominal (A).
-// Confira sempre no datasheet do fabricante antes de dimensionar um evento real.
+// pb = consumo no preto (W), fp = fator de potência, conector/amp = conector de energia e corrente nominal (A),
+// fonte = de onde vieram os dados (datasheet, revisão, link). Os de fábrica não têm fonte: confira sempre no datasheet
+// do fabricante antes de dimensionar um evento real. Exportar e importar a biblioteca: gab-arquivo.js.
 const SEMENTE = [
   { id: "1",  marca: "ROE",         nome: "ROE CB5 Outdoor",       rx: 104, ry: 208, mw: 0.6,   mh: 1.2,   peso: 13.5, pw: 650, pb: 98, fp: 0.9, conector: "PowerCON TRUE1", amp: 16 },
   { id: "2",  marca: "Absen",       nome: "Absen A2.9 Pro",        rx: 256, ry: 144, mw: 0.745, mh: 0.419, peso: 6.2,  pw: 250, pb: 50, fp: 0.85, conector: "PowerCON TRUE1", amp: 16 },
@@ -39,7 +40,8 @@ export function limpaGab(g) {
     id: id, marca: typeof g.marca === "string" ? g.marca.trim().slice(0, 40) : "", nome: nome,
     rx: rx, ry: ry, mw: Math.round(mw * 10000) / 10000, mh: Math.round(mh * 10000) / 10000,
     peso: num(g.peso, 0, 500, 0), pw: num(g.pw, 0, 10000, 0), pb: num(g.pb, 0, 10000, 0), fp: num(g.fp, 0.3, 1, 0.9),
-    conector: typeof g.conector === "string" ? g.conector.trim().slice(0, 40) : "", amp: num(g.amp, 1, 125, 16)
+    conector: typeof g.conector === "string" ? g.conector.trim().slice(0, 40) : "", amp: num(g.amp, 1, 125, 16),
+    fonte: typeof g.fonte === "string" ? g.fonte.trim().slice(0, 160) : ""
   };
 }
 

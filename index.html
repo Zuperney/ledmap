@@ -108,9 +108,12 @@
       <p class="sub">Valem para todos os projetos deste aparelho. Confira os dados no datasheet do fabricante.</p>
       <input type="text" id="gab-busca" placeholder="Buscar por nome ou marca" autocomplete="off" aria-label="Buscar gabinete">
       <div class="glist" id="gab-lista"></div>
+      <div class="gab-rel" id="gab-rel" role="status" hidden></div>
       <div class="acts">
         <button class="btn" id="gab-limpar" title="Remove da biblioteca os gabinetes que este projeto não usa">Limpar biblioteca</button>
         <button class="btn" id="gab-fabrica" title="Devolve os gabinetes de fábrica que faltam">Restaurar de fábrica</button>
+        <button class="btn" id="gab-exportar" title="Salva a biblioteca num arquivo (para outro aparelho ou para a equipe)">Exportar</button>
+        <button class="btn" id="gab-importar" title="Junta à biblioteca os gabinetes de um arquivo de gabinetes ou de um projeto do Led Map">Importar…</button>
         <span class="sp"></span>
         <button class="btn" id="gab-fechar">Fechar</button>
         <button class="btn" id="gab-novo" aria-pressed="true">+ Novo gabinete</button>
@@ -132,6 +135,7 @@
         <label class="fld">Conector de energia <input type="text" id="g-con" maxlength="40" autocomplete="off"></label>
         <label class="fld">Corrente do conector (A) <input type="number" id="g-amp" min="1" max="125" step="1" inputmode="numeric"></label>
       </div>
+      <label class="fld">Fonte dos dados <input type="text" id="g-fonte" maxlength="160" autocomplete="off" placeholder="datasheet, revisão ou link"></label>
       <div class="prev" id="g-prev"></div>
       <div class="err" id="g-err" role="alert"></div>
       <div class="acts">
@@ -574,6 +578,7 @@
             <label class="fld">Hz <input type="number" id="ks-hz" min="24" max="240" step="1" inputmode="numeric"><span class="presets" data-for="ks-hz"><button type="button">30</button><button type="button">50</button><button type="button">60</button></span></label>
             <label class="fld">px por porta (60 Hz) <input type="number" id="ks-cap" min="0" step="1000" inputmode="numeric" placeholder="auto"></label>
           </div>
+          <label class="fld">Alerta acima de (% da porta) <input type="number" id="ks-margem" min="50" max="100" step="1" inputmode="numeric"><span class="presets" data-for="ks-margem"><button type="button">85</button><button type="button">90</button><button type="button">100</button></span></label>
           <p class="hint" id="ks-info"></p>
           <button class="btn" id="ks-padrao" hidden>Usar o padrão do projeto</button>
           <label class="fld">Máximo de portas por Screen <input type="number" id="ks-max" min="1" max="256" step="1" inputmode="numeric"></label>
@@ -606,7 +611,11 @@
           </label>
           <label class="fld">Cabo pode pular vão de até (m) <input type="number" id="ka-salto" min="0" max="3" step="0.05" inputmode="decimal" placeholder="0 = só gabinetes que se encostam"></label>
           <p class="hint">A carga de cada porta é a área do retângulo que envolve os gabinetes dela (o processador reserva o retângulo inteiro), e nenhuma estratégia passa do limite de px por porta (ou do overclock, se ligado). Em bloco, painéis encostados contam como uma área só. Substitui as rotas do escopo escolhido.</p>
-          <button class="btn" id="ka-go">Distribuir</button>
+          <div class="ka-acoes">
+            <button class="btn" id="ka-comp" title="Roda as quatro estratégias no escopo, com o canto, o sentido, a ordem e o salto escolhidos, sem mudar nada">Comparar estratégias</button>
+            <button class="btn" id="ka-go">Distribuir</button>
+          </div>
+          <div class="ka-comp" id="ka-comp-res" hidden></div>
         </div>
       </details>
       <p class="empty" id="k-caps"></p>

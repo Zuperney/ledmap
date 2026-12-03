@@ -1,10 +1,11 @@
 /* Etapa 5 — Caderno: o que sai do projeto. Diagrama da cadeia de sinal (fonte → processador → portas → gabinetes) e a
    ficha do instalador (dados do projeto, gabinetes, Screens, portas e energia), prontas para imprimir ou salvar em PDF.
    Tudo é calculado dos dados que já existem (Palco, Cabeamento, Elétrica); este módulo não guarda nada. */
-import { tiles, groups, res, nf, fmt, gname } from "./core.js";
+import { tiles, groups, res, nf, fmt, gname, blocosDe, CW, CH } from "./core.js";
 import { cabDe, cabNome, pitchMm } from "./gabinetes.js";
-import { ports, routes, cellEl, portState, limiteRota, pname, pcolor, sinalState, resumoScreens } from "./cabeamento.js";
+import { ports, routes, cellEl, portState, limiteRota, pname, pcolor, sinalState, resumoScreens, diagRota, owners } from "./cabeamento.js";
 import { calcular } from "./eletrica.js";
+import { checagemPreShow } from "./checagem.js";
 import { projetoAtivo } from "./projetos.js";
 import { saveFile, pmsg, csv } from "./exportar.js";
 
@@ -82,10 +83,10 @@ export function desenharDiagrama(claro) {
     txt(pr, 340, cy - 12, "Processador", 12, C.texto, 700, "middle");
     var nome = g.nome.length > 22 ? g.nome.slice(0, 21) + "…" : g.nome;
     txt(pr, 340, cy + 5, nome, 11, C.acento, 600, "middle");
-    txt(pr, 340, cy + 21, g.portas.length + " de " + maxP + " portas", 10, C.mudo, 400, "middle");
+    txt(pr, 340, cy + 21, g.portas.length + " de " + maxP + " portas · " + Math.max(0, maxP - g.portas.length) + " livres", 10, C.mudo, 400, "middle");
     var y0 = b.y + (b.h - g.portas.length * ROW) / 2;
     g.portas.forEach(function (p, i) {
-      var py = y0 + i * ROW + ROW / 2, estado = p.cls === "ok" ? C.ok : p.cls === "oc" ? C.aviso : p.cls === "bad" ? C.ruim : C.mudo;
+      var py = y0 + i * ROW + ROW / 2, estado = p.cls === "ok" ? C.ok : p.cls === "oc" || p.cls === "alerta" ? C.aviso : p.cls === "bad" ? C.ruim : C.mudo;
       s("path", { d: "M430," + cy + " C455," + cy + " 445," + py + " 478," + py, fill: "none", stroke: p.cor, "stroke-width": 1.5 }, svg);
       s("rect", { x: 478, y: py - 11, width: 74, height: 22, rx: 5, fill: C.caixa, stroke: p.cor, "stroke-width": 1.5 }, svg);
       txt(svg, 515, py + 4, p.nome.length > 9 ? p.nome.slice(0, 8) + "…" : p.nome, 10, C.texto, 700, "middle");
@@ -120,6 +121,59 @@ function dadosGabinetes() {
   return Object.keys(m).map(function (k) { return m[k]; }).sort(function (a, b) { return b.n - a.n; });
 }
 
+// ---- checagem pré-show: os números do app no formato que checagem.js espera ----
+export function dadosChecagem() {
+  var st = sinalState(), d = { margem: st.sinal.margem, portas: [], semPorta: 0, screens: [], telas: [], fases: [], cabosEnergia: [] };
+  ports.slice().sort(function (a, b) { return a.n - b.n; }).forEach(function (p) {
+    var r = (routes[p.id] || []).filter(function (k) { return cellEl[k]; });
+    if (!r.length) return;
+    var s = portState(r), lim = limiteRota(r);
+    d.portas.push({ nome: pname(p), estado: s.cls, pct: lim ? Math.round(s.load / lim * 100) : 0, saltos: diagRota(r).saltos });
+  });
+  d.semPorta = Object.keys(cellEl).length - Object.keys(owners()).length;
+  d.screens = resumoScreens(groups).map(function (x) { return { nome: x.nome, usadas: x.usadas, min: x.min, max: st.maxPortas }; });
+  // canvas: blocos de cada painel fora de 0..CW × 0..CH, ou cruzando o bloco de outro painel (como o aviso da aba Screen)
+  var rets = [], fora = {}, sob = {};
+  tiles.forEach(function (t) {
+    blocosDe(t).forEach(function (b) {
+      rets.push({ id: t.id, x: b.x, y: b.y, w: b.w, h: b.h });
+      if (b.x < 0 || b.y < 0 || b.x + b.w > CW || b.y + b.h > CH) fora[t.id] = 1;
+    });
+  });
+  rets.forEach(function (a, i) {
+    rets.forEach(function (b, j) {
+      if (j <= i || a.id === b.id) return;
+      if (a.x < b.x + b.w && b.x < a.x + a.w && a.y < b.y + b.h && b.y < a.y + a.h) { sob[a.id] = 1; sob[b.id] = 1; }
+    });
+  });
+  d.telas = tiles.map(function (t) { return { nome: t.id + " · " + t.name, fora: !!fora[t.id], sobreposta: !!sob[t.id] }; });
+  try {
+    calcular().screens.forEach(function (s) {
+      d.fases.push({ screen: s.nome, fases: s.fases });
+      s.cabos.forEach(function (c) { d.cabosEnergia.push({ nome: "cabo " + c.n + " de " + s.nome, pct: c.pct }); });
+    });
+  } catch (e) {}
+  return d;
+}
+
+function secaoChecagem() {
+  var r = checagemPreShow(dadosChecagem()), box = h("div", "r-check");
+  box.appendChild(h("p", "r-check-res " + (r.erros ? "erro" : r.alertas ? "alerta" : "ok"),
+    r.erros ? r.erros + (r.erros === 1 ? " erro" : " erros") + " para resolver antes do show" + (r.alertas ? " e " + r.alertas + (r.alertas === 1 ? " alerta" : " alertas") : "") + "."
+      : r.alertas ? "Nenhum erro. " + r.alertas + (r.alertas === 1 ? " alerta para conferir." : " alertas para conferir.") : "Nada a apontar: sinal, canvas e elétrica dentro dos limites."));
+  if (r.itens.length) {
+    var ul = h("ul");
+    r.itens.forEach(function (i) {
+      var li = h("li", i.nivel);
+      li.appendChild(h("b", "", (i.nivel === "erro" ? "Erro" : "Alerta") + " · " + i.area));
+      li.appendChild(h("span", "", i.texto));
+      ul.appendChild(li);
+    });
+    box.appendChild(ul);
+  }
+  return secao("Checagem pré-show", box);
+}
+
 export function renderCaderno(claro) {
   var raiz = $("r-root");
   if (!raiz) return;
@@ -139,6 +193,7 @@ export function renderCaderno(claro) {
   res0.appendChild(ek("Peso", nf(Math.round(peso)) + " kg")); res0.appendChild(ek("Potência máx.", fmt(Math.round(pw / 100) / 10) + " kW")); res0.appendChild(ek("Pico", fmt(Math.round(kva * 10) / 10) + " kVA"));
   capa.appendChild(res0);
   raiz.appendChild(capa);
+  raiz.appendChild(secaoChecagem());
 
   raiz.appendChild(secao("Gabinetes", tabela(["Modelo", "Qtd", "Pitch (mm)", "Pixels", "Tamanho (m)", "Peso", "Potência máx."],
     gabs.map(function (o) { var g = o.g; return [(g.marca && g.nome.indexOf(g.marca) !== 0 ? g.marca + " " : "") + g.nome, nf(o.n), fmt(pitchMm(g)), g.rx + " × " + g.ry, fmt(g.mw) + " × " + fmt(g.mh), fmt(Math.round(o.n * g.peso * 10) / 10) + " kg", nf(o.n * g.pw) + " W"]; }),

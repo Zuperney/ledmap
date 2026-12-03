@@ -26,7 +26,7 @@ jobs:
       - run: npm ci
         env:
           ELECTRON_SKIP_BINARY_DOWNLOAD: "1"
-      # nada é publicado se algum teste falhar (cabeamento, espaço, transformações, painel misto, blocos)
+      # nada é publicado se algum teste falhar (cabeamento, espaço, transformações, painel misto, blocos, Prime Rock)
       - run: npm run testar
       - run: npm run build
       - uses: actions/configure-pages@v5
