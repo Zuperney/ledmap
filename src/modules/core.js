@@ -4,6 +4,7 @@ import { GAB, cabDe, garantirGabs } from "./gabinetes.js";
 import { limpaBlocos, listaBlocos, pxGabinete } from "./blocos.js";
 import { limpaGiro, limpaPivo, limpaVista, chaveGiro, deslocQuadro, deVistaAntiga, definirPai, paiDeGrupo, trocarPivo, migrarGrupoAntigo } from "./espaco.js";
 import { gravarDados } from "./gravacao.js";
+import { limpaCanvas } from "./modelo.js";
 
 let paineis = [];
 // o pai de um painel é o grupo dele (com pin gx, gy, recuo gz e giro): ver espaco.js. Grupo de projeto antigo (sem
@@ -152,7 +153,7 @@ export function save() {
     var pos = {}, tg = {}, mpos = {}, tp = {};
     tiles.forEach(function (t) { pos[t.id] = [t.cx, t.cy]; tg[t.id] = t.grp || ""; mpos[t.id] = [t.mx, t.my]; tp[t.id] = t.pn || ""; });
     // falha ao gravar (armazenamento cheio) mostra o aviso em vez de passar em silêncio
-    return gravarDados(STORE, JSON.stringify({ pinV: PIN_V, pos: pos, tg: tg, mpos: mpos, tp: tp, groups: groups, nextG: nextG, paineis: paineis, vista: vistaM, extras: EXTRAS, gabs: gabsUsados(EXTRAS) }));
+    return gravarDados(STORE, JSON.stringify({ pinV: PIN_V, pos: pos, tg: tg, mpos: mpos, tp: tp, groups: groups, nextG: nextG, paineis: paineis, vista: vistaM, extras: EXTRAS, gabs: gabsUsados(EXTRAS), canvas: { w: CW, h: CH } }));
   }
 
 // n = gabinetes que existem (a grade menos os recortados); total = pixels desses gabinetes
@@ -335,9 +336,14 @@ export function marcarInicio() {
 export function init() {
   NS = "http://www.w3.org/2000/svg";
   FLOOR = 8;
-  CW = 6144;
-  CH = 2560;
   STORE = chave("config");
+  // canvas do processador do palco aberto (modelo v3); projeto sem canvas gravado usa o tamanho que era fixo, 6144 × 2560.
+  // O desenho do canvas é feito uma vez aqui: mudar o tamanho grava e recarrega (set_canvas + commitAndReload).
+  var cv0 = null;
+  try { cv0 = (JSON.parse(localStorage.getItem(STORE) || "null") || {}).canvas; } catch (e) {}
+  cv0 = limpaCanvas(cv0);
+  CW = cv0.w;
+  CH = cv0.h;
   PITCH = { imag: { name: "P5.9", px: 84 }, up: { name: "P5.9", px: 84 }, c: { name: "P3.9", px: 128 } };
   EXTRA_MAX = 200;
   EXTRAS = [];
@@ -400,6 +406,8 @@ export function init() {
 
 export { tiles, FLOOR, svgM, gM, selected, svgC, CW, CH, gC, rowsEl, groups, PITCH, active, nextG, groupMove, BASE, EXTRAS, STORE, EXTRA_MAX, paineis };
 export function set_paineis(v) { paineis = v; return v; }
+// novo tamanho do canvas (já limpo); quem chama grava e recarrega para redesenhar a grade
+export function set_canvas(c) { c = limpaCanvas(c); CW = c.w; CH = c.h; return c; }
 export { vistaM };
 export function set_vistaM(v) { vistaM = limpaVista(v); return vistaM; }
 export function set_selected(v) { selected = v; return v; }
