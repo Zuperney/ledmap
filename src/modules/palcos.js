@@ -35,8 +35,15 @@ export function palcosState() { return carregar(); }
 export function guardarPalcos(novo) {
   carregar();
   estado = limpa(novo);
-  return gravarDados(PSTORE, JSON.stringify(estado));
+  var ok = gravarDados(PSTORE, JSON.stringify(estado));
+  avisarPalcos();
+  return ok;
 }
+
+// quem mostra o palco aberto (seletor da barra de cima) ouve as mudanças: importar, desfazer, trocar, renomear
+let aoMudarPalcos = [];
+export function onPalcos(fn) { aoMudarPalcos.push(fn); }
+function avisarPalcos() { aoMudarPalcos.forEach(function (fn) { try { fn(); } catch (e) {} }); }
 
 // processadores do projeto (F2): a lista inteira de uma vez; quem mostra portas e limites ouve por onProcessadores
 let aoMudarProc = [];
@@ -52,4 +59,15 @@ export function proximoIdProcessador() {
   var n = 0;
   carregar().processadores.forEach(function (p) { n = Math.max(n, Number(p.id.slice(1)) || 0); });
   return "p" + (n + 1);
+}
+
+// nome do palco aberto (os outros mudam de nome quando abertos)
+export function renomearAtivo(nome) {
+  carregar();
+  nome = String(nome || "").trim().slice(0, 40);
+  if (!nome) return false;
+  estado.ativo = { id: estado.ativo.id, nome: nome };
+  var ok = gravarDados(PSTORE, JSON.stringify(estado));
+  avisarPalcos();
+  return ok;
 }

@@ -205,6 +205,21 @@
       <button class="tab" id="tab-r" role="tab" aria-selected="false" aria-controls="view-r"><span class="st-n">5</span><svg class="st-i" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 3h9l4 4v14H6z"/><path d="M14 3v5h5M9 13h7M9 17h7"/></svg><span class="st-t">Caderno</span></button>
     </div>
     <span class="sp"></span>
+    <div class="dd pal-dd">
+      <button class="btn dd-b" id="pal-b" title="Palcos do projeto">Palco 1 ▾</button>
+      <div class="dd-m keep right pal-m" id="pal-m" hidden>
+        <div class="pal-lista" id="pal-lista"></div>
+        <label class="fld">Nome deste palco <input type="text" id="pal-nome" maxlength="40" autocomplete="off"></label>
+        <div class="pal-acts">
+          <button class="btn" id="pal-novo" title="Palco vazio, com canvas próprio">+ Novo palco</button>
+          <button class="btn" id="pal-dup" title="Cópia deste palco: painéis, Screens, cabos, composição e elétrica">Duplicar</button>
+          <button class="btn" id="pal-trazer" title="Traz os palcos de outro projeto do Led Map para este">Trazer de um arquivo…</button>
+          <button class="btn" id="pal-del" hidden>Excluir este palco</button>
+        </div>
+        <p class="hint">Cada palco tem o seu canvas, Screens, cabos e elétrica. Processadores e gabinetes são do projeto.</p>
+        <input type="file" id="pal-file" accept=".json,application/json" hidden>
+      </div>
+    </div>
     <button class="btn ico" id="gab-top" aria-label="Biblioteca de gabinetes" title="Biblioteca de gabinetes"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="8" height="8" rx="1"/><rect x="13" y="3" width="8" height="8" rx="1"/><rect x="3" y="13" width="8" height="8" rx="1"/><rect x="13" y="13" width="8" height="8" rx="1"/></svg></button>
     <button class="btn" id="undo" aria-label="Desfazer" title="Desfazer (Ctrl+Z)" disabled>↶</button>
     <button class="btn" id="redo" aria-label="Refazer" title="Refazer (Ctrl+Y)" disabled>↷</button>

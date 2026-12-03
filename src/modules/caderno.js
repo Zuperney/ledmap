@@ -7,6 +7,7 @@ import { ports, routes, cellEl, portState, limiteRota, pname, pcolor, sinalState
 import { calcular } from "./eletrica.js";
 import { checagemPreShow } from "./checagem.js";
 import { projetoAtivo } from "./projetos.js";
+import { palcosState } from "./palcos.js";
 import { saveFile, pmsg, csv } from "./exportar.js";
 
 var NS = "http://www.w3.org/2000/svg";
@@ -190,6 +191,9 @@ export function renderCaderno(claro) {
 
   var capa = h("section", "r-capa");
   capa.appendChild(h("h2", "", pj.nome || "Projeto"));
+  // projeto com vários palcos (F1): o caderno é do palco aberto, e a capa diz qual
+  var ps = palcosState();
+  if (ps.outros.length) capa.appendChild(h("p", "r-meta", "Palco: " + ps.ativo.nome + " (" + (ps.ordem.indexOf(ps.ativo.id) + 1 || 1) + " de " + (ps.outros.length + 1) + "). Abra cada palco pelo seletor da barra de cima para o caderno dele."));
   var meta = [pj.cliente && "Cliente: " + pj.cliente, pj.local && "Local: " + pj.local, pj.data && "Data: " + pj.data].filter(Boolean);
   capa.appendChild(h("p", "r-meta", meta.length ? meta.join("  ·  ") : "Preencha cliente, local e data na etapa 1 (Projeto)."));
   if (pj.obs) capa.appendChild(h("p", "r-obs", pj.obs));

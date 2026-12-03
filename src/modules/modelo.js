@@ -104,22 +104,83 @@ export function montarV3(plano, extra) {
   };
 }
 
+// ---- vários palcos (Fase 3, F1): operações sobre o projeto v3 inteiro; devolvem um projeto novo, com o palco ativo
+// já escolhido, para o app aplicar (applyProject). Nada aqui toca no original. ----
+
+function copia(o) { return JSON.parse(JSON.stringify(o)); }
+function numId(id) { return parseInt(String(id).slice(1), 10) || 0; }
+
+export function proximoIdPalco(o3) { return "s" + (o3.palcos.reduce(function (a, p) { return Math.max(a, numId(p.id)); }, 0) + 1); }
+
+// palco sem painéis: a lista vazia de extras é o que faz o app recriar o desenho vazio (sem ela ficariam os painéis do
+// palco anterior)
+export function palcoVazio(id, nome) { return { id: id, nome: nome, canvas: { w: CANVAS_PADRAO.w, h: CANVAS_PADRAO.h }, extras: [], telas: [], screens: [], paineis: [] }; }
+
+export function comPalcoAtivo(o3, id) {
+  if (!o3.palcos.some(function (p) { return p.id === id; })) throw new Error("Esse palco não existe no projeto.");
+  return Object.assign({}, o3, { palcoAtivo: id });
+}
+
+export function novoPalco(o3, nome) {
+  var out = copia(o3), id = proximoIdPalco(out);
+  out.palcos.push(palcoVazio(id, limpaNome(nome, out.palcos.length)));
+  out.palcoAtivo = id;
+  return out;
+}
+
+export function duplicarPalco(o3, id) {
+  var out = copia(o3), p = out.palcos.filter(function (x) { return x.id === id; })[0];
+  if (!p) throw new Error("Esse palco não existe no projeto.");
+  var novo = Object.assign(copia(p), { id: proximoIdPalco(out), nome: (p.nome + " (cópia)").slice(0, 40) });
+  out.palcos.splice(out.palcos.indexOf(p) + 1, 0, novo);
+  out.palcoAtivo = novo.id;
+  return out;
+}
+
+// tira um palco; o ativo passa a ser o vizinho (o de antes, ou o primeiro). Gabinetes e processadores ficam: a limpeza
+// dos gabinetes acontece ao montar (gabinetesUsados) e um processador sem Screen continua na lista do projeto.
+export function excluirPalco(o3, id) {
+  if (o3.palcos.length < 2) throw new Error("O projeto precisa de pelo menos um palco.");
+  var out = copia(o3), i = out.palcos.findIndex(function (x) { return x.id === id; });
+  if (i < 0) throw new Error("Esse palco não existe no projeto.");
+  out.palcos.splice(i, 1);
+  if (out.palcoAtivo === id) out.palcoAtivo = out.palcos[Math.max(0, i - 1)].id;
+  return out;
+}
+
+// traz os palcos de outro projeto (v2 ou v3) para este: ids novos para os palcos, gabinetes juntados sem repetir id e
+// processadores com id novo quando o id já existe aqui (as Screens dos palcos trazidos passam a apontar o id novo).
+// Devolve { projeto, novos: [ids dos palcos trazidos] }; o primeiro trazido fica ativo.
+export function anexarProjeto(o3, outro, nome) {
+  var out = copia(o3), de = paraV3(copia(outro)), mapa = {}, nProc = out.processadores.reduce(function (a, p) { return Math.max(a, numId(p.id)); }, 0);
+  var ids = {};
+  out.processadores.forEach(function (p) { ids[p.id] = 1; });
+  de.processadores.forEach(function (p) {
+    var id = p.id;
+    if (ids[id]) { nProc++; while (ids["p" + nProc]) nProc++; id = "p" + nProc; }
+    else nProc = Math.max(nProc, numId(id));
+    ids[id] = 1; mapa[p.id] = id;
+    out.processadores.push(Object.assign({}, p, { id: id }));
+  });
+  var novos = [];
+  de.palcos.forEach(function (p) {
+    var id = proximoIdPalco(out), q = Object.assign({}, p, { id: id, nome: (de.palcos.length === 1 && nome ? nome : p.nome).slice(0, 40) });
+    if (Array.isArray(q.screens)) q.screens = q.screens.map(function (s) { return s && s.processador && mapa[s.processador] ? Object.assign({}, s, { processador: mapa[s.processador] }) : s; });
+    out.palcos.push(q); novos.push(id);
+  });
+  out.gabinetes = juntarGabinetes([out.gabinetes, de.gabinetes]);
+  out.processadores = limpaProcessadores(out.processadores);
+  out.palcoAtivo = novos[0];
+  return { projeto: out, novos: novos };
+}
+
 // junta projetos (v2 ou v3) num só, cada palco com id novo e o nome dado (ou o do projeto): para montar um evento com
 // vários palcos a partir de projetos separados (ex.: Prime Rock, Igloo e Arena)
 export function juntarProjetos(lista) {
-  var palcos = [], gabs = [], procs = [], n = 0;
-  lista.forEach(function (item) {
-    var o3 = paraV3(item.projeto);
-    o3.palcos.forEach(function (p) {
-      n++;
-      palcos.push(Object.assign({}, p, { id: "s" + n, nome: item.nome || p.nome }));
-    });
-    gabs.push(o3.gabinetes); procs = procs.concat(o3.processadores);
-  });
-  if (!palcos.length) throw new Error("Nenhum palco para juntar.");
+  if (!lista.length) throw new Error("Nenhum palco para juntar.");
   var primeiro = paraV3(lista[0].projeto);
-  return {
-    tipo: "ledmap", versao: VERSAO, pinV: primeiro.pinV, projeto: primeiro.projeto, gabinetes: juntarGabinetes(gabs),
-    processadores: limpaProcessadores(procs), palcoAtivo: palcos[0].id, palcos: palcos
-  };
+  var base = { tipo: "ledmap", versao: VERSAO, pinV: primeiro.pinV, projeto: primeiro.projeto, gabinetes: [], processadores: [], palcoAtivo: "", palcos: [] };
+  lista.forEach(function (item) { base = anexarProjeto(base, item.projeto, item.nome).projeto; });
+  base.palcoAtivo = base.palcos[0].id;
+  return base;
 }
