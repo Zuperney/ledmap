@@ -6,6 +6,7 @@ import { pmsg } from "./exportar.js";
 import { KEY_PEND } from "./telas.js";
 import { calcular } from "./eletrica.js";
 import { listar, projetoAtivo, atualizarMeta, criarProjeto, duplicarProjeto, excluirProjeto, abrirProjeto } from "./projetos.js";
+import { temApi, salvar, abrir, infoArquivo, onArquivo } from "./arquivo.js";
 
 function bloco(titulo, valor) {
   var d = document.createElement("div"), t = document.createElement("span"), v = document.createElement("b");
@@ -93,5 +94,25 @@ export function init() {
     rd.onerror = function () { pmsg("Não consegui ler o arquivo."); arq.value = ""; };
     rd.readAsText(f);
   });
+  // salvar em arquivo: com a API de arquivos, Salvar / Salvar como / Abrir no lugar de Exportar / Importar
+  if (temApi()) {
+    ["p-salvar", "p-salvar-como", "p-abrir"].forEach(function (id) { document.getElementById(id).hidden = false; });
+    document.getElementById("proj-export").hidden = true;
+    document.getElementById("p-importar").hidden = true;
+    document.getElementById("p-nota").textContent = "Os projetos ficam neste navegador e, quando você salva, também no arquivo escolhido. Salvar (Ctrl+S) regrava o mesmo arquivo; Abrir arquivo abre como projeto novo, ligado ao arquivo.";
+    document.getElementById("p-salvar").addEventListener("click", function () { salvar(false); });
+    document.getElementById("p-salvar-como").addEventListener("click", function () { salvar(true); });
+    document.getElementById("p-abrir").addEventListener("click", function () { abrir(function () { arq.click(); }); });
+  }
+  onArquivo(mostrarArquivo);
+  mostrarArquivo();
   atualizarResumoProjeto();
+}
+
+function mostrarArquivo() {
+  var a = infoArquivo(), el = document.getElementById("p-arquivo");
+  el.hidden = !a;
+  if (!a) return;
+  var d = new Date(a.quando), dois = function (n) { return (n < 10 ? "0" : "") + n; };
+  el.textContent = "Arquivo: " + a.nome + " · salvo em " + dois(d.getDate()) + "/" + dois(d.getMonth() + 1) + " às " + dois(d.getHours()) + ":" + dois(d.getMinutes()) + ".";
 }

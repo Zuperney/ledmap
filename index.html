@@ -212,10 +212,14 @@
       <div class="egrid" id="p-resumo"></div>
     </div>
     <div class="bar">
+      <button class="btn" id="p-salvar" title="Grava o projeto no arquivo dele (Ctrl+S); na primeira vez, pergunta onde" hidden>Salvar</button>
+      <button class="btn" id="p-salvar-como" title="Grava o projeto num arquivo novo (Ctrl+Shift+S)" hidden>Salvar como…</button>
+      <button class="btn" id="p-abrir" title="Abre um arquivo como projeto novo, ligado ao arquivo" hidden>Abrir arquivo…</button>
       <button class="btn" id="proj-export">Exportar projeto</button>
       <button class="btn" id="p-importar">Importar projeto…</button>
     </div>
-    <p class="note">Os projetos ficam só neste navegador. Exporte para guardar uma cópia em arquivo (JSON). Importar abre o arquivo como um projeto novo.</p>
+    <p class="note" id="p-arquivo" hidden></p>
+    <p class="note" id="p-nota">Os projetos ficam só neste navegador. Exporte para guardar uma cópia em arquivo (JSON). Importar abre o arquivo como um projeto novo.</p>
   </section>
 
   <section class="view oficina" id="view-n" role="tabpanel" aria-labelledby="tab-n" hidden>

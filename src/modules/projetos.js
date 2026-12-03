@@ -81,7 +81,7 @@ export function duplicarProjeto(id) {
 }
 export function excluirProjeto(id) {
   indice = indice.filter(function (p) { return p.id !== id; });
-  ["config", "cabos", "eletrica", "comp", "palcos"].forEach(function (b) { try { localStorage.removeItem(k(id, b)); } catch (e) {} });
+  ["config", "cabos", "eletrica", "comp", "palcos", "arquivo"].forEach(function (b) { try { localStorage.removeItem(k(id, b)); } catch (e) {} });
   if (!indice.length) { indice = []; }
   salvarIndice();
   if (id === ativoId) { ativoId = indice.length ? indice[0].id : ""; gravar(ACT, ativoId); }
@@ -92,3 +92,4 @@ export function resumoDe(id) {
   return { telas: n };
 }
 export function ativoIdAtual() { return ativoId; }
+export function chaveDe(id, base) { return k(id, base); }
