@@ -1,0 +1,33 @@
+{
+  "tipo": "ledmap",
+  "versao": 2,
+  "pinV": 2,
+  "projeto": { "nome": "Prime Rock CWB — Igloo", "cliente": "", "local": "Curitiba", "data": "2026-12", "obs": "Palco Igloo: INFiLED ER5.9 (84×84 px) num VX2000. Posições provisórias, sem planta oficial." },
+  "telas": [
+    { "id": "1", "nome": "IMAG E", "x": 0, "y": 840, "screen": "g1", "painel": "", "mx": -10.5, "my": 0 },
+    { "id": "2", "nome": "Centro", "x": 0, "y": 0, "screen": "g1", "painel": "", "mx": -6, "my": 1 },
+    { "id": "3", "nome": "IMAG D", "x": 672, "y": 840, "screen": "g1", "painel": "", "mx": 6.5, "my": 0 }
+  ],
+  "paineis": [],
+  "vistaAtual": "frente",
+  "extras": [
+    { "id": "1", "nome": "IMAG E", "tipo": "imag", "gabinete": "6", "largura": 4, "altura": 6, "mx": -10.5, "my": 0, "cx": 0, "cy": 840 },
+    { "id": "2", "nome": "Centro", "tipo": "c", "gabinete": "6", "largura": 12, "altura": 5, "mx": -6, "my": 1, "cx": 0, "cy": 0 },
+    { "id": "3", "nome": "IMAG D", "tipo": "imag", "gabinete": "6", "largura": 4, "altura": 6, "mx": 6.5, "my": 0, "cx": 672, "cy": 840 }
+  ],
+  "gabinetes": [
+    { "id": "6", "marca": "INFiLED", "nome": "INFiLED ER5.9", "rx": 84, "ry": 84, "mw": 0.5, "mh": 0.5, "peso": 11, "pw": 600, "pb": 90, "fp": 0.9, "conector": "PowerCON Azul/Branco", "amp": 20 }
+  ],
+  "screens": [ { "id": "g1", "nome": "VX2000" } ],
+  "proximaScreen": 2,
+  "cabeamento": {
+    "sinal": { "bits": 8, "hz": 60, "cap": 0 },
+    "sinalScreens": {},
+    "maxPortasScreen": 20,
+    "distribuicao": { "corner": "bl", "routing": "updown", "estrategia": "continuo", "ordem": "row", "salto": 0 },
+    "overclock": false,
+    "proximaPorta": 1,
+    "portas": [],
+    "rotas": {}
+  }
+}

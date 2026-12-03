@@ -1,0 +1,33 @@
+{
+  "tipo": "ledmap",
+  "versao": 2,
+  "pinV": 2,
+  "projeto": { "nome": "Prime Rock CWB — Arena", "cliente": "", "local": "Curitiba", "data": "2026-12", "obs": "Palco Arena: Absen PL3.9 Pro (128×128 px) num H9. Posições provisórias, sem planta oficial." },
+  "telas": [
+    { "id": "1", "nome": "Lateral E", "x": 0, "y": 0, "screen": "g1", "painel": "", "mx": -12.5, "my": 0 },
+    { "id": "2", "nome": "Centro", "x": 1280, "y": 0, "screen": "g1", "painel": "", "mx": -7, "my": 3 },
+    { "id": "3", "nome": "Lateral D", "x": 4864, "y": 0, "screen": "g1", "painel": "", "mx": 7.5, "my": 0 }
+  ],
+  "paineis": [],
+  "vistaAtual": "frente",
+  "extras": [
+    { "id": "1", "nome": "Lateral E", "tipo": "imag", "gabinete": "5", "largura": 5, "altura": 8, "mx": -12.5, "my": 0, "cx": 0, "cy": 0 },
+    { "id": "2", "nome": "Centro", "tipo": "c", "gabinete": "5", "largura": 14, "altura": 5, "mx": -7, "my": 3, "cx": 1280, "cy": 0 },
+    { "id": "3", "nome": "Lateral D", "tipo": "imag", "gabinete": "5", "largura": 5, "altura": 8, "mx": 7.5, "my": 0, "cx": 4864, "cy": 0 }
+  ],
+  "gabinetes": [
+    { "id": "5", "marca": "Absen", "nome": "Absen PL3.9 Pro", "rx": 128, "ry": 128, "mw": 0.5, "mh": 0.5, "peso": 8.4, "pw": 200, "pb": 30, "fp": 0.92, "conector": "PowerCON Azul/Branco", "amp": 20 }
+  ],
+  "screens": [ { "id": "g1", "nome": "H9" } ],
+  "proximaScreen": 2,
+  "cabeamento": {
+    "sinal": { "bits": 8, "hz": 60, "cap": 0 },
+    "sinalScreens": {},
+    "maxPortasScreen": 20,
+    "distribuicao": { "corner": "bl", "routing": "updown", "estrategia": "continuo", "ordem": "row", "salto": 0 },
+    "overclock": false,
+    "proximaPorta": 1,
+    "portas": [],
+    "rotas": {}
+  }
+}
