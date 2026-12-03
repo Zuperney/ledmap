@@ -1,0 +1,58 @@
+// Checagem pré-show (node testes/checagem.mjs): erros antes de alertas, um item por assunto.
+import * as A from "../src/modules/auto-cabos.js";
+import { estadoCarga, limitePx } from "../src/modules/sinal.js";
+import { checagemPreShow, FASES_LIMITE } from "../src/modules/checagem.js";
+import { lerProjeto, celulasDoProjeto, bancada } from "./util-projeto.mjs";
+
+const b = bancada("Checagem pré-show");
+
+// projeto limpo: nada a apontar
+const limpo = checagemPreShow({ margem: 90, portas: [{ nome: "Porta 1", estado: "ok", pct: 80, saltos: 0 }], semPorta: 0, screens: [{ nome: "S", usadas: 1, min: 1, max: 20 }], telas: [{ nome: "A" }], fases: [{ screen: "S", fases: [{ fase: "R", A: 10 }, { fase: "S", A: 9 }, { fase: "T", A: 9 }] }], cabosEnergia: [{ nome: "Cabo 1", pct: 50 }] });
+b.igual([limpo.erros, limpo.alertas], [0, 0], "projeto em ordem: nenhum erro nem alerta");
+
+// cada assunto vira um item, erros primeiro
+const r = checagemPreShow({
+  margem: 90,
+  portas: [
+    { nome: "P1", estado: "bad", pct: 104, saltos: 0 }, { nome: "P2", estado: "alerta", pct: 95, saltos: 0 },
+    { nome: "P3", estado: "alerta", pct: 100, saltos: 1 }, { nome: "P4", estado: "oc", pct: 101, saltos: 0 }, { nome: "P5", estado: "ok", pct: 50, saltos: 2 }
+  ],
+  semPorta: 3,
+  screens: [{ nome: "Centro", usadas: 22, min: 15, max: 20 }],
+  telas: [{ nome: "IMAG E", fora: true }, { nome: "Centro", sobreposta: true }, { nome: "IMAG D", sobreposta: true }],
+  fases: [{ screen: "Centro", fases: [{ fase: "R", A: 30 }, { fase: "S", A: 20 }, { fase: "T", A: 10 }] }],
+  cabosEnergia: [{ nome: "Cabo 1", pct: 110 }, { nome: "Cabo 2", pct: 85 }, { nome: "Cabo 3", pct: 60 }]
+});
+b.igual(r.erros, 6, "erros: porta acima do limite, sem porta, portas a mais, fora do canvas, sobreposição, cabo de energia");
+b.igual(r.alertas, 5, "alertas: overclock, margem, saltos, cabo acima de 80%, fases");
+b.ok(r.itens.slice(0, r.erros).every(i => i.nivel === "erro"), "erros vêm antes dos alertas");
+const margem = r.itens.find(i => /margem/.test(i.texto));
+b.igual(margem && margem.nomes, ["P2", "P3"], "as portas em alerta viram um item só, com os nomes");
+b.ok(/P5 \(2 saltos\)/.test(r.itens.find(i => /vão/.test(i.texto)).texto), "saltos contados por porta");
+b.ok(/diferença de 67%/.test(r.itens.find(i => /fases/.test(i.texto)).texto), "desequilíbrio de fases medido sobre a fase mais carregada");
+b.ok(/22 de 20/.test(r.itens.find(i => /processador tem/.test(i.texto)).texto), "Screen com mais portas que o máximo");
+
+// limiar das fases
+b.igual(FASES_LIMITE, 20, "limiar de desequilíbrio de fases");
+const f20 = checagemPreShow({ fases: [{ screen: "S", fases: [{ fase: "R", A: 10 }, { fase: "S", A: 8 }] }] });
+b.igual(f20.alertas, 0, "20% de diferença não alerta");
+const f21 = checagemPreShow({ fases: [{ screen: "S", fases: [{ fase: "R", A: 10 }, { fase: "S", A: 7.9 }] }] });
+b.igual(f21.alertas, 1, "21% de diferença alerta");
+b.igual(checagemPreShow({ fases: [{ screen: "S", fases: [{ fase: "R", A: 0 }, { fase: "S", A: 0 }] }] }).alertas, 0, "sem carga: sem alerta de fase");
+
+// lista longa é encurtada
+const muitas = checagemPreShow({ margem: 90, portas: Array.from({ length: 15 }, (_, i) => ({ nome: "Porta " + (i + 1), estado: "alerta", pct: 100, saltos: 0 })) });
+b.ok(/e mais 9/.test(muitas.itens[0].texto), "15 portas: mostra 6 nomes e 'e mais 9'");
+b.igual(muitas.itens[0].nomes.length, 15, "mas guarda os 15 nomes");
+
+// Prime Rock: Arena distribuída no Contínuo dá 15 portas em alerta e nenhum erro de sinal
+const o = lerProjeto("../exemplos/prime-rock-arena-h9.json"), cells = celulasDoProjeto(o), lim = limitePx(o.cabeamento.sinal);
+const portas = A.planejar(cells, lim, false, { routing: "updown", corner: "bl", salto: 0 }).map((p, i) => {
+  const load = A.areaRet(p), e = estadoCarga(load, lim, 90);
+  return { nome: "Porta " + (i + 1), estado: e === "excede" ? "bad" : e, pct: Math.round(load / lim * 100), saltos: A.diagnostico(p, 40).saltos };
+});
+const arena = checagemPreShow({ margem: 90, portas, semPorta: 0, screens: [{ nome: "H9", usadas: 15, min: 15, max: 20 }] });
+b.igual([arena.erros, arena.alertas], [0, 1], "Arena: nenhum erro, um alerta (margem)");
+b.igual(arena.itens[0].nomes.length, 15, "Arena: as 15 portas no alerta de margem");
+
+b.fim();
