@@ -8,6 +8,7 @@
 // por id ("processador"), quando houver. O app edita um palco por vez: palcoPlano() devolve o palco ativo no formato
 // plano (o do v2), que é o que o resto do app sabe aplicar; montarV3() faz o caminho de volta.
 import { limpaProcessadores } from "./processadores.js";
+import { limpaCenarios, proximoIdCenario } from "./cenarios.js";
 import { remapearHub } from "./hub.js";
 
 export const VERSAO = 3;
@@ -46,12 +47,12 @@ export function paraV3(o) {
   if (v < 3) {
     var palco = { id: "s1", nome: "Palco 1", canvas: limpaCanvas(o.canvas) };
     CAMPOS_PALCO.forEach(function (k) { if (o[k] !== undefined) palco[k] = o[k]; });
-    return Object.assign(topo, { processadores: [], palcoAtivo: "s1", palcos: [palco] });
+    return Object.assign(topo, { processadores: [], cenarios: [], palcoAtivo: "s1", palcos: [palco] });
   }
   var vistos = {}, palcos = (Array.isArray(o.palcos) ? o.palcos : []).filter(function (p) { return p && typeof p === "object"; }).map(function (p, i) { return limpaPalco(p, i, vistos); });
   if (!palcos.length) throw new Error("O projeto não traz nenhum palco.");
   var ativo = palcos.some(function (p) { return p.id === o.palcoAtivo; }) ? o.palcoAtivo : palcos[0].id;
-  return Object.assign(topo, { processadores: limpaProcessadores(o.processadores), palcoAtivo: ativo, palcos: palcos });
+  return Object.assign(topo, { processadores: limpaProcessadores(o.processadores), cenarios: limpaCenarios(o.cenarios), palcoAtivo: ativo, palcos: palcos });
 }
 
 // palco do projeto v3 no formato plano (v2) que o app aplica; id = palco desejado (padrão: o ativo)
@@ -83,7 +84,7 @@ function gabinetesUsados(palcos, gabs) {
 }
 
 // projeto v3 a partir do palco aberto (formato plano, com palco: { id, nome } e canvas) e dos outros palcos guardados.
-// extra = { outros: [palco], gabinetesOutros: [gabinete], processadores: [], ordem: [id] }.
+// extra = { outros: [palco], gabinetesOutros: [gabinete], processadores: [], cenarios: [], ordem: [id] }.
 // Os palcos saem na ordem da lista "ordem" de ids, se vier; senão o aberto primeiro.
 export function montarV3(plano, extra) {
   extra = extra || {};
@@ -100,6 +101,7 @@ export function montarV3(plano, extra) {
     tipo: "ledmap", versao: VERSAO, pinV: plano.pinV, exportadoEm: plano.exportadoEm, projeto: plano.projeto,
     gabinetes: juntarGabinetes([plano.gabinetes, gabinetesUsados(outros, extra.gabinetesOutros)]),
     processadores: limpaProcessadores(extra.processadores),
+    cenarios: limpaCenarios(extra.cenarios),
     palcoAtivo: atual.id,
     palcos: todos
   };
@@ -178,6 +180,10 @@ export function anexarProjeto(o3, outro, nome) {
     if (q.cabeamento && q.cabeamento.hub) q.cabeamento = Object.assign({}, q.cabeamento, { hub: remapearHub(q.cabeamento.hub, mapa) });
     out.palcos.push(q); novos.push(id);
   });
+  // os cenários trazidos vêm junto, com id novo
+  out.cenarios = limpaCenarios(out.cenarios);
+  de.cenarios.forEach(function (c) { out.cenarios.push(Object.assign({}, c, { id: proximoIdCenario(out.cenarios) })); });
+  out.cenarios = limpaCenarios(out.cenarios);
   out.gabinetes = juntarGabinetes([out.gabinetes, de.gabinetes]);
   out.processadores = limpaProcessadores(out.processadores);
   out.palcoAtivo = novos[0];
@@ -189,7 +195,7 @@ export function anexarProjeto(o3, outro, nome) {
 export function juntarProjetos(lista) {
   if (!lista.length) throw new Error("Nenhum palco para juntar.");
   var primeiro = paraV3(lista[0].projeto);
-  var base = { tipo: "ledmap", versao: VERSAO, pinV: primeiro.pinV, projeto: primeiro.projeto, gabinetes: [], processadores: [], palcoAtivo: "", palcos: [] };
+  var base = { tipo: "ledmap", versao: VERSAO, pinV: primeiro.pinV, projeto: primeiro.projeto, gabinetes: [], processadores: [], cenarios: [], palcoAtivo: "", palcos: [] };
   lista.forEach(function (item) { base = anexarProjeto(base, item.projeto, item.nome).projeto; });
   base.palcoAtivo = base.palcos[0].id;
   return base;

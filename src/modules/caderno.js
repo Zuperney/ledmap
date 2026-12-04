@@ -4,7 +4,7 @@
    aqui é o meio físico (F3): meio, comprimento e conversor de cada trecho, sobre o diagrama, guardados no cabeamento. */
 import { tiles, groups, res, nf, fmt, gname, blocosDe, CW, CH } from "./core.js";
 import { cabDe, cabNome, pitchMm } from "./gabinetes.js";
-import { ports, routes, cellEl, portState, limiteRota, pname, pcolor, sinalState, resumoScreens, usoProcessadores, diagRota, owners, avaliarTrechos, setTrecho, onTrechos, vjState, genlockState, hubState, problemasHub, trechoDe, materiaisState, setMateriais, equipeState, setEquipe } from "./cabeamento.js";
+import { ports, routes, cellEl, portState, limiteRota, pname, pcolor, sinalState, resumoScreens, usoProcessadores, diagRota, owners, avaliarTrechos, setTrecho, onTrechos, vjState, genlockState, hubState, problemasHub, trechoDe, materiaisState, setMateriais, equipeState, setEquipe, twoStep } from "./cabeamento.js";
 import { fluxoDasEntradas, verificarGenlock, sinalTxt } from "./fluxo.js";
 import { MEIOS, CONVERSORES, avaliarTrecho, saidaFibra } from "./meios.js";
 import { listaDeMateriais, materiaisCsv, CATEGORIAS } from "./materiais.js";
@@ -13,7 +13,9 @@ import { ORIGENS, tipoPorId, origemPorId, papelPorId, nomeEntrada } from "./entr
 import { calcular } from "./eletrica.js";
 import { checagemPreShow } from "./checagem.js";
 import { projetoAtivo } from "./projetos.js";
-import { palcosState } from "./palcos.js";
+import { palcosState, setCenarios, onCenarios } from "./palcos.js";
+import { MAX_CENARIOS, proximoIdCenario, montarCenario, compararCenarios } from "./cenarios.js";
+import { histTick } from "./historico.js";
 import { resolver } from "./processadores.js";
 import { paleta, desenharHub } from "./hub-desenho.js";
 import { saveFile, pmsg, csv } from "./exportar.js";
@@ -336,6 +338,109 @@ function secaoEquipe() {
   return box;
 }
 
+// ---- cenários (F8): retratos de palcos guardados no projeto, lado a lado com o palco aberto ----
+var cenMarcados = null; // ids marcados para comparar (null: todos); só da tela, não vai no projeto
+
+function hojeLocal() { var d = new Date(), p = function (n) { return (n < 10 ? "0" : "") + n; }; return d.getFullYear() + "-" + p(d.getMonth() + 1) + "-" + p(d.getDate()); }
+
+function procTexto(procs) {
+  var c = {}, ordem = [];
+  procs.forEach(function (p) { if (!c[p.descricao]) { c[p.descricao] = 0; ordem.push(p.descricao); } c[p.descricao]++; });
+  return ordem.map(function (k) { return c[k] + "× " + k; }).join(" + ");
+}
+
+// retrato do palco aberto, no formato de cenarios.js
+function retratoAtual(id, nome) {
+  var dm = dadosMateriais(), px = 0, el = { total: { kVA: 0, ger: 0 } }, chk = checagemPreShow(dadosChecagem());
+  tiles.forEach(function (t) { px += res(t).total; });
+  try { el = calcular(); } catch (e) {}
+  var portas = resumoScreens(groups).reduce(function (a, x) { return a + x.usadas + x.backupPortas; }, 0);
+  return montarCenario(id, {
+    nome: nome, palco: palcosState().ativo.nome, data: hojeLocal(),
+    gabinetes: dm.gabinetes.reduce(function (a, g) { return a + g.n; }, 0), pixels: px, portas: portas,
+    processadores: procTexto(dm.processadores), kva: el.total.kVA, gerador: el.total.ger,
+    pessoas: estimarEquipe(dadosEquipe(), equipeState()).total, erros: chk.erros, alertas: chk.alertas,
+    materiais: listaDeMateriais(dm, materiaisState()).linhas
+  });
+}
+
+function gravarCenarios(lista) { if (!setCenarios(lista)) pmsg("Não consegui gravar neste navegador."); histTick(); }
+
+function fmtCel(v) { return typeof v === "number" ? (Math.round(v) === v ? nf(v) : fmt(v)) : String(v); }
+
+function secaoCenarios() {
+  var lista = palcosState().cenarios, box = h("div", "r-meio r-cen");
+  var fr = h("div", "r-res r-edit"), nm = h("input"), bt = h("button", "btn", "Guardar o palco aberto como cenário");
+  nm.type = "text"; nm.maxLength = 40; nm.className = "r-txt"; nm.placeholder = "Ex.: Proposta da locadora";
+  nm.setAttribute("data-foco", "cen:novo"); nm.setAttribute("aria-label", "Nome do cenário");
+  bt.type = "button";
+  if (lista.length >= MAX_CENARIOS) { bt.disabled = true; bt.title = "Até " + MAX_CENARIOS + " cenários por projeto: apague um para guardar outro."; }
+  var guardar = function () {
+    if (lista.length >= MAX_CENARIOS) return;
+    var id = proximoIdCenario(lista), c = retratoAtual(id, nm.value.trim() || palcosState().ativo.nome);
+    if (cenMarcados) cenMarcados.push(id);
+    gravarCenarios(lista.concat([c]));
+    pmsg("Cenário guardado: " + c.nome);
+  };
+  bt.addEventListener("click", guardar);
+  nm.addEventListener("keydown", function (e) { if (e.key === "Enter") guardar(); });
+  fr.appendChild(nm); fr.appendChild(bt);
+  box.appendChild(fr);
+  if (!lista.length) {
+    box.appendChild(h("p", "p-nada", "Nenhum cenário guardado. Para comparar propostas (produção × locadora, VX × série H, cabo × fibra), guarde o palco como está; depois mude o que a outra proposta muda (no mesmo palco ou numa cópia dele, por Duplicar palco) e guarde de novo."));
+    return box;
+  }
+  var marc = function (id) { return !cenMarcados || cenMarcados.indexOf(id) >= 0; };
+  // a lista: marcar para comparar, renomear, refazer com o palco aberto, apagar
+  var t = h("table", "r-tab r-trechos r-edit"), th = h("thead"), tr = h("tr"), tb = h("tbody");
+  ["Comparar", "Cenário", "Palco", "Guardado em", ""].forEach(function (c) { tr.appendChild(h("th", "", c)); });
+  th.appendChild(tr); t.appendChild(th);
+  lista.forEach(function (c, i) {
+    var r = h("tr"), c0 = h("td"), ck = h("input"), c1 = h("td"), ni = h("input"), c4 = h("td", "r-cen-acoes");
+    ck.type = "checkbox"; ck.checked = marc(c.id); ck.setAttribute("aria-label", "Comparar " + c.nome); ck.setAttribute("data-foco", "cen:ck" + c.id);
+    ck.addEventListener("change", function () {
+      var m = cenMarcados ? cenMarcados.slice() : lista.map(function (x) { return x.id; });
+      m = ck.checked ? m.concat([c.id]) : m.filter(function (x) { return x !== c.id; });
+      cenMarcados = m; refazComFoco();
+    });
+    c0.appendChild(ck); r.appendChild(c0);
+    ni.type = "text"; ni.maxLength = 40; ni.className = "r-txt"; ni.value = c.nome; ni.setAttribute("data-foco", "cen:n" + c.id); ni.setAttribute("aria-label", "Nome do cenário");
+    ni.addEventListener("change", function () { if (!ni.value.trim()) { ni.value = c.nome; return; } var l = lista.slice(); l[i] = Object.assign({}, c, { nome: ni.value }); gravarCenarios(l); });
+    c1.appendChild(ni); r.appendChild(c1);
+    r.appendChild(h("td", "", c.palco || "—"));
+    r.appendChild(h("td", "", c.data ? c.data.split("-").reverse().join("/") : "—"));
+    var up = h("button", "btn", "Refazer com o palco aberto"), del = h("button", "btn", "Apagar");
+    up.type = "button"; del.type = "button";
+    twoStep(up, "Refazer com o palco aberto", "Confirmar: troca o retrato", function () { var l = lista.slice(); l[i] = retratoAtual(c.id, c.nome); gravarCenarios(l); pmsg("Cenário refeito: " + c.nome); });
+    twoStep(del, "Apagar", "Confirmar apagar", function () { gravarCenarios(lista.filter(function (x) { return x.id !== c.id; })); pmsg("Cenário apagado: " + c.nome + " (Ctrl+Z desfaz)"); });
+    c4.appendChild(up); c4.appendChild(del); r.appendChild(c4);
+    tb.appendChild(r);
+  });
+  t.appendChild(tb);
+  var w = h("div", "tablewrap"); w.appendChild(t); box.appendChild(w);
+  // a comparação: o palco aberto agora e os marcados; o que difere da primeira coluna fica marcado
+  var cols = [retratoAtual("c0", "Agora")].concat(lista.filter(function (c) { return marc(c.id); }));
+  var cmp = compararCenarios(cols), tc = h("table", "r-tab r-cmp"), thc = h("thead"), trc = h("tr"), tbc = h("tbody");
+  trc.appendChild(h("th", "", ""));
+  cmp.colunas.forEach(function (c, i) { var e = h("th", "num"); e.appendChild(h("b", "", c.nome)); e.appendChild(h("small", "", i ? c.palco + (c.data ? " · " + c.data.split("-").reverse().join("/") : "") : "palco aberto: " + c.palco)); trc.appendChild(e); });
+  thc.appendChild(trc); tc.appendChild(thc);
+  var grupo = "";
+  cmp.linhas.forEach(function (l) {
+    if (l.grupo !== grupo) {
+      grupo = l.grupo;
+      if (grupo === "materiais") { var g = h("tr", "r-cmp-grupo"), gc = h("td", "", "Materiais (total com reserva)"); gc.colSpan = cols.length + 1; g.appendChild(gc); tbc.appendChild(g); }
+    }
+    var r = h("tr");
+    r.appendChild(h("td", "", l.rotulo));
+    l.valores.forEach(function (v, i) { var td = h("td", "num" + (l.difere[i] ? " r-dif" : ""), fmtCel(v)); if (l.difere[i]) td.title = "Difere da primeira coluna"; r.appendChild(td); });
+    tbc.appendChild(r);
+  });
+  tc.appendChild(tbc);
+  var wc = h("div", "tablewrap"); wc.appendChild(tc); box.appendChild(wc);
+  box.appendChild(h("p", "r-fonte", "Cada cenário é um retrato: guarda os números do palco no momento em que foi guardado e não muda sozinho. A primeira coluna é o palco aberto agora; as células destacadas diferem dela. Os materiais usam a reserva de cada palco."));
+  return box;
+}
+
 function dadosGabinetes() {
   var m = {};
   tiles.forEach(function (t) { var g = cabDe(t), n = res(t).n; if (!m[g.id]) m[g.id] = { g: g, n: 0 }; m[g.id].n += n; });
@@ -476,6 +581,7 @@ export function renderCaderno(claro) {
 
   raiz.appendChild(secao("Lista de materiais", secaoMateriais()));
   raiz.appendChild(secao("Equipe (hipótese)", secaoEquipe()));
+  raiz.appendChild(secao("Cenários", secaoCenarios()));
 
   var gs = coletarCadeia(), linhas = [];
   gs.forEach(function (g) { g.portas.forEach(function (p) { linhas.push([p.nome, g.nome, p.cabs, nf(p.n), nf(p.load), nf(p.lim), p.pct + "%", p.txt]); }); });
@@ -505,22 +611,26 @@ function portasCsv() {
   return csv(rows);
 }
 
+// algo editado no caderno mudou: refaz e devolve o foco ao campo onde a pessoa estava (Tab entre os campos)
+function refazComFoco() {
+  setTimeout(function () {
+    if (document.body.getAttribute("data-aba") !== "r") return;
+    var a = document.activeElement, k = a && a.getAttribute && a.getAttribute("data-foco");
+    renderCaderno(false);
+    var e = k && document.querySelector("[data-foco=\"" + k + "\"]");
+    if (e) e.focus();
+  }, 0);
+}
+
 export function init() {
   var imp = $("r-print"), png = $("r-png"), cs = $("r-csv"), mat = $("r-mat");
   if (mat) mat.addEventListener("click", function () { if (!tiles.length) { pmsg("Adicione painéis antes de exportar."); return; } saveFile("materiais.csv", csv(materiaisCsv(listaDeMateriais(dadosMateriais(), materiaisState())))); });
   if (imp) imp.addEventListener("click", function () { if (!tiles.length) { pmsg("Adicione painéis antes de imprimir."); return; } window.print(); });
   if (png) png.addEventListener("click", function () { if (!tiles.length) { pmsg("Adicione painéis antes de exportar."); return; } svgParaPng(desenharDiagrama(true), "cadeia-de-sinal.png"); });
   if (cs) cs.addEventListener("click", function () { if (!tiles.length) { pmsg("Adicione painéis antes de exportar."); return; } saveFile("portas.csv", portasCsv()); });
-  // meio físico mudou: refaz o caderno e devolve o foco ao campo onde a pessoa estava (Tab entre os comprimentos)
-  onTrechos(function () {
-    setTimeout(function () {
-      if (document.body.getAttribute("data-aba") !== "r") return;
-      var a = document.activeElement, k = a && a.getAttribute && a.getAttribute("data-foco");
-      renderCaderno(false);
-      var e = k && document.querySelector("[data-foco=\"" + k + "\"]");
-      if (e) e.focus();
-    }, 0);
-  });
+  // meio físico, materiais, equipe ou cenários mudaram
+  onTrechos(refazComFoco);
+  onCenarios(refazComFoco);
   // na impressão o diagrama sai com cores claras, mesmo no tema escuro
   window.addEventListener("beforeprint", function () { if (document.body.getAttribute("data-aba") === "r") renderCaderno(true); });
   window.addEventListener("afterprint", function () { if (document.body.getAttribute("data-aba") === "r") renderCaderno(false); });

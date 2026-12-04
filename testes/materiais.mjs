@@ -1,6 +1,7 @@
 // Lista de materiais (node testes/materiais.mjs): o que cada parte do palco soma, a reserva por categoria e o CSV.
 import { listaDeMateriais, limpaMateriaisCfg, reservaDe, materiaisCsv, CATEGORIAS } from "../src/modules/materiais.js";
 import { estimarEquipe, limpaEquipeCfg } from "../src/modules/equipe.js";
+import { limpaCenario, limpaCenarios, montarCenario, compararCenarios, proximoIdCenario, MAX_CENARIOS } from "../src/modules/cenarios.js";
 import { bancada } from "./util-projeto.mjs";
 
 const b = bancada("Lista de materiais");
@@ -72,5 +73,23 @@ b.igual(e.linhas.map(x => [x.nome, x.qtd, x.ajustado]), [["Técnicos de montagem
 b.igual(e.linhas[0].regra, "432 gabinetes ÷ 100 por técnico", "a regra fica à vista");
 b.igual(estimarEquipe({ gabinetes: 3 }, null).linhas[0].qtd, 1, "pelo menos um técnico com algum gabinete");
 b.igual(limpaEquipeCfg({ gabPorTecnico: 0 }).gabPorTecnico, 50, "parâmetro inválido volta ao padrão");
+
+// ---- cenários lado a lado ----
+const base = { palco: "Igloo", data: "2026-12-03", gabinetes: 432, pixels: 4320000, portas: 14, processadores: "1× VX2000 Pro", kva: 120.46, gerador: 150.57, pessoas: 13, erros: 0, alertas: 2 };
+const cA = montarCenario("c1", Object.assign({ nome: "Produção" }, base, { materiais: l.linhas }));
+b.igual([cA.resumo.conversores, cA.resumo.kva, cA.materiais.length], [2, 120.5, 16], "retrato: conversores somados dos materiais, número com uma casa e os itens da lista");
+const cB = montarCenario("c2", Object.assign({ nome: "Locadora" }, base, { portas: 16, processadores: "1× H9", materiais: h.linhas }));
+const cmp = compararCenarios([cA, cB]);
+b.igual(cmp.colunas.map(c => c.nome), ["Produção", "Locadora"], "colunas na ordem");
+const lin = r => cmp.linhas.find(x => x.rotulo === r);
+b.igual([lin("Gabinetes").difere, lin("Portas (com backup)").difere, lin("Processadores").valores], [[false, false], [false, true], ["1× VX2000 Pro", "1× H9"]], "marca só o que difere da primeira coluna");
+b.igual(lin("Checagem (erros · alertas)").valores, ["0 · 2", "0 · 2"], "checagem em erros e alertas");
+b.igual([lin("INFiLED ER5.9").valores, lin("Cabo de rede curto (processador → conversor)").valores], [[454, "—"], ["—", 17]], "item que só um cenário tem: traço no outro (total com reserva)");
+b.igual(cmp.linhas.filter(x => x.grupo === "materiais").length, 19, "materiais dos dois cenários, sem repetir o item comum");
+b.igual(limpaCenario({ id: "x1" }), null, "id inválido: fora");
+b.igual(limpaCenario({ id: "c3", nome: " ", data: "ontem", resumo: { gabinetes: -4, pixels: "12" }, materiais: [null, { item: "A", total: 2 }] }), { id: "c3", nome: "Cenário 3", palco: "", data: "", resumo: { gabinetes: 0, pixels: 12, portas: 0, processadores: "", conversores: 0, kva: 0, gerador: 0, pessoas: 0, erros: 0, alertas: 0 }, materiais: [{ cat: "", item: "A", total: 2 }] }, "limpeza: nome padrão, data inválida e número negativo saem");
+b.igual(limpaCenarios([cA, cA, cB, null]).map(c => c.id), ["c1", "c2"], "sem id repetido");
+b.igual(limpaCenarios(Array.from({ length: 20 }, (_, i) => ({ id: "c" + (i + 1) }))).length, MAX_CENARIOS, "até 12 cenários");
+b.igual(proximoIdCenario([cA, { id: "c9" }]), "c10", "id do próximo cenário");
 
 b.fim();
