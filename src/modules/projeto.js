@@ -5,7 +5,7 @@ import { palcosState, guardarPalcos } from "./palcos.js";
 import { garantirGabs } from "./gabinetes.js";
 import { eletricaState, loadEletrica } from "./eletrica.js";
 import { compState, loadComp } from "./composicao.js";
-import { autoState, setAuto, sinalState, loadSinal, trechosState, loadTrechos, vjState, loadVJ, oc, nextP, ports, routes, cellEl, activePort, applyOc, setActivePort, ksave, set_ports, set_routes, set_nextP, set_oc, set_activePort } from "./cabeamento.js";
+import { autoState, setAuto, sinalState, loadSinal, trechosState, loadTrechos, vjState, loadVJ, genlockState, loadGenlock, oc, nextP, ports, routes, cellEl, activePort, applyOc, setActivePort, ksave, set_ports, set_routes, set_nextP, set_oc, set_activePort } from "./cabeamento.js";
 import { commitAndReload } from "./telas.js";
 import { tById, pmsg, saveFile } from "./exportar.js";
 import { refreshM } from "./rig-edicao.js";
@@ -50,6 +50,7 @@ function palcoAberto() {
         portas: ports.map(function (pt) { return { id: pt.id, n: pt.n, nome: pt.name, travada: !!pt.fixa }; }),
         rotas: routes,
         // meio físico do processador até o LED (F3), só das Screens que existem
+        genlock: genlockState(), // sync comum nos processadores do palco (verificar fluxo)
         programacaoVJ: vjState(), // palco com VJ (F6): cada processador precisa de programa, load-in e preview
         trechos: trechosState().filter(function (t) { return t.de !== "proc" || groups.some(function (g) { return g.id === t.para; }); })
       }
@@ -198,6 +199,7 @@ export function applyProject(o) {
     set_oc(!!cab.overclock);
     loadSinal(cab.sinal, cab.sinalScreens, cab.maxPortasScreen);
     loadVJ(cab.programacaoVJ);
+    loadGenlock(cab.genlock);
     loadTrechos(cab.trechos);
     setAuto(cab.distribuicao);
     set_activePort(ports[0].id);

@@ -45,6 +45,10 @@ const mf = checagemPreShow({ trechos: [{ nome: "Igloo", problemas: [{ nivel: "er
 b.igual([mf.erros, mf.alertas], [1, 0], "um erro de meio físico");
 b.ok(mf.itens[0].area === "Meio físico" && /^Igloo, processador até o LED: 140 m/.test(mf.itens[0].texto), "o item diz a Screen e o trecho");
 
+// fluxo do palco (genlock): vira item da área Fluxo
+const fx = checagemPreShow({ fluxo: [{ nivel: "alerta", texto: "2 processadores no palco sem genlock: as telas trocam de quadro em momentos diferentes e saem de fase entre si." }] });
+b.igual([fx.erros, fx.alertas, fx.itens[0].area], [0, 1, "Fluxo"], "genlock: alerta na área Fluxo");
+
 // limiar das fases
 b.igual(FASES_LIMITE, 20, "limiar de desequilíbrio de fases");
 const f20 = checagemPreShow({ fases: [{ screen: "S", fases: [{ fase: "R", A: 10 }, { fase: "S", A: 8 }] }] });

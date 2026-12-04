@@ -4,7 +4,8 @@
    aqui é o meio físico (F3): meio, comprimento e conversor de cada trecho, sobre o diagrama, guardados no cabeamento. */
 import { tiles, groups, res, nf, fmt, gname, blocosDe, CW, CH } from "./core.js";
 import { cabDe, cabNome, pitchMm } from "./gabinetes.js";
-import { ports, routes, cellEl, portState, limiteRota, pname, pcolor, sinalState, resumoScreens, usoProcessadores, diagRota, owners, avaliarTrechos, setTrecho, onTrechos, vjState } from "./cabeamento.js";
+import { ports, routes, cellEl, portState, limiteRota, pname, pcolor, sinalState, resumoScreens, usoProcessadores, diagRota, owners, avaliarTrechos, setTrecho, onTrechos, vjState, genlockState } from "./cabeamento.js";
+import { fluxoDasEntradas, verificarGenlock, sinalTxt } from "./fluxo.js";
 import { MEIOS, CONVERSORES } from "./meios.js";
 import { ORIGENS, tipoPorId, origemPorId, papelPorId, nomeEntrada } from "./entradas.js";
 import { calcular } from "./eletrica.js";
@@ -236,6 +237,7 @@ export function dadosChecagem() {
   // Screens com processador são conferidas pelo processador (portas somadas, capacidade, largura e altura); as outras, pelo máximo manual
   d.screens = resumoScreens(groups).filter(function (x) { return !x.processador; }).map(function (x) { return { nome: x.nome, usadas: x.usadas, min: x.min, max: x.max }; });
   d.processadores = usoProcessadores();
+  d.fluxo = verificarGenlock(d.processadores.length, genlockState());
   d.trechos = avaliarTrechos().map(function (x) { return { nome: x.nome, problemas: x.av.problemas }; });
   // canvas: blocos de cada painel fora de 0..CW × 0..CH, ou cruzando o bloco de outro painel (como o aviso da aba Screen)
   var rets = [], fora = {}, sob = {};
@@ -322,13 +324,15 @@ export function renderCaderno(claro) {
   var linhasE = [];
   up.forEach(function (u) {
     var r = (rs.filter(function (x) { return x.processador === u.id; })[0] || {}).proc;
-    if (r) r.entradas.forEach(function (e) { linhasE.push([u.nome, nomeEntrada(e), tipoPorId(e.tipo).nome, origemPorId(e.origem).nome, papelPorId(e.papel).nome, r.preview === e.id ? "Sim" : ""]); });
+    if (!r) return;
+    var fx = fluxoDasEntradas(r, {}).porEntrada; // conector de cada entrada pela ficha (VX) e o adaptador
+    r.entradas.forEach(function (e) { linhasE.push([u.nome, nomeEntrada(e), fx[e.id].conector || tipoPorId(e.tipo).nome, e.w ? sinalTxt(e) : "—", origemPorId(e.origem).nome, papelPorId(e.papel).nome, r.preview === e.id ? "Sim" : "", fx[e.id].adaptador || "—"]); });
   });
   var vj = vjState();
   if (linhasE.length || vj) {
     var be = h("div", "r-meio");
     if (vj) be.appendChild(h("p", "r-fonte", "Palco com programação de VJ: cada processador precisa das entradas de programa e load-in e de um preview (a checagem confere)."));
-    be.appendChild(linhasE.length ? tabela(["Processador", "Entrada", "Tipo", "Origem", "Papel", "Preview"], linhasE) : h("p", "p-nada", "Nenhuma entrada cadastrada. Use Cabeamento › Sinal › Processadores e entradas…"));
+    be.appendChild(linhasE.length ? tabela(["Processador", "Entrada", "Conector", "Sinal da fonte", "Origem", "Papel", "Preview", "Adaptador"], linhasE) : h("p", "p-nada", "Nenhuma entrada cadastrada. Use Cabeamento › Sinal › Processadores e entradas…"));
     raiz.appendChild(secao("Entradas de vídeo", be));
   }
 

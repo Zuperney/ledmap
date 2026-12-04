@@ -2,7 +2,9 @@
 // testes/entradas.mjs.
 //
 // Cada processador do projeto tem a lista das entradas de vídeo ligadas nele: { id: "e1", tipo, rotulo, origem, papel },
-// e qual delas vai no preview ("preview": id). A origem é de onde o sinal sai (sala de vídeo, house, palco ou unidade
+// e qual delas vai no preview ("preview": id). Para conferir o fluxo (fluxo.js), a entrada pode dizer também o sinal da
+// fonte (w × h @ hz), o conector de saída da fonte ("saida", quando não é o mesmo da entrada) e se há conversor ativo no
+// caminho ("ativo"). Esses campos só aparecem quando preenchidos. A origem é de onde o sinal sai (sala de vídeo, house, palco ou unidade
 // móvel): cada origem é um ponto da cadeia de sinal no Caderno. O papel marca a entrada de programa e a de load-in.
 //
 // Regra do roadmap: palco com programação de VJ precisa, em cada processador dele, de pelo menos duas entradas (programa
@@ -38,15 +40,23 @@ export function tipoPorId(id) { return porId(TIPOS, id); }
 export function origemPorId(id) { return porId(ORIGENS, id); }
 export function papelPorId(id) { return porId(PAPEIS, id); }
 
+function px(v) { var n = Math.round(Number(v)); return v !== null && v !== "" && v !== undefined && isFinite(n) && n >= 1 && n <= 32768 ? n : null; }
+
 export function limpaEntrada(e) {
   if (!e || typeof e !== "object" || typeof e.id !== "string" || !/^e\d{1,4}$/.test(e.id)) return null;
-  return {
+  var o = {
     id: e.id,
     tipo: tipoPorId(e.tipo) ? e.tipo : "hdmi",
     rotulo: typeof e.rotulo === "string" ? e.rotulo.trim().slice(0, 40) : "",
     origem: origemPorId(e.origem) ? e.origem : "sala",
     papel: e.papel === "programa" || e.papel === "loadin" ? e.papel : ""
   };
+  var w = px(e.w), h = px(e.h), hz = Number(e.hz);
+  if (w && h) { o.w = w; o.h = h; }
+  if (e.hz !== null && e.hz !== "" && e.hz !== undefined && isFinite(hz) && hz >= 1 && hz <= 480) o.hz = Math.round(hz * 100) / 100;
+  if (tipoPorId(e.saida) && e.saida !== o.tipo) o.saida = e.saida;
+  if (e.ativo === true) o.ativo = true;
+  return o;
 }
 
 export function limpaEntradas(l) {

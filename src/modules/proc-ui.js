@@ -3,6 +3,8 @@
 import { groups, groupById, save, nf } from "./core.js";
 import { twoStep, renderCabling, vjState } from "./cabeamento.js";
 import { TIPOS, ORIGENS, PAPEIS, tipoPorId, proximoIdEntrada, nomeEntrada, verificarEntradas, MAX_ENTRADAS } from "./entradas.js";
+import { fluxoDasEntradas } from "./fluxo.js";
+import { sinalState } from "./cabeamento.js";
 import { palcosState, setProcessadores, proximoIdProcessador, onProcessadores } from "./palcos.js";
 import { CATALOGO, modeloPorId, cartaoPorId, limpaProcessador, resolver } from "./processadores.js";
 import { pmsg } from "./exportar.js";
@@ -119,7 +121,28 @@ function desenharEntradas() {
     var del = document.createElement("button");
     del.type = "button"; del.className = "btn pr-edel"; del.textContent = "×"; del.title = "Tirar esta entrada";
     del.addEventListener("click", function () { ents = ents.filter(function (x) { return x !== e; }); if (prev === e.id) prev = ""; desenharEntradas(); ficha(); });
+    // sinal da fonte e saída dela (verificar fluxo): resolução × entrada, Hz × tela e adaptador
+    function num(campo, ph, rot2, passo) {
+      var i = document.createElement("input");
+      i.type = "number"; i.min = "1"; i.step = passo || "1"; i.inputMode = "decimal"; i.placeholder = ph; i.className = "pr-num";
+      i.value = e[campo] == null ? "" : String(e[campo]);
+      i.setAttribute("aria-label", rot2);
+      i.addEventListener("change", function () { e[campo] = i.value === "" ? null : Number(i.value); ficha(); });
+      return i;
+    }
+    var sw = num("w", "largura", "Largura do sinal da fonte em px"), sh = num("h", "altura", "Altura do sinal da fonte em px"), shz = num("hz", "Hz", "Taxa de quadros da fonte em Hz", "0.01");
+    var sai = document.createElement("select");
+    sai.setAttribute("aria-label", "Saída da fonte");
+    opcoesSel(sai, [{ id: "", nome: "Fonte sai no mesmo conector" }].concat(TIPOS.map(function (t) { return { id: t.id, nome: "Fonte sai em " + t.nome }; })), e.saida || "");
+    sai.addEventListener("change", function () { e.saida = sai.value; ficha(); });
+    var saiBox = document.createElement("div"); saiBox.className = "pr-sai"; saiBox.appendChild(sai);
+    var at = document.createElement("label"); at.className = "chk pr-ativo";
+    var atc = document.createElement("input"); atc.type = "checkbox"; atc.checked = !!e.ativo;
+    atc.addEventListener("change", function () { e.ativo = atc.checked; ficha(); });
+    at.appendChild(atc); at.appendChild(document.createTextNode("conversor ativo"));
+    var info = document.createElement("small"); info.className = "pr-con"; info.setAttribute("data-ent", e.id);
     row.appendChild(rot); row.appendChild(del); row.appendChild(tipo); row.appendChild(orig); row.appendChild(pap);
+    row.appendChild(sw); row.appendChild(sh); row.appendChild(shz); row.appendChild(saiBox); row.appendChild(at); row.appendChild(info);
     box.appendChild(row);
   });
   if (!ents.length) { var p = document.createElement("p"); p.className = "empty"; p.textContent = "Nenhuma entrada. Liste o que chega no processador (programa, load-in, câmeras) e de onde vem."; box.appendChild(p); }
@@ -150,8 +173,14 @@ function ficha() {
   linha("Entradas: " + m.entradas.join(", ") + ".");
   $("pr-ent-info").textContent = r.conectores ? "Pela ficha: " + TIPOS.filter(function (t) { return r.conectores[t.id]; }).map(function (t) { return r.conectores[t.id] + " " + t.nome; }).join(", ") + ". A origem diz de onde o sinal sai; cada origem vira um ponto da cadeia de sinal no Caderno."
     : "Série H: as entradas dependem dos cartões de entrada instalados (" + m.entradas[0] + "). A origem diz de onde o sinal sai; cada origem vira um ponto da cadeia de sinal no Caderno.";
-  var pe = verificarEntradas(r, { vj: vjState() });
+  // taxas das telas que usam este processador no palco aberto (Hz da fonte × tela)
+  var st = sinalState(), hzT = atual ? groups.filter(function (g) { return g.processador === atual.id; }).map(function (g) { return (st.sinalScreens[g.id] || st.sinal).hz; }) : [st.sinal.hz];
+  var fx = fluxoDasEntradas(r, { hzTelas: hzT }), pe = verificarEntradas(r, { vj: vjState() }).concat(fx.problemas);
   $("pr-ent-err").textContent = pe.map(function (x) { return x.texto; }).join(" ");
+  Array.prototype.forEach.call(document.querySelectorAll("#pr-entradas .pr-con"), function (el) {
+    var x = fx.porEntrada[el.getAttribute("data-ent")];
+    el.textContent = x ? [x.conector && "Conector: " + x.conector, x.adaptador].filter(Boolean).join(" · ") : "";
+  });
   linha("Redundância: " + (r.cartao ? r.cartao.redundancia + " " : "") + m.redundancia);
   if (r.pxPorta) linha("Px por porta pela ficha: " + nf(r.pxPorta[8]) + " (8 bits), " + nf(r.pxPorta[10]) + " (10 bits). O cabeamento usa o valor do painel Sinal.");
   linha("Fonte: " + m.fonte + ".");

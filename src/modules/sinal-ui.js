@@ -1,5 +1,5 @@
 import { groups, gname } from "./core.js";
-import { sinalState, setSinal, setMaxPortas, resumoScreens, usoProcessadores, limiteTxt, onSinal, autoState, setAuto, distribuirAuto, compararEstrategias, kmsg, twoStep, vjState, setVJ } from "./cabeamento.js";
+import { sinalState, setSinal, setMaxPortas, resumoScreens, usoProcessadores, limiteTxt, onSinal, autoState, setAuto, distribuirAuto, compararEstrategias, kmsg, twoStep, vjState, setVJ, genlockState, setGenlock } from "./cabeamento.js";
 import { sugerirProcessador } from "./processadores.js";
 import { preencherSelectProc, ligarSelectProc, abrirProcessadores } from "./proc-ui.js";
 import { tiles } from "./core.js";
@@ -95,6 +95,7 @@ export function atualizarSinal() {
     $("ks-info").textContent = (escopo && !tem ? "Esta Screen usa o padrão do projeto. " : "") + "Capacidade: " + nf(limitePx(c)) + " px por porta a " + c.hz + " Hz, " + c.bits + " bits." + folga + aviso;
     $("ks-max").value = st.maxPortas;
     $("ks-vj").checked = vjState();
+    $("ks-genlock").checked = genlockState();
     $("ks-res").textContent = limiteTxt() + " px/porta";
     // uma linha por Screen: portas pelo limite dela (o do processador ou o máximo manual), a escolha do processador e,
     // sem processador, a sugestão do catálogo (pelo maior entre o mínimo de área e as portas em uso)
@@ -148,6 +149,7 @@ export function init() {
     });
   $("ks-max").addEventListener("change", function (e) { setMaxPortas(e.target.value); });
   $("ks-procs").addEventListener("click", function () { abrirProcessadores(); });
+  $("ks-genlock").addEventListener("change", function (e) { setGenlock(e.target.checked); });
   $("ks-vj").addEventListener("change", function (e) { setVJ(e.target.checked); kmsg(e.target.checked ? "Palco com VJ: cada processador precisa de programa, load-in e preview (Processadores e entradas…)." : ""); });
   $("ks-padrao").addEventListener("click", function () { setSinal(escopo, null); });
   ["ka-canto", "ka-sentido", "ka-estrategia", "ka-ordem", "ka-salto"].forEach(function (id) { $(id).addEventListener("change", function () { setAuto({ corner: $("ka-canto").value, routing: $("ka-sentido").value, estrategia: $("ka-estrategia").value, ordem: $("ka-ordem").value, salto: $("ka-salto").value }); }); });

@@ -9,6 +9,7 @@
 //   screens: [{ nome, usadas, min, max }],    portas das Screens sem processador e o máximo manual
 //   processadores: [{ nome, screens, problemas: [{ nivel, texto }] }],   uso de cada processador (processadores.js)
 //   trechos: [{ nome, problemas: [{ nivel, texto }] }],   meio físico do processador até o LED de cada Screen (meios.js)
+//   fluxo: [{ nivel, texto }],                problemas do fluxo do palco como um todo (genlock, fluxo.js)
 //   telas: [{ nome, fora, sobreposta }],      painel fora do canvas do processador / sobreposto a outro
 //   fases: [{ screen, fases: [{ fase, A }] }],
 //   cabosEnergia: [{ nome, screen, pct }]     corrente do cabo ÷ corrente do conector (%)
@@ -34,6 +35,7 @@ export function checagemPreShow(d) {
   (d.processadores || []).forEach(function (u) {
     u.problemas.forEach(function (p) { add(p.nivel, "Processador", u.nome + " (" + lista(u.screens) + "): " + p.texto); });
   });
+  (d.fluxo || []).forEach(function (p) { add(p.nivel, "Fluxo", p.texto); });
   (d.trechos || []).forEach(function (t) {
     t.problemas.forEach(function (p) { add(p.nivel, "Meio físico", t.nome + ", processador até o LED: " + p.texto); });
   });
