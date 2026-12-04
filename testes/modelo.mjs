@@ -15,6 +15,7 @@ b.igual(v3.palcos.length, 1, "um palco");
 b.igual(v3.palcoAtivo, "s1", "palco ativo s1");
 b.igual(v3.palcos[0].canvas, CANVAS_PADRAO, "canvas padrão 6144 × 2560 (o tamanho fixo do v2)");
 b.igual(v3.processadores, [], "sem processadores ainda");
+b.igual(v3.cenarios, [], "sem cenários ainda");
 b.igual(v3.gabinetes, igloo.gabinetes, "gabinetes ficam no projeto");
 b.igual(v3.projeto, igloo.projeto, "dados do projeto ficam no projeto");
 CAMPOS_PALCO.forEach(k => { if (igloo[k] !== undefined) b.igual(v3.palcos[0][k], igloo[k], "campo " + k + " vai para o palco"); });
@@ -72,6 +73,20 @@ b.igual([an.projeto.palcos[0].screens[0].processador, an.projeto.palcos[1].scree
 b.igual(an.projeto.palcos[1].screens.map(s => s.backup), ["mesmo", "p2"], "o backup em outro processador segue o id novo; loop no mesmo fica");
 b.igual(an.projeto.palcos[1].cabeamento.hub.nos[0].proc, "p2", "o nó do HUB também segue o id novo");
 b.igual(an.projeto.gabinetes.map(g => g.id).sort(), ["5", "6"], "gabinetes juntados sem repetir");
+// cenários (F8): ficam em cima, passam pelo montarV3 e os trazidos de outro arquivo ganham id novo
+const cen = { id: "c1", nome: "Produção", palco: "Igloo", data: "2026-12-03", resumo: { gabinetes: 432 }, materiais: [{ cat: "gabinete", item: "INFiLED ER5.9", total: 454 }] };
+const comCen = Object.assign(paraV3(igloo), { cenarios: [cen] });
+b.igual(montarV3(palcoPlano(comCen), { cenarios: comCen.cenarios }).cenarios.map(c => [c.id, c.nome, c.resumo.gabinetes]), [["c1", "Produção", 432]], "cenário passa pelo montarV3");
+b.igual(paraV3(comCen).cenarios[0].materiais, cen.materiais, "cenário sobrevive ao paraV3");
+const anCen = anexarProjeto(comCen, Object.assign(paraV3(arena), { cenarios: [Object.assign({}, cen, { nome: "Locadora" })] }), "Arena");
+b.igual(anCen.projeto.cenarios.map(c => [c.id, c.nome]), [["c1", "Produção"], ["c2", "Locadora"]], "cenário trazido ganha id novo");
+b.igual(juntarProjetos([{ projeto: igloo, nome: "Igloo" }]).cenarios, [], "juntar projetos v2: sem cenários");
+// programação (F7): fica em cima e a trazida soma à daqui, sem repetir horário
+const prog = [{ palco: "Igloo", inicio: "23:30", fim: "00:30", tipo: "show", atracao: "Ira!", loadin: "", obs: "" }];
+const comProg = Object.assign(paraV3(igloo), { programacao: prog });
+b.igual([paraV3(comProg).programacao, montarV3(palcoPlano(comProg), { programacao: prog }).programacao, v3.programacao], [prog, prog, []], "programação passa pelo paraV3 e pelo montarV3");
+const progArena = [{ palco: "Arena", inicio: "22:20", fim: "23:20", tipo: "show", atracao: "Titãs", loadin: "", obs: "" }];
+b.igual(anexarProjeto(comProg, Object.assign(paraV3(arena), { programacao: prog.concat(progArena) }), "Arena").projeto.programacao.map(x => x.atracao), ["Ira!", "Titãs"], "programação trazida soma, sem repetir");
 
 // canvas: cada palco tem o seu; valores fora da faixa voltam ao padrão
 b.igual(limpaCanvas({ w: 3840, h: 2160 }), { w: 3840, h: 2160 }, "canvas 4K");

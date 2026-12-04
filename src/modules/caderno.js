@@ -4,14 +4,23 @@
    aqui é o meio físico (F3): meio, comprimento e conversor de cada trecho, sobre o diagrama, guardados no cabeamento. */
 import { tiles, groups, res, nf, fmt, gname, blocosDe, CW, CH } from "./core.js";
 import { cabDe, cabNome, pitchMm } from "./gabinetes.js";
-import { ports, routes, cellEl, portState, limiteRota, pname, pcolor, sinalState, resumoScreens, usoProcessadores, diagRota, owners, avaliarTrechos, setTrecho, onTrechos, vjState, genlockState, hubState, problemasHub } from "./cabeamento.js";
+import { ports, routes, cellEl, portState, limiteRota, pname, pcolor, sinalState, resumoScreens, usoProcessadores, diagRota, owners, avaliarTrechos, setTrecho, onTrechos, vjState, genlockState, hubState, problemasHub, trechoDe, materiaisState, setMateriais, equipeState, setEquipe, twoStep, pdfState, setPdf } from "./cabeamento.js";
 import { fluxoDasEntradas, verificarGenlock, sinalTxt } from "./fluxo.js";
-import { MEIOS, CONVERSORES } from "./meios.js";
+import { MEIOS, CONVERSORES, avaliarTrecho, saidaFibra } from "./meios.js";
+import { listaDeMateriais, materiaisCsv, CATEGORIAS } from "./materiais.js";
+import { estimarEquipe, MAX_EXTRAS } from "./equipe.js";
+import { listaDeCabos, cabosCsv, textoComprimento } from "./lista-cabos.js";
+import { PUBLICOS, PAPEIS, ESCALAS, MARGEM_MM, MAX_ITENS_CHECK, publicoPorId, nomeFolha, aplicarPublico, ligarFolha, moverFolha, folhasLigadas, escalaDaPlanta, checklistEnergizar } from "./folhas.js";
+import { desenharPlanta, medidaPlanta, MARGENS_MM } from "./planta.js";
+import { lerGrade, porHorario, viradas, conflitos, linhaDoTempo } from "./programacao.js";
 import { ORIGENS, tipoPorId, origemPorId, papelPorId, nomeEntrada } from "./entradas.js";
-import { calcular } from "./eletrica.js";
+import { calcular, eletricaState } from "./eletrica.js";
+import { voltNome } from "./eletrica-calc.js";
 import { checagemPreShow } from "./checagem.js";
 import { projetoAtivo } from "./projetos.js";
-import { palcosState } from "./palcos.js";
+import { palcosState, setCenarios, onCenarios, setProgramacao, onProgramacao } from "./palcos.js";
+import { MAX_CENARIOS, proximoIdCenario, montarCenario, compararCenarios } from "./cenarios.js";
+import { histTick } from "./historico.js";
 import { resolver } from "./processadores.js";
 import { paleta, desenharHub } from "./hub-desenho.js";
 import { saveFile, pmsg, csv } from "./exportar.js";
@@ -214,6 +223,485 @@ function tabela(cabecas, linhas, classes) {
 function secao(titulo, filho) { var d = h("section", "r-sec"); d.appendChild(h("h3", "", titulo)); d.appendChild(filho); return d; }
 function ek(t, v) { var d = h("div", "ek"); d.appendChild(h("span", "ek-t", t)); d.appendChild(h("b", "ek-v", v)); return d; }
 
+function nomeGab(g) { return (g.marca && g.nome.indexOf(g.marca) !== 0 ? g.marca + " " : "") + g.nome; }
+
+// o que a lista de materiais (materiais.js) precisa do palco aberto
+export function dadosMateriais() {
+  var gabinetes = dadosGabinetes().map(function (o) { return { nome: nomeGab(o.g), n: o.n, placa: o.g.placa || "", placas: o.g.placas || 1 }; });
+  var jd = {};
+  ports.forEach(function (p) { (routes[p.id] || []).forEach(function (k, i) { if (!i || !cellEl[k]) return; var nm = nomeGab(cabDe(cellEl[k].t)); jd[nm] = (jd[nm] || 0) + 1; }); });
+  var rs = resumoScreens(groups), procR = {}, usados = {}, procs = [];
+  palcosState().processadores.forEach(function (p) { var r = resolver(p); if (r) procR[r.id] = r; });
+  rs.forEach(function (x) { if (x.processador) usados[x.processador] = "principal"; });
+  rs.forEach(function (x) { if (x.backup && x.backup !== "mesmo" && !usados[x.backup]) usados[x.backup] = "backup"; });
+  Object.keys(usados).forEach(function (id) { var r = procR[id]; if (r) procs.push({ descricao: r.descricao, nome: r.nome, backup: usados[id] === "backup" }); });
+  // um cabo por porta, mais as de backup, no meio do trecho da Screen (sem Screen: cabo de rede, a medir)
+  var trechos = rs.map(function (x) {
+    var t = trechoDe(x.id), portas = x.usadas + x.backupPortas, av = avaliarTrecho(t, { usadas: portas, fibra: saidaFibra(x.proc), proc: x.proc ? x.proc.nome : "" });
+    return { screen: x.nome, meio: av.meio, comprimento: t.comprimento, conversor: av.conversor ? av.conversor.nome : "", portas: portas, noLed: av.noLed, noProc: av.noProc || 0 };
+  });
+  var cabos = [], ger = 0;
+  try { var el = calcular(); ger = el.total.ger; el.screens.forEach(function (s) { s.cabos.forEach(function (c) { cabos.push({ conector: c.conector, gabinetes: c.cells.length }); }); }); } catch (e) {}
+  return { gabinetes: gabinetes, jumpersDados: Object.keys(jd).map(function (k) { return { gabinete: k, n: jd[k] }; }), processadores: procs, trechos: trechos, energia: { cabos: cabos, gerKVA: ger } };
+}
+
+// seção da lista de materiais: a reserva de cada categoria se edita ali mesmo (o caderno se refaz e o foco volta)
+function secaoMateriais() {
+  var cfg = materiaisState(), lista = listaDeMateriais(dadosMateriais(), cfg), box = h("div", "r-meio r-mat");
+  var cats = CATEGORIAS.filter(function (c) { return lista.linhas.some(function (l) { return l.cat === c.id; }); });
+  if (cats.length) {
+    var fr = h("div", "r-res");
+    cats.forEach(function (c) {
+      var l = h("label", ""), i = h("input");
+      i.type = "number"; i.min = "0"; i.max = "200"; i.step = "1"; i.inputMode = "numeric"; i.value = cfg.reservas[c.id];
+      i.setAttribute("data-foco", "res:" + c.id);
+      i.setAttribute("aria-label", "Reserva de " + c.nome + " em %");
+      i.addEventListener("change", function () { var r = Object.assign({}, cfg.reservas); r[c.id] = i.value; setMateriais({ reservas: r, saidasDistro: cfg.saidasDistro }); });
+      l.appendChild(h("span", "", c.nome)); l.appendChild(i); l.appendChild(h("small", "", "%"));
+      fr.appendChild(l);
+    });
+    if (lista.circuitos) {
+      var ld = h("label", ""), id = h("input");
+      id.type = "number"; id.min = "1"; id.max = "64"; id.step = "1"; id.inputMode = "numeric"; id.value = cfg.saidasDistro;
+      id.setAttribute("data-foco", "res:distro-saidas");
+      id.setAttribute("aria-label", "Saídas por distro");
+      id.addEventListener("change", function () { setMateriais({ reservas: cfg.reservas, saidasDistro: id.value }); });
+      ld.appendChild(h("span", "", "Saídas por distro")); ld.appendChild(id);
+      fr.appendChild(ld);
+    }
+    box.appendChild(h("p", "r-fonte", "Reserva por categoria (%):"));
+    box.appendChild(fr);
+  }
+  box.appendChild(lista.linhas.length ? tabela(["Categoria", "Item", "Qtd", "Reserva", "Total", "De onde vem"], lista.linhas.map(function (l) {
+    return [(CATEGORIAS.filter(function (c) { return c.id === l.cat; })[0] || {}).nome || l.cat, l.item, nf(l.qtd), l.reserva ? "+" + nf(l.reserva) : "—", nf(l.total), l.obs];
+  }), ["", "", "num", "num", "num", ""]) : h("p", "p-nada", "Nada a listar ainda."));
+  box.appendChild(h("p", "r-fonte", "Reserva arredondada para cima; os padrões são só um ponto de partida. Cabos de sinal: um por porta, mais as portas de backup, no meio do trecho de cada Screen. Jumpers de dados: os gabinetes de cada porta menos um. Cabos de alimentação e jumpers de energia: as linhas da Elétrica. Distros: circuitos ÷ saídas. Gerador: pico + 25%, como na Elétrica."));
+  return box;
+}
+
+// ---- lista de cabos (loomex) numerada: o que lista-cabos.js usa do palco aberto ----
+function rotGab(c) { return "Painel " + c.t.id + " · col " + (c.c + 1) + ", lin " + (c.r + 1); }
+
+export function dadosCabos() {
+  var rs = resumoScreens(groups), procR = {}, porG = {};
+  palcosState().processadores.forEach(function (p) { var r = resolver(p); if (r) procR[r.id] = r; });
+  ports.slice().sort(function (a, b) { return a.n - b.n; }).forEach(function (p) {
+    var r = (routes[p.id] || []).filter(function (k) { return cellEl[k]; });
+    if (!r.length) return;
+    var g = cellEl[r[0]].t.grp || "";
+    (porG[g] = porG[g] || []).push({ nome: pname(p), primeiro: rotGab(cellEl[r[0]]), ultimo: rotGab(cellEl[r[r.length - 1]]) });
+  });
+  var screens = rs.map(function (x) {
+    var t = trechoDe(x.id), f = saidaFibra(x.proc), portas = x.usadas + x.backupPortas;
+    var av = avaliarTrecho(t, { usadas: portas, fibra: f, proc: x.proc ? x.proc.nome : "" });
+    return {
+      nome: x.nome, proc: x.proc ? x.proc.nome : "", meio: av.meio, comprimento: t.comprimento, conversor: av.conversor ? av.conversor.nome : "",
+      porConversor: f ? f.porConversor : 10, semFibraNoProc: av.noProc > 0, portas: porG[x.id] || [],
+      backup: !x.backup ? "" : x.backup === "mesmo" ? "mesmo" : "outro", backupProc: x.backup && procR[x.backup] ? procR[x.backup].nome : ""
+    };
+  });
+  var energia = [];
+  try { calcular().screens.forEach(function (s) { s.cabos.forEach(function (c) { energia.push({ screen: s.nome, n: c.n, conector: c.conector, fase: c.fase, primeiro: rotGab(c.cells[0]), gabinetes: c.cells.length }); }); }); } catch (e) {}
+  return { screens: screens, energia: energia };
+}
+
+function secaoCabos() {
+  var l = listaDeCabos(dadosCabos()), box = h("div", "r-meio r-cabos"), t = l.totais;
+  if (!l.linhas.length) { box.appendChild(h("p", "p-nada", "Nenhum cabo ainda: trace as portas (Endereçamento › Cabeamento) e veja as linhas de energia na Elétrica.")); return box; }
+  box.appendChild(h("p", "r-fonte", [t.sinal && nf(t.sinal) + (t.sinal === 1 ? " cabo de sinal (S)" : " cabos de sinal (S)"), t.fibra && nf(t.fibra) + (t.fibra === 1 ? " fibra (F)" : " fibras (F)"), t.energia && nf(t.energia) + (t.energia === 1 ? " cabo de energia (E)" : " cabos de energia (E)")].filter(Boolean).join(" · ") + ". O número vai na etiqueta das duas pontas."));
+  box.appendChild(tabela(["Nº", "Tipo", "De", "Para", "Comprimento", "Screen", "Obs."], l.linhas.map(function (x) { return [x.num, x.tipo, x.de, x.para, textoComprimento(x.comprimento), x.screen, x.obs]; }), ["", "", "", "", "num", "", ""]));
+  box.appendChild(h("p", "r-fonte", "Comprimento: o do trecho de cada Screen (processador → LED), em Cadeia de sinal; confira a sobra até o gabinete de cada porta. Curto: do conversor ao gabinete, junto do LED. Energia: a medir, da distro ao primeiro gabinete de cada linha da Elétrica. Gabinete: painel · coluna, linha."));
+  return box;
+}
+
+// o que a estimativa de equipe (equipe.js) usa do palco aberto
+export function dadosEquipe() {
+  var d = dadosMateriais();
+  return {
+    gabinetes: d.gabinetes.reduce(function (a, g) { return a + g.n; }, 0),
+    processadores: d.processadores.length,
+    vj: vjState(),
+    fibra: d.trechos.some(function (t) { return t.portas > 0 && t.meio.fibra; }),
+    gerador: d.energia.gerKVA > 0
+  };
+}
+
+function numIn(valor, foco, rotulo, fn, extra) {
+  var i = h("input");
+  i.type = "number"; i.min = "0"; i.step = "1"; i.inputMode = "numeric"; i.value = valor === null || valor === undefined ? "" : valor;
+  i.setAttribute("data-foco", foco); i.setAttribute("aria-label", rotulo);
+  if (extra) Object.keys(extra).forEach(function (k) { i[k] = extra[k]; });
+  i.addEventListener("change", function () { fn(i.value); });
+  return i;
+}
+
+// seção da equipe: a regra de cada função à vista, a quantidade editável (vazio volta à sugestão) e funções a mais
+function secaoEquipe() {
+  var cfg = equipeState(), est = estimarEquipe(dadosEquipe(), cfg), box = h("div", "r-meio r-eq");
+  var nova = function (mudar) { var c = JSON.parse(JSON.stringify(cfg)); mudar(c); setEquipe(c); };
+  var fr = h("div", "r-res"), lg = h("label", "");
+  lg.appendChild(h("span", "", "Gabinetes por técnico na montagem"));
+  lg.appendChild(numIn(cfg.gabPorTecnico, "eq:gab", "Gabinetes por técnico na montagem", function (v) { nova(function (c) { c.gabPorTecnico = v; }); }, { min: "1" }));
+  fr.appendChild(lg);
+  box.appendChild(fr);
+  var t = h("table", "r-tab r-trechos"), th = h("thead"), tr = h("tr"), tb = h("tbody");
+  ["Função", "Regra", "Sugerido", "Quantidade"].forEach(function (c, i) { tr.appendChild(h("th", i > 1 ? "num" : "", c)); });
+  th.appendChild(tr); t.appendChild(th);
+  est.linhas.forEach(function (l) {
+    var r = h("tr"), c0 = h("td");
+    if (l.extra) {
+      var k = Number(l.id.slice(1)), nm = h("input");
+      nm.type = "text"; nm.maxLength = 40; nm.value = l.nome; nm.className = "r-txt";
+      nm.setAttribute("data-foco", "eq:n" + k); nm.setAttribute("aria-label", "Nome da função");
+      nm.addEventListener("change", function () { nova(function (c) { if (nm.value.trim()) c.extras[k].nome = nm.value; else c.extras.splice(k, 1); }); });
+      c0.appendChild(nm);
+    } else c0.textContent = l.nome;
+    r.appendChild(c0);
+    r.appendChild(h("td", "", l.regra));
+    r.appendChild(h("td", "num", l.sugerido === null ? "—" : String(l.sugerido)));
+    var c3 = h("td", "num");
+    c3.appendChild(numIn(l.ajustado || l.extra ? l.qtd : "", "eq:q" + l.id, "Quantidade de " + l.nome, function (v) {
+      nova(function (c) { if (l.extra) c.extras[Number(l.id.slice(1))].n = v; else if (v === "") delete c.ajustes[l.id]; else c.ajustes[l.id] = v; });
+    }, l.extra ? {} : { placeholder: String(l.sugerido) }));
+    r.appendChild(c3);
+    tb.appendChild(r);
+  });
+  var rt = h("tr", "r-total"); rt.appendChild(h("td", "", "Total")); rt.appendChild(h("td")); rt.appendChild(h("td")); rt.appendChild(h("td", "num", est.total + (est.total === 1 ? " pessoa" : " pessoas"))); tb.appendChild(rt);
+  t.appendChild(tb);
+  var w = h("div", "tablewrap"); w.appendChild(t); box.appendChild(w);
+  if (cfg.extras.length < MAX_EXTRAS) {
+    var add = h("button", "btn r-edit", "+ Função"); add.type = "button";
+    add.addEventListener("click", function () { nova(function (c) { c.extras.push({ nome: "Nova função", n: 1 }); }); setTimeout(function () { var e = document.querySelector("[data-foco=\"eq:n" + cfg.extras.length + "\"]"); if (e) { e.focus(); e.select(); } }, 30); });
+    box.appendChild(add);
+  }
+  box.appendChild(h("p", "r-fonte", "Hipótese para conversar com a produção, não norma: as regras são simples e cada quantidade pode ser trocada (vazio volta à sugestão)."));
+  return box;
+}
+
+// ---- cenários (F8): retratos de palcos guardados no projeto, lado a lado com o palco aberto ----
+var cenMarcados = null; // ids marcados para comparar (null: todos); só da tela, não vai no projeto
+
+function hojeLocal() { var d = new Date(), p = function (n) { return (n < 10 ? "0" : "") + n; }; return d.getFullYear() + "-" + p(d.getMonth() + 1) + "-" + p(d.getDate()); }
+
+function procTexto(procs) {
+  var c = {}, ordem = [];
+  procs.forEach(function (p) { if (!c[p.descricao]) { c[p.descricao] = 0; ordem.push(p.descricao); } c[p.descricao]++; });
+  return ordem.map(function (k) { return c[k] + "× " + k; }).join(" + ");
+}
+
+// retrato do palco aberto, no formato de cenarios.js
+function retratoAtual(id, nome) {
+  var dm = dadosMateriais(), px = 0, el = { total: { kVA: 0, ger: 0 } }, chk = checagemPreShow(dadosChecagem());
+  tiles.forEach(function (t) { px += res(t).total; });
+  try { el = calcular(); } catch (e) {}
+  var portas = resumoScreens(groups).reduce(function (a, x) { return a + x.usadas + x.backupPortas; }, 0);
+  return montarCenario(id, {
+    nome: nome, palco: palcosState().ativo.nome, data: hojeLocal(),
+    gabinetes: dm.gabinetes.reduce(function (a, g) { return a + g.n; }, 0), pixels: px, portas: portas,
+    processadores: procTexto(dm.processadores), kva: el.total.kVA, gerador: el.total.ger,
+    pessoas: estimarEquipe(dadosEquipe(), equipeState()).total, erros: chk.erros, alertas: chk.alertas,
+    materiais: listaDeMateriais(dm, materiaisState()).linhas
+  });
+}
+
+function gravarCenarios(lista) { if (!setCenarios(lista)) pmsg("Não consegui gravar neste navegador."); histTick(); }
+
+function fmtCel(v) { return typeof v === "number" ? (Math.round(v) === v ? nf(v) : fmt(v)) : String(v); }
+
+function secaoCenarios() {
+  var lista = palcosState().cenarios, box = h("div", "r-meio r-cen");
+  var fr = h("div", "r-res r-edit"), nm = h("input"), bt = h("button", "btn", "Guardar o palco aberto como cenário");
+  nm.type = "text"; nm.maxLength = 40; nm.className = "r-txt"; nm.placeholder = "Ex.: Proposta da locadora";
+  nm.setAttribute("data-foco", "cen:novo"); nm.setAttribute("aria-label", "Nome do cenário");
+  bt.type = "button";
+  if (lista.length >= MAX_CENARIOS) { bt.disabled = true; bt.title = "Até " + MAX_CENARIOS + " cenários por projeto: apague um para guardar outro."; }
+  var guardar = function () {
+    if (lista.length >= MAX_CENARIOS) return;
+    var id = proximoIdCenario(lista), c = retratoAtual(id, nm.value.trim() || palcosState().ativo.nome);
+    if (cenMarcados) cenMarcados.push(id);
+    gravarCenarios(lista.concat([c]));
+    pmsg("Cenário guardado: " + c.nome);
+  };
+  bt.addEventListener("click", guardar);
+  nm.addEventListener("keydown", function (e) { if (e.key === "Enter") guardar(); });
+  fr.appendChild(nm); fr.appendChild(bt);
+  box.appendChild(fr);
+  if (!lista.length) {
+    box.appendChild(h("p", "p-nada", "Nenhum cenário guardado. Para comparar propostas (produção × locadora, VX × série H, cabo × fibra), guarde o palco como está; depois mude o que a outra proposta muda (no mesmo palco ou numa cópia dele, por Duplicar palco) e guarde de novo."));
+    return box;
+  }
+  var marc = function (id) { return !cenMarcados || cenMarcados.indexOf(id) >= 0; };
+  // a lista: marcar para comparar, renomear, refazer com o palco aberto, apagar
+  var t = h("table", "r-tab r-trechos r-edit"), th = h("thead"), tr = h("tr"), tb = h("tbody");
+  ["Comparar", "Cenário", "Palco", "Guardado em", ""].forEach(function (c) { tr.appendChild(h("th", "", c)); });
+  th.appendChild(tr); t.appendChild(th);
+  lista.forEach(function (c, i) {
+    var r = h("tr"), c0 = h("td"), ck = h("input"), c1 = h("td"), ni = h("input"), c4 = h("td", "r-cen-acoes");
+    ck.type = "checkbox"; ck.checked = marc(c.id); ck.setAttribute("aria-label", "Comparar " + c.nome); ck.setAttribute("data-foco", "cen:ck" + c.id);
+    ck.addEventListener("change", function () {
+      var m = cenMarcados ? cenMarcados.slice() : lista.map(function (x) { return x.id; });
+      m = ck.checked ? m.concat([c.id]) : m.filter(function (x) { return x !== c.id; });
+      cenMarcados = m; refazComFoco();
+    });
+    c0.appendChild(ck); r.appendChild(c0);
+    ni.type = "text"; ni.maxLength = 40; ni.className = "r-txt"; ni.value = c.nome; ni.setAttribute("data-foco", "cen:n" + c.id); ni.setAttribute("aria-label", "Nome do cenário");
+    ni.addEventListener("change", function () { if (!ni.value.trim()) { ni.value = c.nome; return; } var l = lista.slice(); l[i] = Object.assign({}, c, { nome: ni.value }); gravarCenarios(l); });
+    c1.appendChild(ni); r.appendChild(c1);
+    r.appendChild(h("td", "", c.palco || "—"));
+    r.appendChild(h("td", "", c.data ? c.data.split("-").reverse().join("/") : "—"));
+    var up = h("button", "btn", "Refazer com o palco aberto"), del = h("button", "btn", "Apagar");
+    up.type = "button"; del.type = "button";
+    twoStep(up, "Refazer com o palco aberto", "Confirmar: troca o retrato", function () { var l = lista.slice(); l[i] = retratoAtual(c.id, c.nome); gravarCenarios(l); pmsg("Cenário refeito: " + c.nome); });
+    twoStep(del, "Apagar", "Confirmar apagar", function () { gravarCenarios(lista.filter(function (x) { return x.id !== c.id; })); pmsg("Cenário apagado: " + c.nome + " (Ctrl+Z desfaz)"); });
+    c4.appendChild(up); c4.appendChild(del); r.appendChild(c4);
+    tb.appendChild(r);
+  });
+  t.appendChild(tb);
+  var w = h("div", "tablewrap"); w.appendChild(t); box.appendChild(w);
+  // a comparação: o palco aberto agora e os marcados; o que difere da primeira coluna fica marcado
+  var cols = [retratoAtual("c0", "Agora")].concat(lista.filter(function (c) { return marc(c.id); }));
+  var cmp = compararCenarios(cols), tc = h("table", "r-tab r-cmp"), thc = h("thead"), trc = h("tr"), tbc = h("tbody");
+  trc.appendChild(h("th", "", ""));
+  cmp.colunas.forEach(function (c, i) { var e = h("th", "num"); e.appendChild(h("b", "", c.nome)); e.appendChild(h("small", "", i ? c.palco + (c.data ? " · " + c.data.split("-").reverse().join("/") : "") : "palco aberto: " + c.palco)); trc.appendChild(e); });
+  thc.appendChild(trc); tc.appendChild(thc);
+  var grupo = "";
+  cmp.linhas.forEach(function (l) {
+    if (l.grupo !== grupo) {
+      grupo = l.grupo;
+      if (grupo === "materiais") { var g = h("tr", "r-cmp-grupo"), gc = h("td", "", "Materiais (total com reserva)"); gc.colSpan = cols.length + 1; g.appendChild(gc); tbc.appendChild(g); }
+    }
+    var r = h("tr");
+    r.appendChild(h("td", "", l.rotulo));
+    l.valores.forEach(function (v, i) { var td = h("td", "num" + (l.difere[i] ? " r-dif" : ""), fmtCel(v)); if (l.difere[i]) td.title = "Difere da primeira coluna"; r.appendChild(td); });
+    tbc.appendChild(r);
+  });
+  tc.appendChild(tbc);
+  var wc = h("div", "tablewrap"); wc.appendChild(tc); box.appendChild(wc);
+  box.appendChild(h("p", "r-fonte", "Cada cenário é um retrato: guarda os números do palco no momento em que foi guardado e não muda sozinho. A primeira coluna é o palco aberto agora; as células destacadas diferem dela. Os materiais usam a reserva de cada palco."));
+  return box;
+}
+
+// ---- PDF por folhas e público ----
+var pdfAberto = false;
+
+function paginaCss(cfg) {
+  var st = document.getElementById("r-pagina");
+  if (!st) { st = document.createElement("style"); st.id = "r-pagina"; document.head.appendChild(st); }
+  st.textContent = "@media print { @page { size: " + cfg.papel + " " + (cfg.orient === "paisagem" ? "landscape" : "portrait") + "; margin: " + MARGEM_MM + "mm; } }";
+}
+
+function selPdf(rotulo, opcoes, valor, foco, fn) {
+  var l = h("label", "r-pdf-sel"), s0 = h("select");
+  opcoes.forEach(function (o) { var op = h("option", "", o[1]); op.value = String(o[0]); if (String(o[0]) === String(valor)) op.selected = true; s0.appendChild(op); });
+  s0.setAttribute("data-foco", foco); s0.setAttribute("aria-label", rotulo);
+  s0.addEventListener("change", function () { fn(s0.value); });
+  l.appendChild(h("span", "", rotulo)); l.appendChild(s0);
+  return l;
+}
+
+// o resumo do painel conta as folhas que o palco tem (o Hub só existe quando editado; Processadores, com processador)
+function resumoPdf(cfg, n) {
+  var pub = publicoPorId(cfg.publico);
+  return (pub ? pub.nome : "Seleção própria") + " · " + n + (n === 1 ? " folha" : " folhas") + " · " + cfg.papel + " " + cfg.orient + " · planta " + (cfg.escala ? "1:" + cfg.escala : "em escala automática");
+}
+
+function painelPdf(cfg) {
+  var d = h("details", "r-pdf r-edit"), sm = h("summary"), lig = folhasLigadas(cfg);
+  d.open = pdfAberto;
+  d.addEventListener("toggle", function () { pdfAberto = d.open; });
+  sm.appendChild(h("b", "", "Montar o PDF"));
+  sm.appendChild(h("span", "r-pdf-res", resumoPdf(cfg, lig.length)));
+  d.appendChild(sm);
+  var corpo = h("div", "r-pdf-corpo"), lp = h("div", "r-pdf-pub");
+  lp.appendChild(h("span", "", "Para quem:"));
+  PUBLICOS.forEach(function (p) {
+    var b = h("button", "btn", p.nome); b.type = "button"; b.setAttribute("aria-pressed", String(cfg.publico === p.id)); b.setAttribute("data-foco", "pdf:pub:" + p.id);
+    b.addEventListener("click", function () { setPdf(aplicarPublico(cfg, p.id)); });
+    lp.appendChild(b);
+  });
+  corpo.appendChild(lp);
+  var lo = h("div", "r-pdf-opc"), muda = function (k, v) { var c = JSON.parse(JSON.stringify(cfg)); c[k] = v; setPdf(c); };
+  lo.appendChild(selPdf("Papel", Object.keys(PAPEIS).map(function (k) { return [k, k + " (" + PAPEIS[k][0] + " × " + PAPEIS[k][1] + " mm)"]; }), cfg.papel, "pdf:papel", function (v) { muda("papel", v); }));
+  lo.appendChild(selPdf("Orientação", [["retrato", "Retrato (em pé)"], ["paisagem", "Paisagem (deitado)"]], cfg.orient, "pdf:orient", function (v) { muda("orient", v); }));
+  lo.appendChild(selPdf("Escala da planta", [[0, "Automática (a maior que cabe)"]].concat(ESCALAS.map(function (n) { return [n, "1:" + n]; })), cfg.escala, "pdf:escala", function (v) { muda("escala", Number(v)); }));
+  corpo.appendChild(lo);
+  var ol = h("ol", "r-pdf-folhas");
+  cfg.folhas.forEach(function (f, i) {
+    var li = h("li", f.on ? "" : "off"), ck = h("input"), lb = h("label"), up = h("button", "btn", "↑"), dn = h("button", "btn", "↓");
+    ck.type = "checkbox"; ck.checked = f.on; ck.id = "pdf-on-" + f.id; ck.setAttribute("data-foco", "pdf:on:" + f.id);
+    ck.addEventListener("change", function () { setPdf(ligarFolha(cfg, f.id, ck.checked)); });
+    lb.htmlFor = ck.id; lb.textContent = nomeFolha(f.id);
+    [[up, -1, "Subir"], [dn, 1, "Descer"]].forEach(function (x) {
+      x[0].type = "button"; x[0].title = x[2] + " " + nomeFolha(f.id); x[0].setAttribute("aria-label", x[0].title); x[0].setAttribute("data-foco", "pdf:" + (x[1] < 0 ? "up:" : "dn:") + f.id);
+      x[0].disabled = x[1] < 0 ? i === 0 : i === cfg.folhas.length - 1;
+      x[0].addEventListener("click", function () { setPdf(moverFolha(cfg, f.id, x[1])); });
+    });
+    li.appendChild(ck); li.appendChild(lb); li.appendChild(up); li.appendChild(dn);
+    ol.appendChild(li);
+  });
+  corpo.appendChild(ol);
+  corpo.appendChild(h("p", "r-fonte", "O Caderno mostra só as folhas ligadas, na ordem da lista; cada folha começa numa página nova. Na impressão, deixe a escala em 100% (sem ajustar à página) para a planta sair na escala marcada."));
+  d.appendChild(corpo);
+  return d;
+}
+
+function secaoPlanta(vista, cfg) {
+  var md = medidaPlanta(tiles, vista);
+  if (!md) return null;
+  var e = escalaDaPlanta(md.w, md.h, cfg, MARGENS_MM.w, MARGENS_MM.h), m = e.medida, box = h("div", "r-meio");
+  var info = "Escala 1:" + e.escala + (cfg.escala ? "" : e.ajustada ? " (ajustada à folha)" : " (automática)") + " · " + cfg.papel + " " + cfg.orient + " · desenho de " + fmt(Math.round(m.w)) + " × " + fmt(Math.round(m.h)) + " mm · conjunto de " + fmt(Math.round(md.w * 100) / 100) + " × " + fmt(Math.round((md.v1 - md.base) * 100) / 100) + " m.";
+  box.appendChild(h("p", "r-fonte", info));
+  if (e.ajustada) box.appendChild(h("p", "r-est alerta", "Não cabe em 1:" + ESCALAS[ESCALAS.length - 1] + " no " + cfg.papel + " " + cfg.orient + ": a planta foi ajustada à folha, sem escala da lista. Use A3 ou paisagem para 1:" + ESCALAS[ESCALAS.length - 1] + "."));
+  else if (!e.cabe) {
+    var sug = [cfg.papel !== "A3" && "A3", cfg.orient !== "paisagem" && "paisagem", "uma escala menor (a automática escolhe a maior que cabe)"].filter(Boolean);
+    box.appendChild(h("p", "r-est erro", "Em 1:" + e.escala + " o desenho (" + fmt(Math.round(m.w)) + " × " + fmt(Math.round(m.h)) + " mm) não cabe no " + cfg.papel + " " + cfg.orient + " (" + m.area.w + " × " + m.area.h + " mm úteis). Escolha " + sug.slice(0, -1).join(", ") + (sug.length > 1 ? " ou " : "") + sug[sug.length - 1] + "."));
+  }
+  if (vista === "tras") box.appendChild(h("p", "r-fonte", "Vista de trás: a tela como a equipe vê por trás, com esquerda e direita trocadas."));
+  var w = h("div", "r-planta"), svg = desenharPlanta(tiles, vista, e.escala);
+  if (svg) w.appendChild(svg);
+  box.appendChild(w);
+  return secao(vista === "tras" ? "Planta de trás" : "Planta da frente", box);
+}
+
+// o que o checklist antes de energizar (folhas.js) usa do palco aberto
+function dadosChecklist(cfg) {
+  var chk = checagemPreShow(dadosChecagem()), el = null, dm = dadosMateriais(), lc = listaDeCabos(dadosCabos());
+  try { el = calcular(); } catch (e) {}
+  var nums = function (p) { return lc.linhas.filter(function (l) { return l.num[0] === p; }).map(function (l) { return l.num; }); };
+  var conv = dm.trechos.reduce(function (a, t) { return a + (t.portas > 0 && t.meio.fibra ? (t.noLed || 0) + (t.noProc || 0) : 0); }, 0);
+  return {
+    erros: chk.erros, alertas: chk.alertas, tensao: voltNome(eletricaState().vk),
+    pico: el ? el.total.kVA : 0, gerador: el ? el.total.ger : 0, fases: el ? el.screens.map(function (s) { return { screen: s.nome, fases: s.fases }; }) : [],
+    energia: nums("E"), sinal: nums("S"), fibras: nums("F"), conversores: conv,
+    backup: resumoScreens(groups).some(function (x) { return x.backup && x.usadas; }),
+    processadores: dm.processadores.filter(function (p) { return !p.backup; }).map(function (p) { return p.nome || p.descricao; }),
+    genlock: genlockState() && dm.processadores.length > 1, extras: cfg.checklist
+  };
+}
+
+function secaoChecklist(cfg) {
+  var grupos = checklistEnergizar(dadosChecklist(cfg)), box = h("div", "r-meio r-ck");
+  grupos.forEach(function (g) {
+    box.appendChild(h("h4", "", g.grupo));
+    var ul = h("ul");
+    g.itens.forEach(function (i) { var li = h("li", i.pendente ? "pend" : ""); li.appendChild(h("span", "r-ck-box", "☐")); li.appendChild(h("span", "", i.texto + (i.pendente ? " (pendente)" : ""))); ul.appendChild(li); });
+    box.appendChild(ul);
+  });
+  // itens da equipe: guardados no palco, editados aqui
+  var ed = h("div", "r-ck-ed r-edit"), nova = function (mudar) { var c = JSON.parse(JSON.stringify(cfg)); mudar(c.checklist); setPdf(c); };
+  ed.appendChild(h("p", "r-fonte", "Itens da equipe (ficam guardados no palco):"));
+  cfg.checklist.forEach(function (t, i) {
+    var inp = h("input"); inp.type = "text"; inp.maxLength = 160; inp.className = "r-txt"; inp.value = t;
+    inp.setAttribute("data-foco", "ck:" + i); inp.setAttribute("aria-label", "Item " + (i + 1) + " do checklist (vazio apaga)");
+    inp.addEventListener("change", function () { nova(function (l) { if (inp.value.trim()) l[i] = inp.value; else l.splice(i, 1); }); });
+    ed.appendChild(inp);
+  });
+  if (cfg.checklist.length < MAX_ITENS_CHECK) {
+    var add = h("button", "btn", "+ Item"); add.type = "button";
+    add.addEventListener("click", function () { nova(function (l) { l.push("Novo item"); }); setTimeout(function () { var e = document.querySelector("[data-foco=\"ck:" + cfg.checklist.length + "\"]"); if (e) { e.focus(); e.select(); } }, 30); });
+    ed.appendChild(add);
+  }
+  box.appendChild(ed);
+  box.appendChild(h("p", "r-fonte", "Montado com os números do palco (checagem, elétrica, lista de cabos, backup e processadores). É um roteiro para a equipe, não norma: o eletricista responsável confere a instalação."));
+  return secao("Checklist antes de energizar", box);
+}
+
+// ---- programação do evento (F7): a grade de todos os palcos, viradas, fontes e operadores por horário ----
+var progAvisos = [];
+var ESTADO_PROG = { show: "Show", dj: "DJ", outro: "Bloco", virada: "Virada" };
+
+// o que cada palco do projeto tem para a programação: VJ, processador e as entradas de programa e de load-in (F6)
+function infoPalcosProg() {
+  var ps = palcosState(), procR = {}, info = {};
+  ps.processadores.forEach(function (p) { var r = resolver(p); if (r) procR[r.id] = r; });
+  function montar(nome, vj, ids) {
+    var procs = ids.filter(function (id, i) { return procR[id] && ids.indexOf(id) === i; }).map(function (id) { return procR[id]; });
+    var rot = function (papel) { var l = []; procs.forEach(function (r) { r.entradas.forEach(function (e) { if (e.papel === papel) l.push(nomeEntrada(e) + (procs.length > 1 ? " (" + r.nome + ")" : "")); }); }); return l; };
+    info[nome.toLowerCase()] = { vj: !!vj, sistema: procs.length > 0, programa: rot("programa"), loadin: rot("loadin") };
+  }
+  montar(ps.ativo.nome, vjState(), groups.map(function (g) { return g.processador; }).filter(Boolean));
+  ps.outros.forEach(function (p) {
+    var cab = p.cabeamento || {};
+    montar(p.nome || "", cab.programacaoVJ === true, (Array.isArray(p.screens) ? p.screens : []).map(function (s) { return s && s.processador; }).filter(Boolean));
+  });
+  return info;
+}
+
+function lerParaProgramacao(texto) {
+  var r = lerGrade(texto);
+  progAvisos = r.avisos.slice();
+  if (!r.itens.length) { pmsg("Nenhum horário lido."); refazComFoco(); return; }
+  if (!setProgramacao(r.itens)) pmsg("Não consegui gravar neste navegador.");
+  histTick();
+  pmsg(r.itens.length + (r.itens.length === 1 ? " horário lido." : " horários lidos."));
+}
+
+function secaoProgramacao() {
+  var lista = palcosState().programacao, box = h("div", "r-meio r-prog");
+  // importar: arquivo ou texto colado; substitui a programação do projeto
+  var bar = h("div", "r-res r-edit"), arq = h("input"), bi = h("button", "btn", "Importar grade (CSV ou JSON)…");
+  arq.type = "file"; arq.accept = ".csv,.json,.txt,text/csv,application/json"; arq.hidden = true;
+  arq.addEventListener("change", function () { var f = arq.files && arq.files[0]; if (!f) return; f.text().then(lerParaProgramacao); arq.value = ""; });
+  bi.type = "button"; bi.addEventListener("click", function () { arq.click(); });
+  bar.appendChild(arq); bar.appendChild(bi);
+  if (lista.length) {
+    var lp = h("button", "btn", "Limpar programação"); lp.type = "button";
+    twoStep(lp, "Limpar programação", "Confirmar limpar", function () { progAvisos = []; setProgramacao([]); histTick(); pmsg("Programação limpa (Ctrl+Z desfaz)."); });
+    bar.appendChild(lp);
+  }
+  box.appendChild(bar);
+  var cola = h("details", "r-edit r-prog-cola"), ta = h("textarea"), bl = h("button", "btn", "Ler o texto colado");
+  cola.appendChild(h("summary", "", "Colar a grade"));
+  ta.rows = 5; ta.className = "r-txt"; ta.placeholder = "Palco;Início;Fim;Tipo;Atração\nArena;13:00;14:00;Show;Biquini\n… ou o JSON do app de grade"; ta.setAttribute("aria-label", "Grade colada (CSV ou JSON)");
+  bl.type = "button"; bl.addEventListener("click", function () { lerParaProgramacao(ta.value); });
+  cola.appendChild(ta); cola.appendChild(bl);
+  box.appendChild(cola);
+  progAvisos.forEach(function (a) { box.appendChild(h("p", "r-est alerta r-edit", a)); });
+  if (!lista.length) {
+    box.appendChild(h("p", "p-nada", "Nenhuma programação. Importe a grade do evento: JSON do app de grade, JSON com { palco, inicio, fim, tipo, atracao } ou CSV com cabeçalho Palco, Início, Fim, Tipo e Atração."));
+    return box;
+  }
+  var info = infoPalcosProg(), ph = porHorario(lista, info), vs = viradas(lista), cf = conflitos(lista), aberto = palcosState().ativo.nome.toLowerCase();
+  var fora = ph.palcos.filter(function (p) { return !info[p.toLowerCase()]; });
+  box.appendChild(h("p", "r-fonte", lista.length + (lista.length === 1 ? " horário" : " horários") + " em " + ph.palcos.length + (ph.palcos.length === 1 ? " palco" : " palcos") + " · " + vs.length + (vs.length === 1 ? " virada" : " viradas") + (ph.pico.n ? " · pico de " + ph.pico.n + (ph.pico.n === 1 ? " operador" : " operadores") + " ao mesmo tempo (" + (ph.pico.continuo ? ph.pico.inicio + "–" + ph.pico.ate : "a primeira vez às " + ph.pico.inicio) + ")" : "") + "."));
+  cf.forEach(function (c) { box.appendChild(h("p", "r-est erro", c.palco + ": " + c.a + " e " + c.b + " ao mesmo tempo (" + c.inicio + "). Confira a grade.")); });
+  if (fora.length) box.appendChild(h("p", "r-est alerta", (fora.length === 1 ? "O palco " + fora[0] + " não está" : "Os palcos " + fora.join(", ") + " não estão") + " no projeto: sem fontes nem operadores. O nome na grade tem de ser igual ao do palco."));
+  // por horário: o que cada palco tem, as fontes e quem opera
+  var t = h("table", "r-tab r-prog-tab"), th = h("thead"), tr = h("tr"), tb = h("tbody");
+  tr.appendChild(h("th", "", "Horário"));
+  ph.palcos.forEach(function (p) { tr.appendChild(h("th", "", p + (p.toLowerCase() === aberto ? " (aberto)" : !info[p.toLowerCase()] ? " (fora do projeto)" : ""))); });
+  tr.appendChild(h("th", "num", "Operadores"));
+  th.appendChild(tr); t.appendChild(th);
+  ph.faixas.forEach(function (f) {
+    var r = h("tr");
+    r.appendChild(h("td", "", f.inicio + "–" + f.fim));
+    f.celulas.forEach(function (c) {
+      var td = h("td", c.estado ? "r-prog-" + c.estado : "");
+      if (c.estado) {
+        td.appendChild(h("b", "", c.estado === "virada" ? "Virada → " + c.atracao : (c.estado === "dj" && c.atracao === "DJ" ? "DJ" : ESTADO_PROG[c.estado] + ": " + c.atracao)));
+        if (!c.noProjeto) {
+          td.appendChild(h("small", c.faltaFonte ? "r-falta" : "", (c.estado === "virada" ? "load-in: " : "programa: ") + (c.fontes.length ? c.fontes.join(", ") : c.faltaFonte ? "nenhuma entrada cadastrada" : "—")));
+          if (c.operadores.length) td.appendChild(h("small", "", c.operadores.join(" + ")));
+        }
+      } else td.textContent = "—";
+      r.appendChild(td);
+    });
+    r.appendChild(h("td", "num", String(f.operadores)));
+    tb.appendChild(r);
+  });
+  t.appendChild(tb);
+  var w = h("div", "tablewrap"); w.appendChild(t); box.appendChild(w);
+  box.appendChild(h("p", "r-fonte", "Fontes: as entradas de programa (no show e no DJ) e de load-in (na virada) cadastradas nos processadores de cada palco. Operadores, hipótese: VJ em palco com programação de VJ e operador de sistema em palco com processador."));
+  if (vs.length) {
+    box.appendChild(h("h4", "r-sub", "Viradas de palco"));
+    box.appendChild(tabela(["Palco", "Começa", "Termina", "Duração", "Próxima atração"], vs.map(function (v) { return [v.palco, v.inicio, v.fim, v.min + " min", v.proxima]; }), ["", "", "", "num", ""]));
+  }
+  box.appendChild(h("h4", "r-sub", "Grade"));
+  var tl = linhaDoTempo(lista).slice().sort(function (a, b) { return a.sm - b.sm || a.palco.localeCompare(b.palco); });
+  box.appendChild(tabela(["Palco", "Início", "Fim", "Tipo", "Atração", "Load-in", "Obs."], tl.map(function (x) { return [x.palco, x.inicio, x.fim, ESTADO_PROG[x.tipo], x.atracao, x.loadin || "—", x.obs]; })));
+  return box;
+}
+
 function dadosGabinetes() {
   var m = {};
   tiles.forEach(function (t) { var g = cabDe(t), n = res(t).n; if (!m[g.id]) m[g.id] = { g: g, n: 0 }; m[g.id].n += n; });
@@ -283,6 +771,9 @@ export function renderCaderno(claro) {
   if (!raiz) return;
   raiz.textContent = "";
   if (!tiles.length) { raiz.appendChild(h("p", "p-nada", "Adicione painéis no Palco para montar o caderno do projeto.")); return; }
+  var F = {}, cfg = pdfState(); // cada folha do PDF, pelo id de folhas.js
+  paginaCss(cfg);
+  raiz.appendChild(painelPdf(cfg));
   var pj = projetoAtivo() || {}, gabs = dadosGabinetes(), cab = 0, px = 0, peso = 0, kva = 0, pw = 0;
   tiles.forEach(function (t) { var q = res(t), g = cabDe(t); cab += q.n; px += q.total; peso += q.n * g.peso; pw += q.n * g.pw; });
   try { kva = calcular().total.kVA; } catch (e) {}
@@ -299,12 +790,12 @@ export function renderCaderno(claro) {
   res0.appendChild(ek("Painéis", nf(tiles.length))); res0.appendChild(ek("Gabinetes", nf(cab))); res0.appendChild(ek("Pixels", nf(px)));
   res0.appendChild(ek("Peso", nf(Math.round(peso)) + " kg")); res0.appendChild(ek("Potência máx.", fmt(Math.round(pw / 100) / 10) + " kW")); res0.appendChild(ek("Pico", fmt(Math.round(kva * 10) / 10) + " kVA"));
   capa.appendChild(res0);
-  raiz.appendChild(capa);
-  raiz.appendChild(secaoChecagem());
+  F.capa = capa;
+  F.checagem = secaoChecagem();
 
   // placa receptora (quando a biblioteca tem): modelo e o total de placas do palco, para a lista de material e reservas
   var comPlaca = gabs.some(function (o) { return o.g.placa; });
-  raiz.appendChild(secao("Gabinetes", tabela(["Modelo", "Qtd", "Pitch (mm)", "Pixels", "Tamanho (m)", "Peso", "Potência máx."].concat(comPlaca ? ["Placa receptora"] : []),
+  F.gabinetes = (secao("Gabinetes", tabela(["Modelo", "Qtd", "Pitch (mm)", "Pixels", "Tamanho (m)", "Peso", "Potência máx."].concat(comPlaca ? ["Placa receptora"] : []),
     gabs.map(function (o) { var g = o.g; return [(g.marca && g.nome.indexOf(g.marca) !== 0 ? g.marca + " " : "") + g.nome, nf(o.n), fmt(pitchMm(g)), g.rx + " × " + g.ry, fmt(g.mw) + " × " + fmt(g.mh), fmt(Math.round(o.n * g.peso * 10) / 10) + " kg", nf(o.n * g.pw) + " W"].concat(comPlaca ? [g.placa ? nf(o.n * g.placas) + "× " + g.placa + (g.placas > 1 ? " (" + g.placas + " por gabinete)" : "") : "—"] : []); }),
     ["", "num", "num", "num", "num", "num", "num"].concat(comPlaca ? [""] : []))));
 
@@ -313,11 +804,11 @@ export function renderCaderno(claro) {
   // backup de porta (backup.js): o modo e o que uma falha apaga (cabo ou porta; processador parado)
   var bkTxt = function (r) { return !r.backup ? "—" : (r.backup === "mesmo" ? "Loop no mesmo" : "Loop no " + procNome[r.backup]) + " (+" + r.backupPortas + ")"; };
   var apagaTxt = function (r) { if (!r.usadas) return "—"; var a = r.apagam, l = []; if (a.cabo) l.push("cabo: até " + nf(a.cabo) + " gab."); if (a.processador) l.push("processador: " + nf(a.processador) + " gab."); return l.length ? l.join("; ") : "nada"; };
-  raiz.appendChild(secao("Screens", tabela(["Screen", "Painéis", "Pixels", "Limite/porta", "Portas mín.", "Portas usadas", "Backup", "Uma falha apaga"],
+  F.screens = (secao("Screens", tabela(["Screen", "Painéis", "Pixels", "Limite/porta", "Portas mín.", "Portas usadas", "Backup", "Uma falha apaga"],
     rs.map(function (r) { return [r.nome, nf(r.telas), nf(r.px), nf(r.limite), String(r.min), String(r.usadas), bkTxt(r), apagaTxt(r)]; }), ["", "num", "num", "num", "num", "num", "", ""])));
 
   var up = usoProcessadores();
-  if (up.length) raiz.appendChild(secao("Processadores", tabela(["Processador", "Modelo", "Screens", "Portas", "Retângulo / capacidade (px)", "Ficha"],
+  if (up.length) F.processadores = (secao("Processadores", tabela(["Processador", "Modelo", "Screens", "Portas", "Retângulo / capacidade (px)", "Ficha"],
     up.map(function (u) { var m = procR[u.id] ? procR[u.id].modelo : null; return [u.nome, u.descricao, u.screens.join(", "), u.usadas + " de " + u.uteis + (u.backup ? ", " + u.backup + " de backup" : "") + (u.reserva ? " (+" + u.reserva + " reserva)" : ""), nf(u.area) + " / " + nf(u.capacidade), m ? m.fonte : ""]; }),
     ["", "", "", "num", "num", ""])));
 
@@ -334,7 +825,7 @@ export function renderCaderno(claro) {
     var be = h("div", "r-meio");
     if (vj) be.appendChild(h("p", "r-fonte", "Palco com programação de VJ: cada processador precisa das entradas de programa e load-in e de um preview (a checagem confere)."));
     be.appendChild(linhasE.length ? tabela(["Processador", "Entrada", "Conector", "Sinal da fonte", "Origem", "Papel", "Preview", "Adaptador"], linhasE) : h("p", "p-nada", "Nenhuma entrada cadastrada. Use Cabeamento › Sinal › Processadores e entradas…"));
-    raiz.appendChild(secao("Entradas de vídeo", be));
+    F.entradas = secao("Entradas de vídeo", be);
   }
 
   var cx = h("div", "r-diagrama");
@@ -342,21 +833,41 @@ export function renderCaderno(claro) {
   cx.appendChild(svg); ultimoSvg = svg;
   var sc = secao("Cadeia de sinal", cx), ed = editorTrechos();
   if (ed) sc.insertBefore(ed, cx);
-  raiz.appendChild(sc);
+  F.cadeia = sc;
 
   // HUB editado (hub-ui.js): o fluxo como o usuário desenhou, com fontes, distribuidores, conversores e backup
   var hb = hubState();
   if (hb) {
     var ch = h("div", "r-diagrama r-hub");
     ch.appendChild(desenharHub(hb, { C: paleta(!!claro), problemas: problemasHub(hb) }));
-    raiz.appendChild(secao("Hub do fluxo", ch));
+    F.hub = secao("Hub do fluxo", ch);
   }
+
+  F.materiais = secao("Lista de materiais", secaoMateriais());
+  F.cabos = secao("Lista de cabos", secaoCabos());
+  F.equipe = secao("Equipe (hipótese)", secaoEquipe());
+  F.cenarios = secao("Cenários", secaoCenarios());
+  F.programacao = secao("Programação do evento", secaoProgramacao());
 
   var gs = coletarCadeia(), linhas = [];
   gs.forEach(function (g) { g.portas.forEach(function (p) { linhas.push([p.nome, g.nome, p.cabs, nf(p.n), nf(p.load), nf(p.lim), p.pct + "%", p.txt]); }); });
-  raiz.appendChild(secao("Portas", linhas.length ? tabela(["Porta", "Screen", "Gabinete", "Gab.", "Carga (px)", "Limite (px)", "%", "Estado"], linhas, ["", "", "", "num", "num", "num", "num", ""])
+  F.portas = (secao("Portas", linhas.length ? tabela(["Porta", "Screen", "Gabinete", "Gab.", "Carga (px)", "Limite (px)", "%", "Estado"], linhas, ["", "", "", "num", "num", "num", "num", ""])
     : h("p", "p-nada", "Nenhuma porta traçada. Use Endereçamento › Cabeamento (ou a distribuição automática).")));
 
+  F.planta = secaoPlanta("frente", cfg);
+  F.verso = secaoPlanta("tras", cfg);
+  F.checklist = secaoChecklist(cfg);
+  // as folhas ligadas, na ordem escolhida; cada uma começa numa página nova e diz qual é
+  var ids = folhasLigadas(cfg).filter(function (id) { return F[id]; });
+  ids.forEach(function (id, i) {
+    var el = F[id];
+    el.classList.add("r-folha"); el.setAttribute("data-folha", id);
+    el.insertBefore(h("p", "r-folha-n", (pj.nome || "Projeto") + " · " + ps.ativo.nome + " · folha " + (i + 1) + " de " + ids.length), el.firstChild);
+    raiz.appendChild(el);
+  });
+  var rp = raiz.querySelector(".r-pdf-res");
+  if (rp) rp.textContent = resumoPdf(cfg, ids.length);
+  if (!ids.length) raiz.appendChild(h("p", "p-nada", "Nenhuma folha ligada. Abra Montar o PDF e ligue as folhas que devem sair."));
   raiz.appendChild(h("p", "r-aviso", "Cálculos para planejamento. Confira os dados do gabinete e do processador no datasheet do fabricante e no software de configuração antes da instalação."));
 }
 
@@ -380,21 +891,28 @@ function portasCsv() {
   return csv(rows);
 }
 
+// algo editado no caderno mudou: refaz e devolve o foco ao campo onde a pessoa estava (Tab entre os campos)
+function refazComFoco() {
+  setTimeout(function () {
+    if (document.body.getAttribute("data-aba") !== "r") return;
+    var a = document.activeElement, k = a && a.getAttribute && a.getAttribute("data-foco");
+    renderCaderno(false);
+    var e = k && document.querySelector("[data-foco=\"" + k + "\"]");
+    if (e) e.focus();
+  }, 0);
+}
+
 export function init() {
-  var imp = $("r-print"), png = $("r-png"), cs = $("r-csv");
+  var imp = $("r-print"), png = $("r-png"), cs = $("r-csv"), mat = $("r-mat"), cb = $("r-cabos");
+  if (cb) cb.addEventListener("click", function () { if (!tiles.length) { pmsg("Adicione painéis antes de exportar."); return; } saveFile("cabos.csv", csv(cabosCsv(listaDeCabos(dadosCabos())))); });
+  if (mat) mat.addEventListener("click", function () { if (!tiles.length) { pmsg("Adicione painéis antes de exportar."); return; } saveFile("materiais.csv", csv(materiaisCsv(listaDeMateriais(dadosMateriais(), materiaisState())))); });
   if (imp) imp.addEventListener("click", function () { if (!tiles.length) { pmsg("Adicione painéis antes de imprimir."); return; } window.print(); });
   if (png) png.addEventListener("click", function () { if (!tiles.length) { pmsg("Adicione painéis antes de exportar."); return; } svgParaPng(desenharDiagrama(true), "cadeia-de-sinal.png"); });
   if (cs) cs.addEventListener("click", function () { if (!tiles.length) { pmsg("Adicione painéis antes de exportar."); return; } saveFile("portas.csv", portasCsv()); });
-  // meio físico mudou: refaz o caderno e devolve o foco ao campo onde a pessoa estava (Tab entre os comprimentos)
-  onTrechos(function () {
-    setTimeout(function () {
-      if (document.body.getAttribute("data-aba") !== "r") return;
-      var a = document.activeElement, k = a && a.getAttribute && a.getAttribute("data-foco");
-      renderCaderno(false);
-      var e = k && document.querySelector("[data-foco=\"" + k + "\"]");
-      if (e) e.focus();
-    }, 0);
-  });
+  // meio físico, materiais, equipe ou cenários mudaram
+  onTrechos(refazComFoco);
+  onCenarios(refazComFoco);
+  onProgramacao(refazComFoco);
   // na impressão o diagrama sai com cores claras, mesmo no tema escuro
   window.addEventListener("beforeprint", function () { if (document.body.getAttribute("data-aba") === "r") renderCaderno(true); });
   window.addEventListener("afterprint", function () { if (document.body.getAttribute("data-aba") === "r") renderCaderno(false); });
