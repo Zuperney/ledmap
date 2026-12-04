@@ -7,7 +7,7 @@
     "dev": "vite",
     "build": "vite build",
     "preview": "vite preview",
-    "testar": "node testes/cabeamento.mjs && node testes/espaco.mjs && node testes/transformacoes.mjs && node testes/misto.mjs && node testes/blocos.mjs && node testes/prime-rock.mjs && node testes/margem.mjs && node testes/assistente.mjs && node testes/gabinetes.mjs && node testes/checagem.mjs && node testes/modelo.mjs && node testes/processadores.mjs && node testes/meios.mjs && node testes/entradas.mjs && node testes/fluxo.mjs",
+    "testar": "node testes/cabeamento.mjs && node testes/espaco.mjs && node testes/transformacoes.mjs && node testes/misto.mjs && node testes/blocos.mjs && node testes/prime-rock.mjs && node testes/margem.mjs && node testes/assistente.mjs && node testes/gabinetes.mjs && node testes/checagem.mjs && node testes/modelo.mjs && node testes/processadores.mjs && node testes/meios.mjs && node testes/entradas.mjs && node testes/fluxo.mjs && node testes/backup.mjs",
     "desktop": "vite build && electron .",
     "dist": "vite build && electron-builder --win",
     "dist:dir": "vite build && electron-builder --win --dir"

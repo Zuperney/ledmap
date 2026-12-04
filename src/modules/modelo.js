@@ -165,7 +165,14 @@ export function anexarProjeto(o3, outro, nome) {
   var novos = [];
   de.palcos.forEach(function (p) {
     var id = proximoIdPalco(out), q = Object.assign({}, p, { id: id, nome: (de.palcos.length === 1 && nome ? nome : p.nome).slice(0, 40) });
-    if (Array.isArray(q.screens)) q.screens = q.screens.map(function (s) { return s && s.processador && mapa[s.processador] ? Object.assign({}, s, { processador: mapa[s.processador] }) : s; });
+    // processador da Screen e o de backup (backup de porta) seguem o id novo
+    if (Array.isArray(q.screens)) q.screens = q.screens.map(function (s) {
+      if (!s) return s;
+      var n = s;
+      if (s.processador && mapa[s.processador]) n = Object.assign({}, n, { processador: mapa[s.processador] });
+      if (s.backup && mapa[s.backup]) n = Object.assign({}, n, { backup: mapa[s.backup] });
+      return n;
+    });
     out.palcos.push(q); novos.push(id);
   });
   out.gabinetes = juntarGabinetes([out.gabinetes, de.gabinetes]);

@@ -1,6 +1,7 @@
 import { ID_V1, TELAS_V1, projetoAtivo } from "./projetos.js";
 import { tiles, EXTRAS, groups, nextG, cleanExtras, mnum, save, set_EXTRAS, set_groups, set_nextG, paineis, set_paineis, limpaPaineis, painelById, podarPaineis, gabsUsados, vistaM, set_vistaM, migrarVistasAntigas, migrarTransformacoes, marcarInicio, PIN_V, CW, CH, set_canvas } from "./core.js";
 import { paraV3, palcoPlano, outrosPalcos, montarV3, limpaCanvas } from "./modelo.js";
+import { limpaBackup } from "./backup.js";
 import { palcosState, guardarPalcos } from "./palcos.js";
 import { garantirGabs } from "./gabinetes.js";
 import { eletricaState, loadEletrica } from "./eletrica.js";
@@ -36,7 +37,7 @@ function palcoAberto() {
       vistaAtual: vistaM,
       extras: EXTRAS.map(function (e) { return { id: e.id, nome: e.name, tipo: e.kind, gabinete: e.cab, largura: e.w, altura: e.h, mx: e.mx, my: e.my, cx: e.cx, cy: e.cy, recortes: e.off || [], profundidade: e.z || 0, giroX: e.rx || 0, giroY: e.ry || 0, giroZ: e.rz || 0, pivo: e.pv || "b", oculto: !!e.oc, travado: !!e.tv, blocos: e.bl || null }; }),
       gabinetes: gabsUsados(EXTRAS),
-      screens: groups.map(function (g) { var o = { id: g.id, nome: g.name }; if (g.processador) o.processador = g.processador; return o; }),
+      screens: groups.map(function (g) { var o = { id: g.id, nome: g.name }; if (g.processador) o.processador = g.processador; if (g.backup) o.backup = g.backup; return o; }),
       proximaScreen: nextG,
       eletrica: eletricaState(),
       composicao: compState(),
@@ -138,6 +139,7 @@ export function applyProject(o) {
         gseen[g.id] = 1;
         var ng1 = { id: g.id, name: g.nome.slice(0, 40) };
         if (typeof g.processador === "string" && /^p\d{1,6}$/.test(g.processador)) ng1.processador = g.processador; // processador do projeto (F2), por id
+        if (limpaBackup(g.backup)) ng1.backup = limpaBackup(g.backup); // backup de porta: "mesmo" ou o id de outro processador
         ng.push(ng1);
       }
     });

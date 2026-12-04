@@ -195,6 +195,7 @@ export function resolver(inst) {
 // Uso dos processadores no palco aberto. telas = [{ nome, processador (id ou ""), usadas, min, w, h }], com w × h = o
 // retângulo que envolve os painéis da Screen no canvas (a ficha: o retângulo da tela carregada pelo aparelho precisa
 // caber na capacidade). Devolve uma linha por processador em uso, com os problemas (nivel "erro" ou "alerta").
+// Backup de porta (backup.js): t.backup = portas de backup da tela neste processador, somadas às usadas.
 // opcoes = { vj: palco com programação de VJ } entra na conferência das entradas (entradas.js); o hz de cada tela entra
 // na conferência do fluxo (fluxo.js: resolução × entrada, adaptador, Hz da fonte × tela).
 export function usoDosProcessadores(instancias, telas, opcoes) {
@@ -204,21 +205,21 @@ export function usoDosProcessadores(instancias, telas, opcoes) {
   (telas || []).forEach(function (t) {
     var r = t.processador && porId[t.processador];
     if (!r) return;
-    if (!uso[r.id]) { uso[r.id] = { proc: r, screens: [], usadas: 0, min: 0, area: 0, w: 0, h: 0, hz: [] }; ordem.push(r.id); }
+    if (!uso[r.id]) { uso[r.id] = { proc: r, screens: [], usadas: 0, backup: 0, min: 0, area: 0, w: 0, h: 0, hz: [] }; ordem.push(r.id); }
     var u = uso[r.id];
-    u.screens.push(t.nome); u.usadas += t.usadas || 0; u.min += t.min || 0;
+    u.screens.push(t.nome); u.usadas += (t.usadas || 0) + (t.backup || 0); u.backup += t.backup || 0; u.min += t.min || 0;
     u.area += (t.w || 0) * (t.h || 0); u.w = Math.max(u.w, t.w || 0); u.h = Math.max(u.h, t.h || 0);
     if (t.hz && u.hz.indexOf(t.hz) < 0) u.hz.push(t.hz);
   });
   return ordem.map(function (id) {
     var u = uso[id], r = u.proc, probs = [];
-    if (u.usadas > r.uteis) probs.push({ nivel: "erro", texto: u.usadas + " portas em uso, o processador tem " + r.uteis + (r.reserva ? " (" + r.reserva + " de reserva)" : "") + "." });
+    if (u.usadas > r.uteis) probs.push({ nivel: "erro", texto: u.usadas + " portas em uso" + (u.backup ? " (" + u.backup + " de backup)" : "") + ", o processador tem " + r.uteis + (r.reserva ? " (" + r.reserva + " de reserva)" : "") + "." });
     else if (u.min > r.uteis) probs.push({ nivel: "erro", texto: "Precisa de pelo menos " + u.min + " portas pela área, o processador tem " + r.uteis + (r.reserva ? " (" + r.reserva + " de reserva)" : "") + "." });
     if (u.area > r.capacidade) probs.push({ nivel: "erro", texto: "O retângulo da tela tem " + u.area + " px, acima da capacidade de " + r.capacidade + " px." });
     if (r.maxW && u.w > r.maxW) probs.push({ nivel: "erro", texto: "Largura de " + u.w + " px, acima do máximo de " + r.maxW + " px." });
     if (r.maxH && u.h > r.maxH) probs.push({ nivel: "erro", texto: "Altura de " + u.h + " px, acima do máximo de " + r.maxH + " px." });
     probs = probs.concat(verificarEntradas(r, opcoes)).concat(fluxoDasEntradas(r, { hzTelas: u.hz }).problemas);
-    return { id: id, nome: r.nome, descricao: r.descricao, screens: u.screens, usadas: u.usadas, min: u.min, uteis: r.uteis, portas: r.portas, reserva: r.reserva, area: u.area, capacidade: r.capacidade, livres: Math.max(0, r.uteis - u.usadas), problemas: probs };
+    return { id: id, nome: r.nome, descricao: r.descricao, screens: u.screens, usadas: u.usadas, backup: u.backup, min: u.min, uteis: r.uteis, portas: r.portas, reserva: r.reserva, area: u.area, capacidade: r.capacidade, livres: Math.max(0, r.uteis - u.usadas), problemas: probs };
   });
 }
 

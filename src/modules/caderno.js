@@ -12,6 +12,7 @@ import { calcular } from "./eletrica.js";
 import { checagemPreShow } from "./checagem.js";
 import { projetoAtivo } from "./projetos.js";
 import { palcosState } from "./palcos.js";
+import { resolver } from "./processadores.js";
 import { saveFile, pmsg, csv } from "./exportar.js";
 
 var NS = "http://www.w3.org/2000/svg";
@@ -124,7 +125,7 @@ export function desenharDiagrama(claro) {
     txt(pr, 340, cy - 20, pn.length > 22 ? pn.slice(0, 21) + "…" : pn, 12, C.texto, 700, "middle");
     var nome = g.nome.length > 22 ? g.nome.slice(0, 21) + "…" : g.nome;
     txt(pr, 340, cy - 3, nome, 11, C.acento, 600, "middle");
-    txt(pr, 340, cy + 13, g.portas.length + " de " + lim + " portas · " + livres + " livres", 10, C.mudo, 400, "middle");
+    txt(pr, 340, cy + 13, g.portas.length + (x && x.bkPortas ? "+" + x.bkPortas : "") + " de " + lim + " portas · " + livres + " livres", 10, C.mudo, 400, "middle");
     // meio físico até o LED (F3): meio e comprimento; vermelho com problema, apagado sem comprimento
     var tr = trs[g.id];
     if (tr) txt(pr, 340, cy + 29, rotuloTrecho(tr), 10, tr.av.problemas.length ? C.ruim : tr.trecho.comprimento === null ? C.mudo : C.ok, 600, "middle");
@@ -235,7 +236,7 @@ export function dadosChecagem() {
   });
   d.semPorta = Object.keys(cellEl).length - Object.keys(owners()).length;
   // Screens com processador são conferidas pelo processador (portas somadas, capacidade, largura e altura); as outras, pelo máximo manual
-  d.screens = resumoScreens(groups).filter(function (x) { return !x.processador; }).map(function (x) { return { nome: x.nome, usadas: x.usadas, min: x.min, max: x.max }; });
+  d.screens = resumoScreens(groups).filter(function (x) { return !x.processador; }).map(function (x) { return { nome: x.nome, usadas: x.usadas + x.bkPortas, min: x.min, max: x.max }; });
   d.processadores = usoProcessadores();
   d.fluxo = verificarGenlock(d.processadores.length, genlockState());
   d.trechos = avaliarTrechos().map(function (x) { return { nome: x.nome, problemas: x.av.problemas }; });
@@ -311,19 +312,23 @@ export function renderCaderno(claro) {
     gabs.map(function (o) { var g = o.g; return [(g.marca && g.nome.indexOf(g.marca) !== 0 ? g.marca + " " : "") + g.nome, nf(o.n), fmt(pitchMm(g)), g.rx + " × " + g.ry, fmt(g.mw) + " × " + fmt(g.mh), fmt(Math.round(o.n * g.peso * 10) / 10) + " kg", nf(o.n * g.pw) + " W"].concat(comPlaca ? [g.placa ? nf(o.n * g.placas) + "× " + g.placa + (g.placas > 1 ? " (" + g.placas + " por gabinete)" : "") : "—"] : []); }),
     ["", "num", "num", "num", "num", "num", "num"].concat(comPlaca ? [""] : []))));
 
-  var rs = resumoScreens(groups);
-  raiz.appendChild(secao("Screens", tabela(["Screen", "Painéis", "Pixels", "Limite/porta", "Portas mín.", "Portas usadas"],
-    rs.map(function (r) { return [r.nome, nf(r.telas), nf(r.px), nf(r.limite), String(r.min), String(r.usadas)]; }), ["", "num", "num", "num", "num", "num"])));
+  var rs = resumoScreens(groups), procNome = {}, procR = {};
+  palcosState().processadores.forEach(function (p) { var r = resolver(p); if (r) { procNome[r.id] = r.nome; procR[r.id] = r; } });
+  // backup de porta (backup.js): o modo e o que uma falha apaga (cabo ou porta; processador parado)
+  var bkTxt = function (r) { return !r.backup ? "—" : (r.backup === "mesmo" ? "Loop no mesmo" : "Loop no " + procNome[r.backup]) + " (+" + r.backupPortas + ")"; };
+  var apagaTxt = function (r) { if (!r.usadas) return "—"; var a = r.apagam, l = []; if (a.cabo) l.push("cabo: até " + nf(a.cabo) + " gab."); if (a.processador) l.push("processador: " + nf(a.processador) + " gab."); return l.length ? l.join("; ") : "nada"; };
+  raiz.appendChild(secao("Screens", tabela(["Screen", "Painéis", "Pixels", "Limite/porta", "Portas mín.", "Portas usadas", "Backup", "Uma falha apaga"],
+    rs.map(function (r) { return [r.nome, nf(r.telas), nf(r.px), nf(r.limite), String(r.min), String(r.usadas), bkTxt(r), apagaTxt(r)]; }), ["", "num", "num", "num", "num", "num", "", ""])));
 
   var up = usoProcessadores();
   if (up.length) raiz.appendChild(secao("Processadores", tabela(["Processador", "Modelo", "Screens", "Portas", "Retângulo / capacidade (px)", "Ficha"],
-    up.map(function (u) { var r = rs.filter(function (x) { return x.processador === u.id; })[0], m = r && r.proc ? r.proc.modelo : null; return [u.nome, u.descricao, u.screens.join(", "), u.usadas + " de " + u.uteis + (u.reserva ? " (+" + u.reserva + " reserva)" : ""), nf(u.area) + " / " + nf(u.capacidade), m ? m.fonte : ""]; }),
+    up.map(function (u) { var m = procR[u.id] ? procR[u.id].modelo : null; return [u.nome, u.descricao, u.screens.join(", "), u.usadas + " de " + u.uteis + (u.backup ? ", " + u.backup + " de backup" : "") + (u.reserva ? " (+" + u.reserva + " reserva)" : ""), nf(u.area) + " / " + nf(u.capacidade), m ? m.fonte : ""]; }),
     ["", "", "", "num", "num", ""])));
 
   // entradas de vídeo (F6): o que chega em cada processador, de onde, e o preview
   var linhasE = [];
   up.forEach(function (u) {
-    var r = (rs.filter(function (x) { return x.processador === u.id; })[0] || {}).proc;
+    var r = procR[u.id]; // também o que só recebe backup
     if (!r) return;
     var fx = fluxoDasEntradas(r, {}).porEntrada; // conector de cada entrada pela ficha (VX) e o adaptador
     r.entradas.forEach(function (e) { linhasE.push([u.nome, nomeEntrada(e), fx[e.id].conector || tipoPorId(e.tipo).nome, e.w ? sinalTxt(e) : "—", origemPorId(e.origem).nome, papelPorId(e.papel).nome, r.preview === e.id ? "Sim" : "", fx[e.id].adaptador || "—"]); });

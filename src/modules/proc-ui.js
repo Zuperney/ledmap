@@ -1,7 +1,7 @@
 // Processadores do projeto (Fase 3 do roadmap, F2): janela com a lista e o formulário, e a escolha do processador de cada
 // Screen (painel Sinal do Cabeamento e aba Screen). O catálogo e as contas ficam em processadores.js.
 import { groups, groupById, save, nf } from "./core.js";
-import { twoStep, renderCabling, vjState } from "./cabeamento.js";
+import { twoStep, renderCabling, vjState, setBackup } from "./cabeamento.js";
 import { TIPOS, ORIGENS, PAPEIS, tipoPorId, proximoIdEntrada, nomeEntrada, verificarEntradas, MAX_ENTRADAS } from "./entradas.js";
 import { fluxoDasEntradas } from "./fluxo.js";
 import { sinalState } from "./cabeamento.js";
@@ -13,7 +13,10 @@ var modal, atual = null, paraScreen = "", ents = [], prev = "";
 function $(id) { return document.getElementById(id); }
 function vista(form) { $("proc-v-lista").hidden = form; $("proc-v-form").hidden = !form; }
 function lista() { return palcosState().processadores; }
-function screensDe(id) { return groups.filter(function (g) { return g.processador === id; }).map(function (g) { return g.name.trim() || "Sem nome"; }); }
+// Screens ligadas ao processador; as que só têm o backup nele aparecem como "backup de …"
+function screensDe(id) {
+  return groups.filter(function (g) { return g.processador === id || (g.backup === id && g.processador !== id); }).map(function (g) { var n = g.name.trim() || "Sem nome"; return g.processador === id ? n : "backup de " + n; });
+}
 
 // ---- escolha por Screen ----
 export const NOVO = "__novo";
@@ -26,6 +29,25 @@ export function preencherSelectProc(sel, valor) {
   lista().forEach(function (p) { var r = resolver(p); op(p.id, r ? r.nome + (r.nome !== r.descricao ? " (" + r.modelo.modelo + ")" : "") : (p.nome || p.modelo) + " (modelo desconhecido)"); });
   op(NOVO, "+ Novo processador…");
   sel.value = valor && lista().some(function (p) { return p.id === valor; }) ? valor : "";
+}
+
+// select do backup de porta de uma Screen (backup.js): sem backup, loop no mesmo processador ou loop em outro
+export function preencherSelectBackup(sel, valor, procDaScreen) {
+  sel.textContent = "";
+  function op(v, t) { var o = document.createElement("option"); o.value = v; o.textContent = t; sel.appendChild(o); }
+  op("", "Sem backup de porta");
+  op("mesmo", procDaScreen ? "Backup: loop no mesmo processador" : "Backup: loop nas portas livres");
+  lista().forEach(function (p) { if (p.id === procDaScreen) return; var r = resolver(p); op(p.id, "Backup: loop no " + (r ? r.nome : p.nome || p.modelo)); });
+  sel.value = valor && (valor === "mesmo" || lista().some(function (p) { return p.id === valor && p.id !== procDaScreen; })) ? valor : "";
+}
+
+export function escolherBackup(gid, modo) {
+  var g = groupById(gid);
+  if (!g) return;
+  setBackup(g, modo);
+  save();
+  renderCabling();
+  avisarScreens();
 }
 
 export function escolherProcessador(gid, pid) {
@@ -223,9 +245,13 @@ function excluir() {
   var id = atual.id, nome = (resolver(atual) || atual).nome;
   setProcessadores(lista().filter(function (x) { return x.id !== id; }));
   var soltas = 0;
-  groups.forEach(function (g) { if (g.processador === id) { delete g.processador; soltas++; } });
-  if (soltas) { save(); renderCabling(); avisarScreens(); }
-  pmsg(nome + " excluído." + (soltas ? " " + soltas + (soltas === 1 ? " Screen voltou" : " Screens voltaram") + " ao máximo manual." : ""));
+  var semBk = 0;
+  groups.forEach(function (g) {
+    if (g.processador === id) { delete g.processador; soltas++; }
+    if (g.backup === id) { delete g.backup; semBk++; } // o backup nele some junto
+  });
+  if (soltas || semBk) { save(); renderCabling(); avisarScreens(); }
+  pmsg(nome + " excluído." + (soltas ? " " + soltas + (soltas === 1 ? " Screen voltou" : " Screens voltaram") + " ao máximo manual." : "") + (semBk ? " " + semBk + (semBk === 1 ? " Screen ficou" : " Screens ficaram") + " sem backup de porta." : ""));
   atual = null; vista(false); desenharLista();
 }
 

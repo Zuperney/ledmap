@@ -11,6 +11,7 @@ import { gravarDados } from "./gravacao.js";
 import { palcosState, onProcessadores } from "./palcos.js";
 import { resolver, usoDosProcessadores } from "./processadores.js";
 import { limpaTrecho, limpaTrechos, avaliarTrecho, saidaFibra, MEIO_PADRAO } from "./meios.js";
+import { limpaBackup, avaliarBackup } from "./backup.js";
 
 let trechos = [], trechosHook = null, vj = false, genlock = false;
 let sinal, sinalScreens, maxPortas, autoCfg, CSTORE, svgK, ports, routes, nextP, activePort, oc, traceOn, orderOn, cellEl, gK, paint, linesK, viewK, btnTrace, btnOrder, btnOc;
@@ -44,26 +45,47 @@ export function limiteTxt() {
 // portas necessárias (mínimo por área), em uso e livres (a reserva do processador), por Screen. Com processador (F2), o
 // limite (max) é o dele, portas menos a reserva, e as livres descontam as outras Screens do mesmo processador; sem
 // processador, vale o máximo manual. w × h = retângulo dos painéis da Screen no canvas (com os blocos).
+// Backup de porta (backup.js): "mesmo" soma as portas de backup no processador da Screen; outro processador recebe as
+// portas de backup dele. bkPortas = portas de backup que ficam no próprio processador (ou no máximo manual).
 export function resumoScreens(groups) {
-    var chaves = groups.map(function (g) { return { id: g.id, nome: g.name.trim() || "Sem nome", proc: g.processador || "" }; }).concat([{ id: "", nome: "Sem screen", proc: "" }]);
+    var chaves = groups.map(function (g) { return { id: g.id, nome: g.name.trim() || "Sem nome", proc: g.processador || "", bk: limpaBackup(g.backup) }; }).concat([{ id: "", nome: "Sem screen", proc: "", bk: "" }]);
     var pe = {}, insts = {}, usoProc = {};
-    ports.forEach(function (p) { var r = routes[p.id] || []; if (r.length) { var g = cellEl[r[0]].t.grp || ""; pe[g] = (pe[g] || 0) + 1; } });
+    ports.forEach(function (p) { var r = routes[p.id] || []; if (r.length) { var g = cellEl[r[0]].t.grp || ""; (pe[g] = pe[g] || []).push({ nome: pname(p), n: r.length }); } });
     palcosState().processadores.forEach(function (p) { var r = resolver(p); if (r) insts[r.id] = r; });
     var lista = chaves.map(function (c) {
       var px = 0, n = 0, lim = 0, mem = [];
       tiles.forEach(function (t) { if ((t.grp || "") === c.id) { px += res(t).total; n++; lim = limiteTela(t); mem.push(t); } });
-      var r = insts[c.proc] || null, b = mem.length ? bbox(mem) : { w: 0, h: 0 };
-      return { id: c.id, nome: c.nome, telas: n, px: px, limite: lim, min: n ? Math.ceil(px / lim) : 0, usadas: pe[c.id] || 0, max: r ? r.uteis : maxPortas, processador: r ? r.id : "", proc: r, w: b.w, h: b.h };
+      var r = insts[c.proc] || null, b = mem.length ? bbox(mem) : { w: 0, h: 0 }, portas = pe[c.id] || [];
+      var av = avaliarBackup(c.id ? c.bk : "", portas, { proc: c.proc, backupNome: insts[c.bk] ? insts[c.bk].nome : "" });
+      return { id: c.id, nome: c.nome, telas: n, px: px, limite: lim, min: n ? Math.ceil(px / lim) : 0, usadas: portas.length, max: r ? r.uteis : maxPortas, processador: r ? r.id : "", proc: r, w: b.w, h: b.h,
+        backup: av.modo, backupPortas: av.portasExtra, bkPortas: av.modo === "mesmo" ? av.portasExtra : 0, backupTxt: av.texto, apagam: av.apagam };
     }).filter(function (x) { return x.telas; });
-    lista.forEach(function (x) { if (x.processador) usoProc[x.processador] = (usoProc[x.processador] || 0) + x.usadas; });
-    lista.forEach(function (x) { x.livres = Math.max(0, x.max - (x.processador ? usoProc[x.processador] : x.usadas)); });
+    lista.forEach(function (x) {
+      if (x.processador) usoProc[x.processador] = (usoProc[x.processador] || 0) + x.usadas + x.bkPortas;
+      if (x.backup && x.backup !== "mesmo") usoProc[x.backup] = (usoProc[x.backup] || 0) + x.backupPortas;
+    });
+    lista.forEach(function (x) { x.livres = Math.max(0, x.max - (x.processador ? usoProc[x.processador] : x.usadas + x.bkPortas)); });
     return lista;
   }
 
 // portas, capacidade, largura e altura de cada processador em uso no palco aberto (checagem e painel Sinal), e as
 // entradas (F6): com programação de VJ no palco, cada processador precisa de programa, load-in e preview
+// Com backup de porta, o loop no mesmo processador soma as portas de backup e dobra o mínimo; o backup em outro
+// processador entra nele como uma Screen a mais (as portas de backup e a imagem inteira, que ele também recebe).
 export function usoProcessadores() {
-  return usoDosProcessadores(palcosState().processadores, resumoScreens(groups).map(function (x) { return { nome: x.nome, processador: x.processador, usadas: x.usadas, min: x.min, w: x.w, h: x.h, hz: ((x.id && sinalScreens[x.id]) || sinal).hz }; }), { vj: vj });
+  var telas = [];
+  resumoScreens(groups).forEach(function (x) {
+    var hz = ((x.id && sinalScreens[x.id]) || sinal).hz, mesmo = x.backup === "mesmo";
+    telas.push({ nome: x.nome, processador: x.processador, usadas: x.usadas, backup: x.bkPortas, min: x.min * (mesmo ? 2 : 1), w: x.w, h: x.h, hz: hz });
+    if (x.backup && !mesmo) telas.push({ nome: x.nome + " (backup)", processador: x.backup, usadas: 0, backup: x.backupPortas, min: x.min, w: x.w, h: x.h, hz: hz });
+  });
+  return usoDosProcessadores(palcosState().processadores, telas, { vj: vj });
+}
+
+// backup de porta da Screen ("", "mesmo" ou id de outro processador), guardado na Screen (core.js grava groups)
+export function setBackup(g, modo) {
+  var m = limpaBackup(modo);
+  if (m) g.backup = m; else delete g.backup;
 }
 
 // palco com programação de VJ (F6), guardado com o cabeamento do palco
@@ -181,9 +203,9 @@ export function distribuirAuto(escopo) {
     });
     setActivePort(final.length ? "p" + (nextP - final.length) : (ports.length ? ports[0].id : null));
     ksave();
-    var estouro = resumoScreens(groups).filter(function (x) { return x.usadas > x.max; }), peq = 0, sal = 0;
+    var estouro = resumoScreens(groups).filter(function (x) { return x.usadas + x.bkPortas > x.max; }), peq = 0, sal = 0;
     final.forEach(function (f) { var d = diagRota(f.cells.map(function (c) { return c.key; })); if (d.pequena) peq++; sal += d.saltos; });
-    return { portas: final.length, gabinetes: cels.length, pequenas: peq, saltos: sal, travadas: ports.filter(function (p) { return p.fixa; }).length, aviso: estouro.length ? "Passou do limite de portas em: " + estouro.map(function (x) { return x.nome + " (" + x.usadas + " de " + x.max + ")"; }).join(", ") + "." : "" };
+    return { portas: final.length, gabinetes: cels.length, pequenas: peq, saltos: sal, travadas: ports.filter(function (p) { return p.fixa; }).length, aviso: estouro.length ? "Passou do limite de portas em: " + estouro.map(function (x) { return x.nome + " (" + (x.usadas + x.bkPortas) + " de " + x.max + ")"; }).join(", ") + "." : "" };
   }
 
 // Assistente de distribuição: roda as quatro estratégias no escopo, com o resto da configuração atual, e devolve os

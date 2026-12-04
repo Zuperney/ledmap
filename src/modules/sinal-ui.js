@@ -1,7 +1,7 @@
 import { groups, gname } from "./core.js";
 import { sinalState, setSinal, setMaxPortas, resumoScreens, usoProcessadores, limiteTxt, onSinal, autoState, setAuto, distribuirAuto, compararEstrategias, kmsg, twoStep, vjState, setVJ, genlockState, setGenlock } from "./cabeamento.js";
 import { sugerirProcessador } from "./processadores.js";
-import { preencherSelectProc, ligarSelectProc, abrirProcessadores } from "./proc-ui.js";
+import { preencherSelectProc, ligarSelectProc, abrirProcessadores, preencherSelectBackup, escolherBackup } from "./proc-ui.js";
 import { tiles } from "./core.js";
 import { capSugerida, limitePx, limpaSinal } from "./sinal.js";
 import { nf } from "./core.js";
@@ -103,11 +103,11 @@ export function atualizarSinal() {
     box.textContent = "";
     usoProcessadores().forEach(function (u) { uso[u.id] = u; });
     resumoScreens(groups).forEach(function (x) {
-      var u = x.processador ? uso[x.processador] : null, ruim = u ? u.problemas.length > 0 : x.min > x.max || x.usadas > x.max;
+      var u = x.processador ? uso[x.processador] : null, ruim = u ? u.problemas.length > 0 : x.min > x.max || x.usadas + x.bkPortas > x.max;
       var d = document.createElement("div");
       d.className = "srow" + (ruim ? " bad" : "");
       var a = document.createElement("span"); a.textContent = x.nome + " · " + nf(x.px) + " px";
-      var b = document.createElement("b"); b.textContent = x.usadas + " em uso · mín. " + x.min + " de " + x.max + " · " + x.livres + (x.livres === 1 ? " livre" : " livres") + (ruim ? " ⚠" : "");
+      var b = document.createElement("b"); b.textContent = x.usadas + (x.bkPortas ? " + " + x.bkPortas + " de backup" : "") + " em uso · mín. " + x.min + " de " + x.max + " · " + x.livres + (x.livres === 1 ? " livre" : " livres") + (ruim ? " ⚠" : "");
       b.title = "Portas livres ficam de reserva (backup de porta, gabinete extra, troca de última hora)." + (x.proc ? " Limite do " + x.proc.nome + (x.proc.reserva ? ", sem as " + x.proc.reserva + " de reserva" : "") + "." : " Limite: o máximo manual.");
       d.appendChild(a); d.appendChild(b);
       if (x.id) {
@@ -125,6 +125,13 @@ export function atualizarSinal() {
           linha.appendChild(bs);
         }
         d.appendChild(linha);
+        // backup de porta (backup.js): o modo e quantos gabinetes uma falha apaga
+        var lb = document.createElement("div"); lb.className = "sproc";
+        var sb = document.createElement("select"); sb.setAttribute("aria-label", "Backup de porta da Screen " + x.nome);
+        preencherSelectBackup(sb, x.backup, x.processador);
+        sb.addEventListener("change", function () { escolherBackup(x.id, sb.value); });
+        lb.appendChild(sb); d.appendChild(lb);
+        if (x.usadas || x.backup) { var pb = document.createElement("p"); pb.className = "sbk"; pb.textContent = x.backupTxt; d.appendChild(pb); }
         if (u && u.problemas.length) { var pr = document.createElement("p"); pr.className = "sprob"; pr.textContent = u.problemas.map(function (p) { return p.texto; }).join(" "); d.appendChild(pr); }
       }
       box.appendChild(d);
