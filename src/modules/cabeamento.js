@@ -13,8 +13,9 @@ import { resolver, usoDosProcessadores } from "./processadores.js";
 import { limpaTrecho, limpaTrechos, avaliarTrecho, saidaFibra, MEIO_PADRAO } from "./meios.js";
 import { limpaBackup, avaliarBackup } from "./backup.js";
 import { limpaHub, gerarHub, verificarHub } from "./hub.js";
+import { limpaMateriaisCfg } from "./materiais.js";
 
-let trechos = [], trechosHook = null, vj = false, genlock = false, hub = null, hubHook = null;
+let trechos = [], trechosHook = null, vj = false, genlock = false, hub = null, hubHook = null, matCfg = limpaMateriaisCfg(null);
 let sinal, sinalScreens, maxPortas, autoCfg, CSTORE, svgK, ports, routes, nextP, activePort, oc, traceOn, orderOn, cellEl, gK, paint, linesK, viewK, btnTrace, btnOrder, btnOc;
 
 export function kmsg(t) { document.getElementById("k-msg").textContent = t || ""; }
@@ -124,6 +125,10 @@ export function hubState() { return hub; }
 export function loadHub(h) { hub = limpaHub(h); if (hubHook) hubHook(); }
 export function setHub(h) { hub = limpaHub(h); ksave(); if (hubHook) hubHook(); if (trechosHook) trechosHook(); }
 export function onHub(fn) { hubHook = fn; }
+// lista de materiais (F8): reserva por categoria e saídas por distro, guardadas com o palco
+export function materiaisState() { return matCfg; }
+export function loadMateriais(c) { matCfg = limpaMateriaisCfg(c); }
+export function setMateriais(c) { matCfg = limpaMateriaisCfg(c); ksave(); if (trechosHook) trechosHook(); }
 // o que o hub precisa do palco aberto: Screens com painéis (processador, backup e meio físico), processadores do projeto
 // (nome, saída de fibra e entradas) e o genlock
 export function dadosHub() {
@@ -273,7 +278,7 @@ export function ksave() {
 export function kflush() {
     if (ksaveT === null) return;
     clearTimeout(ksaveT); ksaveT = null;
-    gravarDados(CSTORE, JSON.stringify({ ports: ports, routes: routes, nextP: nextP, oc: oc, sinal: sinal, sinalScreens: sinalScreens, maxPortas: maxPortas, auto: autoCfg, trechos: trechos, vj: vj, genlock: genlock, hub: hub }));
+    gravarDados(CSTORE, JSON.stringify({ ports: ports, routes: routes, nextP: nextP, oc: oc, sinal: sinal, sinalScreens: sinalScreens, maxPortas: maxPortas, auto: autoCfg, trechos: trechos, vj: vj, genlock: genlock, hub: hub, materiais: matCfg }));
   }
 
 export function portById(id) { for (var i = 0; i < ports.length; i++) if (ports[i].id === id) return ports[i]; return null; }
@@ -556,6 +561,7 @@ export function init() {
         loadVJ(sk.vj);
         loadGenlock(sk.genlock);
         loadHub(sk.hub);
+        loadMateriais(sk.materiais);
         routes = (sk.routes && typeof sk.routes === "object") ? sk.routes : {};
       }
     } catch (e) {}

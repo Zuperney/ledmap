@@ -1,0 +1,65 @@
+// Lista de materiais (node testes/materiais.mjs): o que cada parte do palco soma, a reserva por categoria e o CSV.
+import { listaDeMateriais, limpaMateriaisCfg, reservaDe, materiaisCsv, CATEGORIAS } from "../src/modules/materiais.js";
+import { bancada } from "./util-projeto.mjs";
+
+const b = bancada("Lista de materiais");
+
+b.igual([reservaDe(432, 5), reservaDe(7, 10), reservaDe(10, 10), reservaDe(0, 50), reservaDe(3, 0)], [22, 1, 1, 0, 0], "reserva arredonda para cima; 10% de 10 é 1, sem sobra de vírgula");
+const cfg0 = limpaMateriaisCfg({ reservas: { gabinete: "8", sinal: -1, jumperDados: 250 }, saidasDistro: 0 });
+b.igual([cfg0.reservas.gabinete, cfg0.reservas.sinal, cfg0.reservas.jumperDados, cfg0.saidasDistro], [8, 10, 10, 6], "configuração: valores fora da faixa voltam ao padrão");
+b.igual(Object.keys(limpaMateriaisCfg(null).reservas), CATEGORIAS.map(c => c.id), "todas as categorias com reserva");
+
+const MEIO = { cat6: { id: "cat6", curto: "Cat6", fibra: false }, sm: { id: "sm", curto: "Fibra SM", fibra: true } };
+const d = {
+  gabinetes: [{ nome: "INFiLED ER5.9", n: 432, placa: "A8s-N", placas: 1 }, { nome: "Absen PL3.9 Pro", n: 100, placa: "A8s-N", placas: 2 }],
+  jumpersDados: [{ gabinete: "INFiLED ER5.9", n: 425 }],
+  processadores: [{ descricao: "VX2000 Pro", nome: "Igloo" }, { descricao: "VX1000", nome: "Reserva", backup: true }],
+  trechos: [
+    { screen: "Igloo", meio: MEIO.sm, comprimento: 140, conversor: "CVT10 Pro-S", portas: 14, noLed: 2, noProc: 0 },
+    { screen: "Lateral", meio: MEIO.cat6, comprimento: 60, portas: 4 },
+    { screen: "Delay", meio: MEIO.cat6, comprimento: 60, portas: 2 },
+    { screen: "Fundo", meio: MEIO.cat6, comprimento: null, portas: 3 },
+    { screen: "Vazia", meio: MEIO.cat6, comprimento: 10, portas: 0 }
+  ],
+  energia: { cabos: [{ conector: "powerCON TRUE1", gabinetes: 10 }, { conector: "powerCON TRUE1", gabinetes: 8 }, { conector: "", gabinetes: 1 }], gerKVA: 360.04 }
+};
+const l = listaDeMateriais(d, { reservas: { gabinete: 5 }, saidasDistro: 2 });
+const t = l.linhas.map(x => [x.cat, x.item, x.qtd, x.reserva, x.total]);
+b.igual(t, [
+  ["gabinete", "INFiLED ER5.9", 432, 22, 454],
+  ["gabinete", "Absen PL3.9 Pro", 100, 5, 105],
+  ["placa", "A8s-N", 632, 32, 664],
+  ["processador", "VX2000 Pro", 1, 0, 1],
+  ["processador", "VX1000", 1, 0, 1],
+  ["conversor", "CVT10 Pro-S", 2, 0, 2],
+  ["sinal", "Fibra SM duplex · 140 m", 2, 1, 3],
+  ["sinal", "Cabo de rede curto (conversor → gabinete)", 14, 2, 16],
+  ["sinal", "Cabo de rede (Cat6) · 60 m", 6, 1, 7],
+  ["sinal", "Cabo de rede (Cat6) · a medir", 3, 1, 4],
+  ["jumperDados", "Jumper de dados · INFiLED ER5.9", 425, 43, 468],
+  ["energia", "Cabo de alimentação · powerCON TRUE1", 2, 1, 3],
+  ["energia", "Cabo de alimentação · conector do gabinete", 1, 1, 2],
+  ["jumperEnergia", "Jumper de energia · powerCON TRUE1", 16, 2, 18],
+  ["distro", "Distro de 2 saídas", 2, 0, 2],
+  ["gerador", "Gerador de 360,1 kVA (pico + 25%)", 1, 0, 1]
+], "soma por item, na ordem das categorias; cabos iguais de Screens diferentes juntos; porta zero não conta; jumper de 1 gabinete é zero");
+b.igual(l.linhas.find(x => x.item === "Cabo de rede (Cat6) · 60 m").obs, "Lateral; Delay", "a observação diz de onde vem");
+b.igual(l.linhas.find(x => x.cat === "placa").obs, "INFiLED ER5.9; Absen PL3.9 Pro", "placas somadas dos dois gabinetes (2 por gabinete no Absen)");
+b.igual(l.linhas.find(x => x.cat === "processador" && x.item === "VX1000").obs, "Reserva (backup)", "processador de backup marcado");
+b.igual(l.circuitos, 3, "um circuito por cabo de alimentação");
+
+// fibra sem saída no processador: conversor também do lado dele
+const h = listaDeMateriais({ trechos: [{ screen: "Arena", meio: MEIO.sm, comprimento: 300, conversor: "", portas: 15, noLed: 2, noProc: 2 }] }, null);
+b.igual(h.linhas.map(x => [x.item, x.qtd, x.obs]), [
+  ["Conversor de fibra (escolha o modelo)", 4, "Arena: 2 no LED, 2 no processador"],
+  ["Fibra SM duplex · 300 m", 2, "Arena"],
+  ["Cabo de rede curto (conversor → gabinete)", 15, "Arena"],
+  ["Cabo de rede curto (processador → conversor)", 15, "Arena"]
+], "série H sem fibra: conversores dos dois lados e os cabos curtos dos dois lados");
+
+b.igual(listaDeMateriais({}, null).linhas, [], "palco vazio: nada");
+const csv = materiaisCsv(l);
+b.igual(csv[0], ["Categoria", "Item", "Quantidade", "Reserva", "Total", "Observação"], "cabeçalho do CSV");
+b.igual(csv[1], ["Gabinetes", "INFiLED ER5.9", 432, 22, 454, ""], "linha do CSV com o nome da categoria");
+
+b.fim();

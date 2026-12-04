@@ -4,9 +4,10 @@
    aqui é o meio físico (F3): meio, comprimento e conversor de cada trecho, sobre o diagrama, guardados no cabeamento. */
 import { tiles, groups, res, nf, fmt, gname, blocosDe, CW, CH } from "./core.js";
 import { cabDe, cabNome, pitchMm } from "./gabinetes.js";
-import { ports, routes, cellEl, portState, limiteRota, pname, pcolor, sinalState, resumoScreens, usoProcessadores, diagRota, owners, avaliarTrechos, setTrecho, onTrechos, vjState, genlockState, hubState, problemasHub } from "./cabeamento.js";
+import { ports, routes, cellEl, portState, limiteRota, pname, pcolor, sinalState, resumoScreens, usoProcessadores, diagRota, owners, avaliarTrechos, setTrecho, onTrechos, vjState, genlockState, hubState, problemasHub, trechoDe, materiaisState, setMateriais } from "./cabeamento.js";
 import { fluxoDasEntradas, verificarGenlock, sinalTxt } from "./fluxo.js";
-import { MEIOS, CONVERSORES } from "./meios.js";
+import { MEIOS, CONVERSORES, avaliarTrecho, saidaFibra } from "./meios.js";
+import { listaDeMateriais, materiaisCsv, CATEGORIAS } from "./materiais.js";
 import { ORIGENS, tipoPorId, origemPorId, papelPorId, nomeEntrada } from "./entradas.js";
 import { calcular } from "./eletrica.js";
 import { checagemPreShow } from "./checagem.js";
@@ -214,6 +215,62 @@ function tabela(cabecas, linhas, classes) {
 function secao(titulo, filho) { var d = h("section", "r-sec"); d.appendChild(h("h3", "", titulo)); d.appendChild(filho); return d; }
 function ek(t, v) { var d = h("div", "ek"); d.appendChild(h("span", "ek-t", t)); d.appendChild(h("b", "ek-v", v)); return d; }
 
+function nomeGab(g) { return (g.marca && g.nome.indexOf(g.marca) !== 0 ? g.marca + " " : "") + g.nome; }
+
+// o que a lista de materiais (materiais.js) precisa do palco aberto
+export function dadosMateriais() {
+  var gabinetes = dadosGabinetes().map(function (o) { return { nome: nomeGab(o.g), n: o.n, placa: o.g.placa || "", placas: o.g.placas || 1 }; });
+  var jd = {};
+  ports.forEach(function (p) { (routes[p.id] || []).forEach(function (k, i) { if (!i || !cellEl[k]) return; var nm = nomeGab(cabDe(cellEl[k].t)); jd[nm] = (jd[nm] || 0) + 1; }); });
+  var rs = resumoScreens(groups), procR = {}, usados = {}, procs = [];
+  palcosState().processadores.forEach(function (p) { var r = resolver(p); if (r) procR[r.id] = r; });
+  rs.forEach(function (x) { if (x.processador) usados[x.processador] = "principal"; });
+  rs.forEach(function (x) { if (x.backup && x.backup !== "mesmo" && !usados[x.backup]) usados[x.backup] = "backup"; });
+  Object.keys(usados).forEach(function (id) { var r = procR[id]; if (r) procs.push({ descricao: r.descricao, nome: r.nome, backup: usados[id] === "backup" }); });
+  // um cabo por porta, mais as de backup, no meio do trecho da Screen (sem Screen: cabo de rede, a medir)
+  var trechos = rs.map(function (x) {
+    var t = trechoDe(x.id), portas = x.usadas + x.backupPortas, av = avaliarTrecho(t, { usadas: portas, fibra: saidaFibra(x.proc), proc: x.proc ? x.proc.nome : "" });
+    return { screen: x.nome, meio: av.meio, comprimento: t.comprimento, conversor: av.conversor ? av.conversor.nome : "", portas: portas, noLed: av.noLed, noProc: av.noProc || 0 };
+  });
+  var cabos = [], ger = 0;
+  try { var el = calcular(); ger = el.total.ger; el.screens.forEach(function (s) { s.cabos.forEach(function (c) { cabos.push({ conector: c.conector, gabinetes: c.cells.length }); }); }); } catch (e) {}
+  return { gabinetes: gabinetes, jumpersDados: Object.keys(jd).map(function (k) { return { gabinete: k, n: jd[k] }; }), processadores: procs, trechos: trechos, energia: { cabos: cabos, gerKVA: ger } };
+}
+
+// seção da lista de materiais: a reserva de cada categoria se edita ali mesmo (o caderno se refaz e o foco volta)
+function secaoMateriais() {
+  var cfg = materiaisState(), lista = listaDeMateriais(dadosMateriais(), cfg), box = h("div", "r-meio r-mat");
+  var cats = CATEGORIAS.filter(function (c) { return lista.linhas.some(function (l) { return l.cat === c.id; }); });
+  if (cats.length) {
+    var fr = h("div", "r-res");
+    cats.forEach(function (c) {
+      var l = h("label", ""), i = h("input");
+      i.type = "number"; i.min = "0"; i.max = "200"; i.step = "1"; i.inputMode = "numeric"; i.value = cfg.reservas[c.id];
+      i.setAttribute("data-foco", "res:" + c.id);
+      i.setAttribute("aria-label", "Reserva de " + c.nome + " em %");
+      i.addEventListener("change", function () { var r = Object.assign({}, cfg.reservas); r[c.id] = i.value; setMateriais({ reservas: r, saidasDistro: cfg.saidasDistro }); });
+      l.appendChild(h("span", "", c.nome)); l.appendChild(i); l.appendChild(h("small", "", "%"));
+      fr.appendChild(l);
+    });
+    if (lista.circuitos) {
+      var ld = h("label", ""), id = h("input");
+      id.type = "number"; id.min = "1"; id.max = "64"; id.step = "1"; id.inputMode = "numeric"; id.value = cfg.saidasDistro;
+      id.setAttribute("data-foco", "res:distro-saidas");
+      id.setAttribute("aria-label", "Saídas por distro");
+      id.addEventListener("change", function () { setMateriais({ reservas: cfg.reservas, saidasDistro: id.value }); });
+      ld.appendChild(h("span", "", "Saídas por distro")); ld.appendChild(id);
+      fr.appendChild(ld);
+    }
+    box.appendChild(h("p", "r-fonte", "Reserva por categoria (%):"));
+    box.appendChild(fr);
+  }
+  box.appendChild(lista.linhas.length ? tabela(["Categoria", "Item", "Qtd", "Reserva", "Total", "De onde vem"], lista.linhas.map(function (l) {
+    return [(CATEGORIAS.filter(function (c) { return c.id === l.cat; })[0] || {}).nome || l.cat, l.item, nf(l.qtd), l.reserva ? "+" + nf(l.reserva) : "—", nf(l.total), l.obs];
+  }), ["", "", "num", "num", "num", ""]) : h("p", "p-nada", "Nada a listar ainda."));
+  box.appendChild(h("p", "r-fonte", "Reserva arredondada para cima; os padrões são só um ponto de partida. Cabos de sinal: um por porta, mais as portas de backup, no meio do trecho de cada Screen. Jumpers de dados: os gabinetes de cada porta menos um. Cabos de alimentação e jumpers de energia: as linhas da Elétrica. Distros: circuitos ÷ saídas. Gerador: pico + 25%, como na Elétrica."));
+  return box;
+}
+
 function dadosGabinetes() {
   var m = {};
   tiles.forEach(function (t) { var g = cabDe(t), n = res(t).n; if (!m[g.id]) m[g.id] = { g: g, n: 0 }; m[g.id].n += n; });
@@ -352,6 +409,8 @@ export function renderCaderno(claro) {
     raiz.appendChild(secao("Hub do fluxo", ch));
   }
 
+  raiz.appendChild(secao("Lista de materiais", secaoMateriais()));
+
   var gs = coletarCadeia(), linhas = [];
   gs.forEach(function (g) { g.portas.forEach(function (p) { linhas.push([p.nome, g.nome, p.cabs, nf(p.n), nf(p.load), nf(p.lim), p.pct + "%", p.txt]); }); });
   raiz.appendChild(secao("Portas", linhas.length ? tabela(["Porta", "Screen", "Gabinete", "Gab.", "Carga (px)", "Limite (px)", "%", "Estado"], linhas, ["", "", "", "num", "num", "num", "num", ""])
@@ -381,7 +440,8 @@ function portasCsv() {
 }
 
 export function init() {
-  var imp = $("r-print"), png = $("r-png"), cs = $("r-csv");
+  var imp = $("r-print"), png = $("r-png"), cs = $("r-csv"), mat = $("r-mat");
+  if (mat) mat.addEventListener("click", function () { if (!tiles.length) { pmsg("Adicione painéis antes de exportar."); return; } saveFile("materiais.csv", csv(materiaisCsv(listaDeMateriais(dadosMateriais(), materiaisState())))); });
   if (imp) imp.addEventListener("click", function () { if (!tiles.length) { pmsg("Adicione painéis antes de imprimir."); return; } window.print(); });
   if (png) png.addEventListener("click", function () { if (!tiles.length) { pmsg("Adicione painéis antes de exportar."); return; } svgParaPng(desenharDiagrama(true), "cadeia-de-sinal.png"); });
   if (cs) cs.addEventListener("click", function () { if (!tiles.length) { pmsg("Adicione painéis antes de exportar."); return; } saveFile("portas.csv", portasCsv()); });
