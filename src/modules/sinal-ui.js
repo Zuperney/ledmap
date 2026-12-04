@@ -2,6 +2,7 @@ import { groups, gname } from "./core.js";
 import { sinalState, setSinal, setMaxPortas, resumoScreens, usoProcessadores, limiteTxt, onSinal, autoState, setAuto, distribuirAuto, compararEstrategias, kmsg, twoStep, vjState, setVJ, genlockState, setGenlock } from "./cabeamento.js";
 import { sugerirProcessador } from "./processadores.js";
 import { preencherSelectProc, ligarSelectProc, abrirProcessadores, preencherSelectBackup, escolherBackup } from "./proc-ui.js";
+import { abrirHub } from "./hub-ui.js";
 import { tiles } from "./core.js";
 import { capSugerida, limitePx, limpaSinal } from "./sinal.js";
 import { nf } from "./core.js";
@@ -156,6 +157,7 @@ export function init() {
     });
   $("ks-max").addEventListener("change", function (e) { setMaxPortas(e.target.value); });
   $("ks-procs").addEventListener("click", function () { abrirProcessadores(); });
+  $("ks-hub").addEventListener("click", function () { abrirHub(); });
   $("ks-genlock").addEventListener("change", function (e) { setGenlock(e.target.checked); });
   $("ks-vj").addEventListener("change", function (e) { setVJ(e.target.checked); kmsg(e.target.checked ? "Palco com VJ: cada processador precisa de programa, load-in e preview (Processadores e entradas…)." : ""); });
   $("ks-padrao").addEventListener("click", function () { setSinal(escopo, null); });

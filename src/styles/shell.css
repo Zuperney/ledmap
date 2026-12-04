@@ -495,6 +495,25 @@ body.rig-3d #view-m .mwrap.mv-2, body.rig-3d #view-m .mwrap.mv-4 { grid-template
 .r-tab .num { text-align: right; font-variant-numeric: tabular-nums; }
 .r-diagrama { overflow-x: auto; border-radius: 6px; }
 .r-diagrama svg { display: block; width: 100%; min-width: 760px; height: auto; }
+.r-hub { margin-top: 4px; }
+/* HUB: editor do diagrama do fluxo */
+.modal .hub-box { width: min(100%, 1180px); }
+.hub-bar { display: flex; flex-wrap: wrap; gap: 8px; align-items: flex-end; }
+.hub-bar .fld { flex: 0 1 240px; }
+.hub-zoom { display: inline-flex; gap: 2px; margin-left: auto; }
+.hub-zoom .btn { min-width: 34px; padding-left: 6px; padding-right: 6px; font-variant-numeric: tabular-nums; }
+.hub-main { display: grid; grid-template-columns: minmax(0, 1fr) 240px; gap: 10px; }
+.hub-tela { overflow: auto; height: min(58vh, 560px); border: 1px solid var(--line); border-radius: 6px; background: var(--bg); }
+.hub-tela svg { display: block; user-select: none; touch-action: none; }
+.hub-lado { display: flex; flex-direction: column; gap: 8px; min-width: 0; }
+.hub-lado .hint { margin: 0; }
+.hub-lado textarea { font: 500 13px var(--font-data); color: var(--fg); background: var(--bg); border: 1px solid var(--line); border-radius: 4px; padding: 8px; resize: vertical; }
+.hub-probs { margin: 0; padding: 0 0 0 18px; font-size: 12px; max-height: 120px; overflow: auto; }
+.hub-probs:empty { display: none; }
+.hub-probs li { cursor: pointer; margin: 2px 0; }
+.hub-probs li.erro { color: var(--bad); }
+.hub-probs li.alerta { color: var(--cpiece); }
+@media (max-width: 760px) { .hub-main { grid-template-columns: 1fr; } }
 /* meio físico (F3): trechos editáveis sobre o diagrama da cadeia de sinal */
 .r-meio { display: flex; flex-direction: column; gap: 6px; }
 .r-trechos td { vertical-align: middle; }

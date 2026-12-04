@@ -4,7 +4,7 @@
    aqui é o meio físico (F3): meio, comprimento e conversor de cada trecho, sobre o diagrama, guardados no cabeamento. */
 import { tiles, groups, res, nf, fmt, gname, blocosDe, CW, CH } from "./core.js";
 import { cabDe, cabNome, pitchMm } from "./gabinetes.js";
-import { ports, routes, cellEl, portState, limiteRota, pname, pcolor, sinalState, resumoScreens, usoProcessadores, diagRota, owners, avaliarTrechos, setTrecho, onTrechos, vjState, genlockState } from "./cabeamento.js";
+import { ports, routes, cellEl, portState, limiteRota, pname, pcolor, sinalState, resumoScreens, usoProcessadores, diagRota, owners, avaliarTrechos, setTrecho, onTrechos, vjState, genlockState, hubState, problemasHub } from "./cabeamento.js";
 import { fluxoDasEntradas, verificarGenlock, sinalTxt } from "./fluxo.js";
 import { MEIOS, CONVERSORES } from "./meios.js";
 import { ORIGENS, tipoPorId, origemPorId, papelPorId, nomeEntrada } from "./entradas.js";
@@ -13,6 +13,7 @@ import { checagemPreShow } from "./checagem.js";
 import { projetoAtivo } from "./projetos.js";
 import { palcosState } from "./palcos.js";
 import { resolver } from "./processadores.js";
+import { paleta, desenharHub } from "./hub-desenho.js";
 import { saveFile, pmsg, csv } from "./exportar.js";
 
 var NS = "http://www.w3.org/2000/svg";
@@ -46,12 +47,6 @@ export function coletarCadeia() {
 }
 
 // ---- diagrama de sinal (SVG autônomo, com cores resolvidas: serve para tela, impressão e PNG) ----
-function paleta(claro) {
-  if (claro) return { fundo: "#ffffff", caixa: "#f3f6f9", linha: "#9aa8b5", texto: "#14202b", mudo: "#566877", ok: "#1e8f5e", aviso: "#b86e00", ruim: "#d12f2f", acento: "#1b84c4" };
-  var cs = getComputedStyle(document.documentElement);
-  function v(n, d) { return (cs.getPropertyValue(n) || "").trim() || d; }
-  return { fundo: v("--bg", "#0e161d"), caixa: v("--panel", "#16212a"), linha: v("--line", "#2a3945"), texto: v("--fg", "#e6edf2"), mudo: v("--muted", "#8da0af"), ok: "#3fb27f", aviso: v("--cpiece", "#f2ab35"), ruim: v("--bad", "#ff6b6b"), acento: v("--imag", "#3aa9f2") };
-}
 
 export function desenharDiagrama(claro) {
   var C = paleta(claro), gs = coletarCadeia(), maxP = sinalState().maxPortas, rsc = {}, trs = {};
@@ -239,6 +234,7 @@ export function dadosChecagem() {
   d.screens = resumoScreens(groups).filter(function (x) { return !x.processador; }).map(function (x) { return { nome: x.nome, usadas: x.usadas + x.bkPortas, min: x.min, max: x.max }; });
   d.processadores = usoProcessadores();
   d.fluxo = verificarGenlock(d.processadores.length, genlockState());
+  d.hub = hubState() ? problemasHub() : []; // o hub gerado do projeto não tem o que apontar além do que a checagem já vê
   d.trechos = avaliarTrechos().map(function (x) { return { nome: x.nome, problemas: x.av.problemas }; });
   // canvas: blocos de cada painel fora de 0..CW × 0..CH, ou cruzando o bloco de outro painel (como o aviso da aba Screen)
   var rets = [], fora = {}, sob = {};
@@ -347,6 +343,14 @@ export function renderCaderno(claro) {
   var sc = secao("Cadeia de sinal", cx), ed = editorTrechos();
   if (ed) sc.insertBefore(ed, cx);
   raiz.appendChild(sc);
+
+  // HUB editado (hub-ui.js): o fluxo como o usuário desenhou, com fontes, distribuidores, conversores e backup
+  var hb = hubState();
+  if (hb) {
+    var ch = h("div", "r-diagrama r-hub");
+    ch.appendChild(desenharHub(hb, { C: paleta(!!claro), problemas: problemasHub(hb) }));
+    raiz.appendChild(secao("Hub do fluxo", ch));
+  }
 
   var gs = coletarCadeia(), linhas = [];
   gs.forEach(function (g) { g.portas.forEach(function (p) { linhas.push([p.nome, g.nome, p.cabs, nf(p.n), nf(p.load), nf(p.lim), p.pct + "%", p.txt]); }); });

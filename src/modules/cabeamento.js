@@ -12,8 +12,9 @@ import { palcosState, onProcessadores } from "./palcos.js";
 import { resolver, usoDosProcessadores } from "./processadores.js";
 import { limpaTrecho, limpaTrechos, avaliarTrecho, saidaFibra, MEIO_PADRAO } from "./meios.js";
 import { limpaBackup, avaliarBackup } from "./backup.js";
+import { limpaHub, gerarHub, verificarHub } from "./hub.js";
 
-let trechos = [], trechosHook = null, vj = false, genlock = false;
+let trechos = [], trechosHook = null, vj = false, genlock = false, hub = null, hubHook = null;
 let sinal, sinalScreens, maxPortas, autoCfg, CSTORE, svgK, ports, routes, nextP, activePort, oc, traceOn, orderOn, cellEl, gK, paint, linesK, viewK, btnTrace, btnOrder, btnOc;
 
 export function kmsg(t) { document.getElementById("k-msg").textContent = t || ""; }
@@ -116,6 +117,30 @@ export function avaliarTrechos() {
       var t = trechoDe(x.id);
       return { id: x.id, nome: x.nome, trecho: t, proc: x.proc, usadas: x.usadas, av: avaliarTrecho(t, { usadas: x.usadas, fibra: saidaFibra(x.proc), proc: x.proc ? x.proc.nome : "" }) };
     });
+  }
+
+// HUB (hub.js): o diagrama do fluxo editado pelo usuário; null = segue o gerado do projeto
+export function hubState() { return hub; }
+export function loadHub(h) { hub = limpaHub(h); if (hubHook) hubHook(); }
+export function setHub(h) { hub = limpaHub(h); ksave(); if (hubHook) hubHook(); if (trechosHook) trechosHook(); }
+export function onHub(fn) { hubHook = fn; }
+// o que o hub precisa do palco aberto: Screens com painéis (processador, backup e meio físico), processadores do projeto
+// (nome, saída de fibra e entradas) e o genlock
+export function dadosHub() {
+    var P = {};
+    palcosState().processadores.forEach(function (p) { var r = resolver(p); if (r) { var f = saidaFibra(r); P[r.id] = { nome: r.nome, fibra: !!(f && f.tem), entradas: r.entradas }; } });
+    var screens = resumoScreens(groups).filter(function (x) { return x.id; }).map(function (x) {
+      var t = trechoDe(x.id);
+      return { id: x.id, nome: x.nome, processador: x.processador, backup: x.backup, meio: t.meio, comprimento: t.comprimento, conversor: t.conversor };
+    });
+    return { processadores: P, screens: screens, genlock: genlock };
+  }
+export function hubAtual() { return hub || gerarHub("projeto", dadosHub()); }
+export function problemasHub(h) {
+    var d = dadosHub(), procs = {}, scr = {};
+    Object.keys(d.processadores).forEach(function (id) { procs[id] = d.processadores[id]; });
+    groups.forEach(function (g) { scr[g.id] = g.name; });
+    return verificarHub(h || hubAtual(), { procs: procs, screens: scr });
   }
 
 let sinalHook = null;
@@ -248,7 +273,7 @@ export function ksave() {
 export function kflush() {
     if (ksaveT === null) return;
     clearTimeout(ksaveT); ksaveT = null;
-    gravarDados(CSTORE, JSON.stringify({ ports: ports, routes: routes, nextP: nextP, oc: oc, sinal: sinal, sinalScreens: sinalScreens, maxPortas: maxPortas, auto: autoCfg, trechos: trechos, vj: vj, genlock: genlock }));
+    gravarDados(CSTORE, JSON.stringify({ ports: ports, routes: routes, nextP: nextP, oc: oc, sinal: sinal, sinalScreens: sinalScreens, maxPortas: maxPortas, auto: autoCfg, trechos: trechos, vj: vj, genlock: genlock, hub: hub }));
   }
 
 export function portById(id) { for (var i = 0; i < ports.length; i++) if (ports[i].id === id) return ports[i]; return null; }
@@ -530,6 +555,7 @@ export function init() {
         loadTrechos(sk.trechos);
         loadVJ(sk.vj);
         loadGenlock(sk.genlock);
+        loadHub(sk.hub);
         routes = (sk.routes && typeof sk.routes === "object") ? sk.routes : {};
       }
     } catch (e) {}

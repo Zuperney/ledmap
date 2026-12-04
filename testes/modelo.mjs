@@ -63,12 +63,14 @@ b.igual(proximoIdPalco({ palcos: [{ id: "s1" }, { id: "s7" }] }), "s8", "id do p
 const comProc = Object.assign(paraV3(igloo), { processadores: [{ id: "p1", modelo: "vx2000pro", nome: "Igloo" }] });
 comProc.palcos[0].screens = [{ id: "g1", nome: "VX2000", processador: "p1" }];
 const arenaProc = Object.assign(paraV3(arena), { processadores: [{ id: "p1", modelo: "h9", cartao: "H_20xRJ45", cartoes: 1 }] });
+arenaProc.palcos[0].cabeamento = { hub: { nos: [{ id: "n1", tipo: "processador", rotulo: "H9", proc: "p1" }], ligacoes: [] } };
 arenaProc.palcos[0].screens = [{ id: "g1", nome: "H9", processador: "p1", backup: "mesmo" }, { id: "g2", nome: "Lateral", backup: "p1" }];
 const an = anexarProjeto(comProc, arenaProc, "Arena");
 b.igual([an.novos, an.projeto.palcoAtivo, an.projeto.palcos.map(p => p.nome)], [["s2"], "s2", ["Palco 1", "Arena"]], "palco trazido entra com id novo e fica ativo");
 b.igual(an.projeto.processadores.map(p => [p.id, p.modelo]), [["p1", "vx2000pro"], ["p2", "h9"]], "processador com id repetido ganha id novo");
 b.igual([an.projeto.palcos[0].screens[0].processador, an.projeto.palcos[1].screens[0].processador], ["p1", "p2"], "cada Screen continua no seu processador");
 b.igual(an.projeto.palcos[1].screens.map(s => s.backup), ["mesmo", "p2"], "o backup em outro processador segue o id novo; loop no mesmo fica");
+b.igual(an.projeto.palcos[1].cabeamento.hub.nos[0].proc, "p2", "o nó do HUB também segue o id novo");
 b.igual(an.projeto.gabinetes.map(g => g.id).sort(), ["5", "6"], "gabinetes juntados sem repetir");
 
 // canvas: cada palco tem o seu; valores fora da faixa voltam ao padrão

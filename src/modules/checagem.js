@@ -36,6 +36,7 @@ export function checagemPreShow(d) {
     u.problemas.forEach(function (p) { add(p.nivel, "Processador", u.nome + " (" + lista(u.screens) + "): " + p.texto); });
   });
   (d.fluxo || []).forEach(function (p) { add(p.nivel, "Fluxo", p.texto); });
+  (d.hub || []).forEach(function (p) { add(p.nivel, "Hub", p.texto); });
   (d.trechos || []).forEach(function (t) {
     t.problemas.forEach(function (p) { add(p.nivel, "Meio físico", t.nome + ", processador até o LED: " + p.texto); });
   });

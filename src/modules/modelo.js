@@ -8,6 +8,7 @@
 // por id ("processador"), quando houver. O app edita um palco por vez: palcoPlano() devolve o palco ativo no formato
 // plano (o do v2), que é o que o resto do app sabe aplicar; montarV3() faz o caminho de volta.
 import { limpaProcessadores } from "./processadores.js";
+import { remapearHub } from "./hub.js";
 
 export const VERSAO = 3;
 export const CANVAS_PADRAO = { w: 6144, h: 2560 };
@@ -173,6 +174,8 @@ export function anexarProjeto(o3, outro, nome) {
       if (s.backup && mapa[s.backup]) n = Object.assign({}, n, { backup: mapa[s.backup] });
       return n;
     });
+    // e os nós de processador do HUB
+    if (q.cabeamento && q.cabeamento.hub) q.cabeamento = Object.assign({}, q.cabeamento, { hub: remapearHub(q.cabeamento.hub, mapa) });
     out.palcos.push(q); novos.push(id);
   });
   out.gabinetes = juntarGabinetes([out.gabinetes, de.gabinetes]);
