@@ -8,6 +8,7 @@
 // por id ("processador"), quando houver. O app edita um palco por vez: palcoPlano() devolve o palco ativo no formato
 // plano (o do v2), que é o que o resto do app sabe aplicar; montarV3() faz o caminho de volta.
 import { limpaProcessadores } from "./processadores.js";
+import { remapearHub } from "./hub.js";
 
 export const VERSAO = 3;
 export const CANVAS_PADRAO = { w: 6144, h: 2560 };
@@ -165,7 +166,16 @@ export function anexarProjeto(o3, outro, nome) {
   var novos = [];
   de.palcos.forEach(function (p) {
     var id = proximoIdPalco(out), q = Object.assign({}, p, { id: id, nome: (de.palcos.length === 1 && nome ? nome : p.nome).slice(0, 40) });
-    if (Array.isArray(q.screens)) q.screens = q.screens.map(function (s) { return s && s.processador && mapa[s.processador] ? Object.assign({}, s, { processador: mapa[s.processador] }) : s; });
+    // processador da Screen e o de backup (backup de porta) seguem o id novo
+    if (Array.isArray(q.screens)) q.screens = q.screens.map(function (s) {
+      if (!s) return s;
+      var n = s;
+      if (s.processador && mapa[s.processador]) n = Object.assign({}, n, { processador: mapa[s.processador] });
+      if (s.backup && mapa[s.backup]) n = Object.assign({}, n, { backup: mapa[s.backup] });
+      return n;
+    });
+    // e os nós de processador do HUB
+    if (q.cabeamento && q.cabeamento.hub) q.cabeamento = Object.assign({}, q.cabeamento, { hub: remapearHub(q.cabeamento.hub, mapa) });
     out.palcos.push(q); novos.push(id);
   });
   out.gabinetes = juntarGabinetes([out.gabinetes, de.gabinetes]);

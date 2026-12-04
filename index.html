@@ -151,6 +151,32 @@
     </div>
   </div>
 </div>
+<div class="modal" id="hub-modal" role="dialog" aria-modal="true" aria-labelledby="hub-h" hidden>
+  <div class="box hub-box">
+    <h2 id="hub-h">Hub do fluxo</h2>
+    <p class="sub" id="hub-estado"></p>
+    <div class="hub-bar">
+      <label class="fld">Modelo pronto <select id="hub-modelo"></select></label>
+      <button class="btn" id="hub-aplicar">Aplicar modelo</button>
+      <label class="fld">Nó <select id="hub-tipo"></select></label>
+      <button class="btn" id="hub-add">+ Nó</button>
+      <button class="btn" id="hub-ligar" aria-pressed="false">Ligar</button>
+      <button class="btn" id="hub-del" disabled>Apagar</button>
+      <span class="hub-zoom"><button class="btn" id="hub-zm" title="Diminuir" aria-label="Diminuir o zoom">−</button><button class="btn" id="hub-zv" title="Ajustar à largura">100%</button><button class="btn" id="hub-zp" title="Aumentar" aria-label="Aumentar o zoom">+</button></span>
+    </div>
+    <div class="hub-main">
+      <div class="hub-tela" id="hub-tela"><svg id="hub-svg" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Diagrama do fluxo de sinal"></svg></div>
+      <div class="hub-lado" id="hub-lado"></div>
+    </div>
+    <p class="hint" id="hub-msg" aria-live="polite"></p>
+    <ul class="hub-probs" id="hub-probs"></ul>
+    <div class="acts">
+      <button class="btn" id="hub-auto" hidden>Voltar ao gerado do projeto</button>
+      <span class="sp"></span>
+      <button class="btn" id="hub-fechar">Fechar</button>
+    </div>
+  </div>
+</div>
 <div class="modal" id="proc-modal" role="dialog" aria-modal="true" aria-labelledby="proc-h" hidden>
   <div class="box gab-box">
     <div id="proc-v-lista">
@@ -175,6 +201,17 @@
         <label class="fld">Portas de reserva <input type="number" id="pr-reserva" min="0" max="256" step="1" inputmode="numeric" title="Portas que ficam livres de propósito (backup, gabinete extra)"></label>
       </div>
       <div class="prev" id="pr-ficha"></div>
+      <fieldset class="pr-ent">
+        <legend>Entradas de vídeo</legend>
+        <p class="sub" id="pr-ent-info"></p>
+        <div id="pr-entradas"></div>
+        <div class="pr-ent-acts">
+          <button class="btn" id="pr-ent-add" type="button">+ Entrada</button>
+          <button class="btn" id="pr-ent-vj" type="button" title="Duas entradas HDMI da sala de vídeo: programa e load-in, com o load-in no preview">Programa + load-in</button>
+        </div>
+        <label class="fld">Entrada no preview <select id="pr-preview"></select></label>
+        <div class="err" id="pr-ent-err" role="alert"></div>
+      </fieldset>
       <div class="err" id="pr-err" role="alert"></div>
       <div class="acts">
         <button class="btn" id="pr-del">Excluir</button>
@@ -651,7 +688,10 @@
           <p class="hint" id="ks-info"></p>
           <button class="btn" id="ks-padrao" hidden>Usar o padrão do projeto</button>
           <div id="ks-lista"></div>
-          <button class="btn" id="ks-procs">Processadores…</button>
+          <label class="chk"><input type="checkbox" id="ks-vj"><span>Palco com programação de VJ <small>cada processador precisa das entradas de programa e load-in e de um preview</small></span></label>
+          <label class="chk"><input type="checkbox" id="ks-genlock"><span>Genlock nos processadores <small>o mesmo sinal de sync na entrada GENLOCK de todos; com mais de um processador no palco, sem ele as telas saem de fase</small></span></label>
+          <button class="btn" id="ks-procs">Processadores e entradas…</button>
+          <button class="btn" id="ks-hub">Hub do fluxo…</button>
           <label class="fld">Máximo de portas por Screen sem processador <input type="number" id="ks-max" min="1" max="256" step="1" inputmode="numeric"></label>
         </div>
       </details>

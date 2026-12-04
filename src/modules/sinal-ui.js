@@ -1,7 +1,8 @@
 import { groups, gname } from "./core.js";
-import { sinalState, setSinal, setMaxPortas, resumoScreens, usoProcessadores, limiteTxt, onSinal, autoState, setAuto, distribuirAuto, compararEstrategias, kmsg, twoStep } from "./cabeamento.js";
+import { sinalState, setSinal, setMaxPortas, resumoScreens, usoProcessadores, limiteTxt, onSinal, autoState, setAuto, distribuirAuto, compararEstrategias, kmsg, twoStep, vjState, setVJ, genlockState, setGenlock } from "./cabeamento.js";
 import { sugerirProcessador } from "./processadores.js";
-import { preencherSelectProc, ligarSelectProc, abrirProcessadores } from "./proc-ui.js";
+import { preencherSelectProc, ligarSelectProc, abrirProcessadores, preencherSelectBackup, escolherBackup } from "./proc-ui.js";
+import { abrirHub } from "./hub-ui.js";
 import { tiles } from "./core.js";
 import { capSugerida, limitePx, limpaSinal } from "./sinal.js";
 import { nf } from "./core.js";
@@ -94,6 +95,8 @@ export function atualizarSinal() {
     var folga = c.margem < 100 ? " Acima de " + nf(Math.floor(limitePx(c) * c.margem / 100)) + " px (" + c.margem + "%) a porta fica em Alerta: sem folga para trocar um gabinete ou subir a taxa de quadros." : " Margem em 100%: sem alerta, só o limite.";
     $("ks-info").textContent = (escopo && !tem ? "Esta Screen usa o padrão do projeto. " : "") + "Capacidade: " + nf(limitePx(c)) + " px por porta a " + c.hz + " Hz, " + c.bits + " bits." + folga + aviso;
     $("ks-max").value = st.maxPortas;
+    $("ks-vj").checked = vjState();
+    $("ks-genlock").checked = genlockState();
     $("ks-res").textContent = limiteTxt() + " px/porta";
     // uma linha por Screen: portas pelo limite dela (o do processador ou o máximo manual), a escolha do processador e,
     // sem processador, a sugestão do catálogo (pelo maior entre o mínimo de área e as portas em uso)
@@ -101,11 +104,11 @@ export function atualizarSinal() {
     box.textContent = "";
     usoProcessadores().forEach(function (u) { uso[u.id] = u; });
     resumoScreens(groups).forEach(function (x) {
-      var u = x.processador ? uso[x.processador] : null, ruim = u ? u.problemas.length > 0 : x.min > x.max || x.usadas > x.max;
+      var u = x.processador ? uso[x.processador] : null, ruim = u ? u.problemas.length > 0 : x.min > x.max || x.usadas + x.bkPortas > x.max;
       var d = document.createElement("div");
       d.className = "srow" + (ruim ? " bad" : "");
       var a = document.createElement("span"); a.textContent = x.nome + " · " + nf(x.px) + " px";
-      var b = document.createElement("b"); b.textContent = x.usadas + " em uso · mín. " + x.min + " de " + x.max + " · " + x.livres + (x.livres === 1 ? " livre" : " livres") + (ruim ? " ⚠" : "");
+      var b = document.createElement("b"); b.textContent = x.usadas + (x.bkPortas ? " + " + x.bkPortas + " de backup" : "") + " em uso · mín. " + x.min + " de " + x.max + " · " + x.livres + (x.livres === 1 ? " livre" : " livres") + (ruim ? " ⚠" : "");
       b.title = "Portas livres ficam de reserva (backup de porta, gabinete extra, troca de última hora)." + (x.proc ? " Limite do " + x.proc.nome + (x.proc.reserva ? ", sem as " + x.proc.reserva + " de reserva" : "") + "." : " Limite: o máximo manual.");
       d.appendChild(a); d.appendChild(b);
       if (x.id) {
@@ -123,6 +126,13 @@ export function atualizarSinal() {
           linha.appendChild(bs);
         }
         d.appendChild(linha);
+        // backup de porta (backup.js): o modo e quantos gabinetes uma falha apaga
+        var lb = document.createElement("div"); lb.className = "sproc";
+        var sb = document.createElement("select"); sb.setAttribute("aria-label", "Backup de porta da Screen " + x.nome);
+        preencherSelectBackup(sb, x.backup, x.processador);
+        sb.addEventListener("change", function () { escolherBackup(x.id, sb.value); });
+        lb.appendChild(sb); d.appendChild(lb);
+        if (x.usadas || x.backup) { var pb = document.createElement("p"); pb.className = "sbk"; pb.textContent = x.backupTxt; d.appendChild(pb); }
         if (u && u.problemas.length) { var pr = document.createElement("p"); pr.className = "sprob"; pr.textContent = u.problemas.map(function (p) { return p.texto; }).join(" "); d.appendChild(pr); }
       }
       box.appendChild(d);
@@ -147,6 +157,9 @@ export function init() {
     });
   $("ks-max").addEventListener("change", function (e) { setMaxPortas(e.target.value); });
   $("ks-procs").addEventListener("click", function () { abrirProcessadores(); });
+  $("ks-hub").addEventListener("click", function () { abrirHub(); });
+  $("ks-genlock").addEventListener("change", function (e) { setGenlock(e.target.checked); });
+  $("ks-vj").addEventListener("change", function (e) { setVJ(e.target.checked); kmsg(e.target.checked ? "Palco com VJ: cada processador precisa de programa, load-in e preview (Processadores e entradas…)." : ""); });
   $("ks-padrao").addEventListener("click", function () { setSinal(escopo, null); });
   ["ka-canto", "ka-sentido", "ka-estrategia", "ka-ordem", "ka-salto"].forEach(function (id) { $(id).addEventListener("change", function () { setAuto({ corner: $("ka-canto").value, routing: $("ka-sentido").value, estrategia: $("ka-estrategia").value, ordem: $("ka-ordem").value, salto: $("ka-salto").value }); }); });
   // a comparação vale para o escopo e a configuração de quando foi feita: mudou, some (a estratégia não conta, a comparação cobre as quatro)

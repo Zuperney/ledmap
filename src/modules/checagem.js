@@ -8,6 +8,8 @@
 //   semPorta,                                 gabinetes sem porta de sinal
 //   screens: [{ nome, usadas, min, max }],    portas das Screens sem processador e o máximo manual
 //   processadores: [{ nome, screens, problemas: [{ nivel, texto }] }],   uso de cada processador (processadores.js)
+//   trechos: [{ nome, problemas: [{ nivel, texto }] }],   meio físico do processador até o LED de cada Screen (meios.js)
+//   fluxo: [{ nivel, texto }],                problemas do fluxo do palco como um todo (genlock, fluxo.js)
 //   telas: [{ nome, fora, sobreposta }],      painel fora do canvas do processador / sobreposto a outro
 //   fases: [{ screen, fases: [{ fase, A }] }],
 //   cabosEnergia: [{ nome, screen, pct }]     corrente do cabo ÷ corrente do conector (%)
@@ -32,6 +34,11 @@ export function checagemPreShow(d) {
   if (estouro.length) add("erro", "Sinal", "Mais portas que o processador tem: " + lista(estouro.map(function (s) { return s.nome + " (" + s.usadas + " de " + s.max + ")"; })) + ".");
   (d.processadores || []).forEach(function (u) {
     u.problemas.forEach(function (p) { add(p.nivel, "Processador", u.nome + " (" + lista(u.screens) + "): " + p.texto); });
+  });
+  (d.fluxo || []).forEach(function (p) { add(p.nivel, "Fluxo", p.texto); });
+  (d.hub || []).forEach(function (p) { add(p.nivel, "Hub", p.texto); });
+  (d.trechos || []).forEach(function (t) {
+    t.problemas.forEach(function (p) { add(p.nivel, "Meio físico", t.nome + ", processador até o LED: " + p.texto); });
   });
   var oc = portas.filter(function (p) { return p.estado === "oc"; });
   if (oc.length) add("alerta", "Sinal", plural(oc.length, "porta depende", "portas dependem") + " de overclock: " + lista(oc.map(function (p) { return p.nome + " (" + p.pct + "%)"; })) + ".", oc.map(function (p) { return p.nome; }));

@@ -75,6 +75,7 @@ body[data-aba="p"] .wrap, body[data-aba="n"] .wrap, body[data-aba="e"] .wrap, bo
 .detail .snap:has(#screen-proc) { min-width: 0; max-width: 100%; }
 .detail .snap .nsel { min-width: 0; max-width: 180px; overflow: hidden; }
 .detail .snap .nsel span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.sinal .sbk { flex-basis: 100%; margin: 0; color: var(--muted); font-size: 11px; }
 .sinal .sprob { flex-basis: 100%; margin: 0; color: var(--bad); font-size: 11px; }
 .lnk { background: none; border: 0; padding: 0; color: var(--imag, #3aa9f2); font: inherit; font-size: 11px; text-decoration: underline; cursor: pointer; text-align: left; }
 .sinal .ka-acoes { display: flex; gap: 6px; flex-wrap: wrap; }
@@ -156,6 +157,22 @@ input[type="number"]::-webkit-outer-spin-button, input[type="number"]::-webkit-i
 .grow .nm { flex: 1; min-width: 0; font-weight: 700; overflow: hidden; text-overflow: ellipsis; }
 .grow .sb { display: block; font-weight: 400; font-size: 10px; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 #gab-v-form .acts .sp, #gab-v-lista .acts .sp { flex: 1; }
+/* entradas de vídeo do processador (F6) */
+.pr-ent { border: 1px solid var(--line); border-radius: 6px; padding: 8px; margin: 0; display: flex; flex-direction: column; gap: 6px; min-width: 0; }
+.pr-ent legend { font: 600 10px var(--font-data); text-transform: uppercase; letter-spacing: .05em; color: var(--muted); padding: 0 4px; }
+#pr-entradas { display: flex; flex-direction: column; gap: 6px; max-height: 34vh; overflow-y: auto; }
+.pr-erow { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)) auto; gap: 4px; padding: 6px; background: var(--bg); border: 1px solid var(--line); border-radius: 4px; }
+.pr-erow > input { grid-column: 1 / 4; font: 500 13px var(--font-data); color: var(--fg); background: var(--panel); border: 1px solid var(--line); border-radius: 4px; padding: 6px; min-width: 0; }
+.pr-erow .nsel { min-width: 0; width: 100%; }
+.pr-erow .pr-edel { padding: 4px 10px; grid-column: 4; grid-row: 1 / 3; align-self: start; }
+.pr-erow input.pr-num { grid-column: auto; font-size: 12px; }
+.pr-erow .pr-sai { grid-column: span 2; min-width: 0; display: flex; }
+.pr-erow .pr-sai .nsel { width: 100%; }
+.pr-erow .pr-ativo { grid-column: span 2; align-items: center; font-size: 11px; }
+.pr-erow .pr-con { grid-column: 1 / -1; color: var(--muted); font-size: 10px; }
+.pr-erow .pr-con:empty { display: none; }
+.pr-ent-acts { display: flex; gap: 6px; flex-wrap: wrap; }
+.chk small { display: block; color: var(--muted); font-size: 10px; }
 .btn.lnk { align-self: flex-start; background: none; border: 0; padding: 0; color: var(--imag); text-decoration: underline; cursor: pointer; font-size: 12px; }
 
 /* Composição */
@@ -478,6 +495,37 @@ body.rig-3d #view-m .mwrap.mv-2, body.rig-3d #view-m .mwrap.mv-4 { grid-template
 .r-tab .num { text-align: right; font-variant-numeric: tabular-nums; }
 .r-diagrama { overflow-x: auto; border-radius: 6px; }
 .r-diagrama svg { display: block; width: 100%; min-width: 760px; height: auto; }
+.r-hub { margin-top: 4px; }
+/* HUB: editor do diagrama do fluxo */
+.modal .hub-box { width: min(100%, 1180px); }
+.hub-bar { display: flex; flex-wrap: wrap; gap: 8px; align-items: flex-end; }
+.hub-bar .fld { flex: 0 1 240px; }
+.hub-zoom { display: inline-flex; gap: 2px; margin-left: auto; }
+.hub-zoom .btn { min-width: 34px; padding-left: 6px; padding-right: 6px; font-variant-numeric: tabular-nums; }
+.hub-main { display: grid; grid-template-columns: minmax(0, 1fr) 240px; gap: 10px; }
+.hub-tela { overflow: auto; height: min(58vh, 560px); border: 1px solid var(--line); border-radius: 6px; background: var(--bg); }
+.hub-tela svg { display: block; user-select: none; touch-action: none; }
+.hub-lado { display: flex; flex-direction: column; gap: 8px; min-width: 0; }
+.hub-lado .hint { margin: 0; }
+.hub-lado textarea { font: 500 13px var(--font-data); color: var(--fg); background: var(--bg); border: 1px solid var(--line); border-radius: 4px; padding: 8px; resize: vertical; }
+.hub-probs { margin: 0; padding: 0 0 0 18px; font-size: 12px; max-height: 120px; overflow: auto; }
+.hub-probs:empty { display: none; }
+.hub-probs li { cursor: pointer; margin: 2px 0; }
+.hub-probs li.erro { color: var(--bad); }
+.hub-probs li.alerta { color: var(--cpiece); }
+@media (max-width: 760px) { .hub-main { grid-template-columns: 1fr; } }
+/* meio físico (F3): trechos editáveis sobre o diagrama da cadeia de sinal */
+.r-meio { display: flex; flex-direction: column; gap: 6px; }
+.r-trechos td { vertical-align: middle; }
+.r-trechos td small { display: block; color: var(--muted); font-size: 10px; }
+.r-trechos input { width: 90px; font: 500 12px var(--font-data); color: var(--fg); background: var(--bg); border: 1px solid var(--line); border-radius: 4px; padding: 5px 6px; text-align: right; }
+.r-trechos .nsel { max-width: 230px; }
+.r-est { font-size: 11px; line-height: 1.4; max-width: 320px; }
+.r-est.ok { color: #3fb27f; }
+.r-est.mudo { color: var(--muted); }
+.r-est.alerta { color: var(--cpiece); }
+.r-est.erro { color: var(--bad); font-weight: 600; }
+.r-fonte { margin: 0; font-size: 10px; line-height: 1.45; color: var(--muted); }
 .r-check { display: flex; flex-direction: column; gap: 8px; }
 .r-check-res { margin: 0; font-size: 13px; font-weight: 600; }
 .r-check-res.ok { color: #3fb27f; }
@@ -499,6 +547,9 @@ body.rig-3d #view-m .mwrap.mv-2, body.rig-3d #view-m .mwrap.mv-4 { grid-template
   .r-barra { display: none !important; }
   .r-sec, .r-capa { break-inside: avoid; border-color: #c8cfd6; }
   .r-diagrama svg { min-width: 0; }
+  .r-trechos input, .r-trechos .nsel { border: 0 !important; background: none !important; padding: 0 !important; box-shadow: none !important; }
+  .r-trechos input::placeholder { color: #555; }
+  .r-trechos .nsel::after, .r-trechos .nsel svg { display: none !important; }
   body { background: #fff !important; }
 }
 
