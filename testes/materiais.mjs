@@ -2,6 +2,7 @@
 import { listaDeMateriais, limpaMateriaisCfg, reservaDe, materiaisCsv, CATEGORIAS } from "../src/modules/materiais.js";
 import { estimarEquipe, limpaEquipeCfg } from "../src/modules/equipe.js";
 import { limpaCenario, limpaCenarios, montarCenario, compararCenarios, proximoIdCenario, MAX_CENARIOS } from "../src/modules/cenarios.js";
+import { listaDeCabos, cabosCsv, textoComprimento } from "../src/modules/lista-cabos.js";
 import { bancada } from "./util-projeto.mjs";
 
 const b = bancada("Lista de materiais");
@@ -91,5 +92,41 @@ b.igual(limpaCenario({ id: "c3", nome: " ", data: "ontem", resumo: { gabinetes: 
 b.igual(limpaCenarios([cA, cA, cB, null]).map(c => c.id), ["c1", "c2"], "sem id repetido");
 b.igual(limpaCenarios(Array.from({ length: 20 }, (_, i) => ({ id: "c" + (i + 1) }))).length, MAX_CENARIOS, "até 12 cenários");
 b.igual(proximoIdCenario([cA, { id: "c9" }]), "c10", "id do próximo cenário");
+
+// ---- lista de cabos (loomex) numerada ----
+const P = n => ({ nome: "Porta " + n, primeiro: "Painel 1 · col " + n + ", lin 4", ultimo: "Painel 1 · col " + n + ", lin 1" });
+let lc = listaDeCabos({
+  screens: [
+    { nome: "Lateral", proc: "Igloo", meio: MEIO.cat6, comprimento: 60, portas: [P(1), P(2)], backup: "mesmo" },
+    { nome: "Delay", proc: "Igloo", meio: MEIO.cat6, comprimento: null, portas: [P(3)], backup: "outro", backupProc: "Reserva" },
+    { nome: "Vazia", proc: "Igloo", meio: MEIO.cat6, comprimento: 10, portas: [] }
+  ],
+  energia: [{ screen: "Lateral", n: 1, conector: "powerCON TRUE1", fase: "R", primeiro: "Painel 1 · col 1, lin 4", gabinetes: 8 }, { screen: "Lateral", n: 2, conector: "", fase: null, primeiro: "Painel 1 · col 5, lin 4", gabinetes: 1 }]
+});
+b.igual(lc.linhas.map(x => [x.num, x.de, x.para, x.comprimento, x.obs]), [
+  ["S01", "Igloo · Porta 1", "Painel 1 · col 1, lin 4", 60, ""],
+  ["S02", "Igloo · Porta 2", "Painel 1 · col 2, lin 4", 60, ""],
+  ["S03", "Igloo · backup de Porta 1", "Painel 1 · col 1, lin 1", 60, "backup (loop)"],
+  ["S04", "Igloo · backup de Porta 2", "Painel 1 · col 2, lin 1", 60, "backup (loop)"],
+  ["S05", "Igloo · Porta 3", "Painel 1 · col 3, lin 4", null, ""],
+  ["S06", "Reserva · backup de Porta 3", "Painel 1 · col 3, lin 1", null, "backup (loop)"],
+  ["E01", "Distro (fase R)", "Painel 1 · col 1, lin 4", null, "linha 1 · 8 gabinetes"],
+  ["E02", "Distro", "Painel 1 · col 5, lin 4", null, "linha 2 · 1 gabinete"]
+], "cabo de rede: um por porta com o comprimento do trecho; o backup volta do último gabinete ao processador de backup; energia da distro");
+b.igual([lc.totais, lc.linhas[7].tipo], [{ sinal: 6, fibra: 0, energia: 2 }, "Cabo de alimentação · conector do gabinete"], "totais por tipo");
+// fibra com saída no processador (VX): uma fibra por conversor e cabos curtos no LED
+const portas12 = Array.from({ length: 12 }, (_, i) => P(i + 1));
+lc = listaDeCabos({ screens: [{ nome: "Igloo", proc: "VX", meio: MEIO.sm, comprimento: 140, conversor: "CVT10 Pro-S", porConversor: 10, portas: portas12 }] });
+b.igual(lc.linhas.filter(x => x.num[0] === "F").map(x => [x.num, x.de, x.para, x.comprimento, x.obs]), [["F01", "VX · saída de fibra 1", "CVT10 Pro-S 1 no LED", 140, "10 portas"], ["F02", "VX · saída de fibra 2", "CVT10 Pro-S 2 no LED", 140, "2 portas"]], "12 portas: duas fibras, 10 e 2 portas");
+b.igual([lc.linhas.length, lc.linhas[10].de, lc.linhas[10].para, lc.linhas[10].comprimento, lc.linhas[11].num], [14, "CVT10 Pro-S 1 no LED · porta 10", "Painel 1 · col 10, lin 4", "curto", "F02"], "cabos curtos do conversor ao gabinete; a numeração de S segue entre as fibras");
+// processador sem saída de fibra: conversor também do lado dele
+lc = listaDeCabos({ screens: [{ nome: "Arena", proc: "H9", meio: MEIO.sm, comprimento: 300, conversor: "", porConversor: 10, semFibraNoProc: true, portas: [P(1)] }] });
+b.igual(lc.linhas.map(x => [x.num, x.de, x.para]), [["S01", "H9 · Porta 1", "Conversor 1 no processador · porta 1"], ["F01", "Conversor 1 no processador", "Conversor 1 no LED"], ["S02", "Conversor 1 no LED · porta 1", "Painel 1 · col 1, lin 4"]], "série H sem fibra: processador → conversor → fibra → conversor → gabinete");
+b.igual([textoComprimento(60), textoComprimento(12.5), textoComprimento(null), textoComprimento("curto")], ["60 m", "12,5 m", "a medir", "curto"], "texto do comprimento");
+b.igual(cabosCsv(lc)[0], ["Nº", "Tipo", "De", "Para", "Comprimento (m)", "Screen", "Observação"], "cabeçalho do CSV");
+b.igual(cabosCsv(lc)[2][4], 300, "comprimento no CSV em número");
+const muitos = listaDeCabos({ energia: Array.from({ length: 120 }, (_, i) => ({ screen: "A", n: i + 1, conector: "", primeiro: "x", gabinetes: 2 })) });
+b.igual([muitos.linhas[0].num, muitos.linhas[119].num], ["E001", "E120"], "com 100 ou mais cabos, três dígitos");
+b.igual(listaDeCabos({}).linhas, [], "nada traçado: lista vazia");
 
 b.fim();

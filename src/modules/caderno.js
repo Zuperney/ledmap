@@ -9,6 +9,7 @@ import { fluxoDasEntradas, verificarGenlock, sinalTxt } from "./fluxo.js";
 import { MEIOS, CONVERSORES, avaliarTrecho, saidaFibra } from "./meios.js";
 import { listaDeMateriais, materiaisCsv, CATEGORIAS } from "./materiais.js";
 import { estimarEquipe, MAX_EXTRAS } from "./equipe.js";
+import { listaDeCabos, cabosCsv, textoComprimento } from "./lista-cabos.js";
 import { ORIGENS, tipoPorId, origemPorId, papelPorId, nomeEntrada } from "./entradas.js";
 import { calcular } from "./eletrica.js";
 import { checagemPreShow } from "./checagem.js";
@@ -271,6 +272,41 @@ function secaoMateriais() {
     return [(CATEGORIAS.filter(function (c) { return c.id === l.cat; })[0] || {}).nome || l.cat, l.item, nf(l.qtd), l.reserva ? "+" + nf(l.reserva) : "—", nf(l.total), l.obs];
   }), ["", "", "num", "num", "num", ""]) : h("p", "p-nada", "Nada a listar ainda."));
   box.appendChild(h("p", "r-fonte", "Reserva arredondada para cima; os padrões são só um ponto de partida. Cabos de sinal: um por porta, mais as portas de backup, no meio do trecho de cada Screen. Jumpers de dados: os gabinetes de cada porta menos um. Cabos de alimentação e jumpers de energia: as linhas da Elétrica. Distros: circuitos ÷ saídas. Gerador: pico + 25%, como na Elétrica."));
+  return box;
+}
+
+// ---- lista de cabos (loomex) numerada: o que lista-cabos.js usa do palco aberto ----
+function rotGab(c) { return "Painel " + c.t.id + " · col " + (c.c + 1) + ", lin " + (c.r + 1); }
+
+export function dadosCabos() {
+  var rs = resumoScreens(groups), procR = {}, porG = {};
+  palcosState().processadores.forEach(function (p) { var r = resolver(p); if (r) procR[r.id] = r; });
+  ports.slice().sort(function (a, b) { return a.n - b.n; }).forEach(function (p) {
+    var r = (routes[p.id] || []).filter(function (k) { return cellEl[k]; });
+    if (!r.length) return;
+    var g = cellEl[r[0]].t.grp || "";
+    (porG[g] = porG[g] || []).push({ nome: pname(p), primeiro: rotGab(cellEl[r[0]]), ultimo: rotGab(cellEl[r[r.length - 1]]) });
+  });
+  var screens = rs.map(function (x) {
+    var t = trechoDe(x.id), f = saidaFibra(x.proc), portas = x.usadas + x.backupPortas;
+    var av = avaliarTrecho(t, { usadas: portas, fibra: f, proc: x.proc ? x.proc.nome : "" });
+    return {
+      nome: x.nome, proc: x.proc ? x.proc.nome : "", meio: av.meio, comprimento: t.comprimento, conversor: av.conversor ? av.conversor.nome : "",
+      porConversor: f ? f.porConversor : 10, semFibraNoProc: av.noProc > 0, portas: porG[x.id] || [],
+      backup: !x.backup ? "" : x.backup === "mesmo" ? "mesmo" : "outro", backupProc: x.backup && procR[x.backup] ? procR[x.backup].nome : ""
+    };
+  });
+  var energia = [];
+  try { calcular().screens.forEach(function (s) { s.cabos.forEach(function (c) { energia.push({ screen: s.nome, n: c.n, conector: c.conector, fase: c.fase, primeiro: rotGab(c.cells[0]), gabinetes: c.cells.length }); }); }); } catch (e) {}
+  return { screens: screens, energia: energia };
+}
+
+function secaoCabos() {
+  var l = listaDeCabos(dadosCabos()), box = h("div", "r-meio r-cabos"), t = l.totais;
+  if (!l.linhas.length) { box.appendChild(h("p", "p-nada", "Nenhum cabo ainda: trace as portas (Endereçamento › Cabeamento) e veja as linhas de energia na Elétrica.")); return box; }
+  box.appendChild(h("p", "r-fonte", [t.sinal && nf(t.sinal) + (t.sinal === 1 ? " cabo de sinal (S)" : " cabos de sinal (S)"), t.fibra && nf(t.fibra) + (t.fibra === 1 ? " fibra (F)" : " fibras (F)"), t.energia && nf(t.energia) + (t.energia === 1 ? " cabo de energia (E)" : " cabos de energia (E)")].filter(Boolean).join(" · ") + ". O número vai na etiqueta das duas pontas."));
+  box.appendChild(tabela(["Nº", "Tipo", "De", "Para", "Comprimento", "Screen", "Obs."], l.linhas.map(function (x) { return [x.num, x.tipo, x.de, x.para, textoComprimento(x.comprimento), x.screen, x.obs]; }), ["", "", "", "", "num", "", ""]));
+  box.appendChild(h("p", "r-fonte", "Comprimento: o do trecho de cada Screen (processador → LED), em Cadeia de sinal; confira a sobra até o gabinete de cada porta. Curto: do conversor ao gabinete, junto do LED. Energia: a medir, da distro ao primeiro gabinete de cada linha da Elétrica. Gabinete: painel · coluna, linha."));
   return box;
 }
 
@@ -580,6 +616,7 @@ export function renderCaderno(claro) {
   }
 
   raiz.appendChild(secao("Lista de materiais", secaoMateriais()));
+  raiz.appendChild(secao("Lista de cabos", secaoCabos()));
   raiz.appendChild(secao("Equipe (hipótese)", secaoEquipe()));
   raiz.appendChild(secao("Cenários", secaoCenarios()));
 
@@ -623,7 +660,8 @@ function refazComFoco() {
 }
 
 export function init() {
-  var imp = $("r-print"), png = $("r-png"), cs = $("r-csv"), mat = $("r-mat");
+  var imp = $("r-print"), png = $("r-png"), cs = $("r-csv"), mat = $("r-mat"), cb = $("r-cabos");
+  if (cb) cb.addEventListener("click", function () { if (!tiles.length) { pmsg("Adicione painéis antes de exportar."); return; } saveFile("cabos.csv", csv(cabosCsv(listaDeCabos(dadosCabos())))); });
   if (mat) mat.addEventListener("click", function () { if (!tiles.length) { pmsg("Adicione painéis antes de exportar."); return; } saveFile("materiais.csv", csv(materiaisCsv(listaDeMateriais(dadosMateriais(), materiaisState())))); });
   if (imp) imp.addEventListener("click", function () { if (!tiles.length) { pmsg("Adicione painéis antes de imprimir."); return; } window.print(); });
   if (png) png.addEventListener("click", function () { if (!tiles.length) { pmsg("Adicione painéis antes de exportar."); return; } svgParaPng(desenharDiagrama(true), "cadeia-de-sinal.png"); });
