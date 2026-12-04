@@ -4,14 +4,17 @@
    aqui é o meio físico (F3): meio, comprimento e conversor de cada trecho, sobre o diagrama, guardados no cabeamento. */
 import { tiles, groups, res, nf, fmt, gname, blocosDe, CW, CH } from "./core.js";
 import { cabDe, cabNome, pitchMm } from "./gabinetes.js";
-import { ports, routes, cellEl, portState, limiteRota, pname, pcolor, sinalState, resumoScreens, usoProcessadores, diagRota, owners, avaliarTrechos, setTrecho, onTrechos, vjState, genlockState, hubState, problemasHub, trechoDe, materiaisState, setMateriais, equipeState, setEquipe, twoStep } from "./cabeamento.js";
+import { ports, routes, cellEl, portState, limiteRota, pname, pcolor, sinalState, resumoScreens, usoProcessadores, diagRota, owners, avaliarTrechos, setTrecho, onTrechos, vjState, genlockState, hubState, problemasHub, trechoDe, materiaisState, setMateriais, equipeState, setEquipe, twoStep, pdfState, setPdf } from "./cabeamento.js";
 import { fluxoDasEntradas, verificarGenlock, sinalTxt } from "./fluxo.js";
 import { MEIOS, CONVERSORES, avaliarTrecho, saidaFibra } from "./meios.js";
 import { listaDeMateriais, materiaisCsv, CATEGORIAS } from "./materiais.js";
 import { estimarEquipe, MAX_EXTRAS } from "./equipe.js";
 import { listaDeCabos, cabosCsv, textoComprimento } from "./lista-cabos.js";
+import { PUBLICOS, PAPEIS, ESCALAS, MARGEM_MM, MAX_ITENS_CHECK, publicoPorId, nomeFolha, aplicarPublico, ligarFolha, moverFolha, folhasLigadas, escalaDaPlanta, checklistEnergizar } from "./folhas.js";
+import { desenharPlanta, medidaPlanta, MARGENS_MM } from "./planta.js";
 import { ORIGENS, tipoPorId, origemPorId, papelPorId, nomeEntrada } from "./entradas.js";
-import { calcular } from "./eletrica.js";
+import { calcular, eletricaState } from "./eletrica.js";
+import { voltNome } from "./eletrica-calc.js";
 import { checagemPreShow } from "./checagem.js";
 import { projetoAtivo } from "./projetos.js";
 import { palcosState, setCenarios, onCenarios } from "./palcos.js";
@@ -477,6 +480,131 @@ function secaoCenarios() {
   return box;
 }
 
+// ---- PDF por folhas e público ----
+var pdfAberto = false;
+
+function paginaCss(cfg) {
+  var st = document.getElementById("r-pagina");
+  if (!st) { st = document.createElement("style"); st.id = "r-pagina"; document.head.appendChild(st); }
+  st.textContent = "@media print { @page { size: " + cfg.papel + " " + (cfg.orient === "paisagem" ? "landscape" : "portrait") + "; margin: " + MARGEM_MM + "mm; } }";
+}
+
+function selPdf(rotulo, opcoes, valor, foco, fn) {
+  var l = h("label", "r-pdf-sel"), s0 = h("select");
+  opcoes.forEach(function (o) { var op = h("option", "", o[1]); op.value = String(o[0]); if (String(o[0]) === String(valor)) op.selected = true; s0.appendChild(op); });
+  s0.setAttribute("data-foco", foco); s0.setAttribute("aria-label", rotulo);
+  s0.addEventListener("change", function () { fn(s0.value); });
+  l.appendChild(h("span", "", rotulo)); l.appendChild(s0);
+  return l;
+}
+
+// o resumo do painel conta as folhas que o palco tem (o Hub só existe quando editado; Processadores, com processador)
+function resumoPdf(cfg, n) {
+  var pub = publicoPorId(cfg.publico);
+  return (pub ? pub.nome : "Seleção própria") + " · " + n + (n === 1 ? " folha" : " folhas") + " · " + cfg.papel + " " + cfg.orient + " · planta " + (cfg.escala ? "1:" + cfg.escala : "em escala automática");
+}
+
+function painelPdf(cfg) {
+  var d = h("details", "r-pdf r-edit"), sm = h("summary"), lig = folhasLigadas(cfg);
+  d.open = pdfAberto;
+  d.addEventListener("toggle", function () { pdfAberto = d.open; });
+  sm.appendChild(h("b", "", "Montar o PDF"));
+  sm.appendChild(h("span", "r-pdf-res", resumoPdf(cfg, lig.length)));
+  d.appendChild(sm);
+  var corpo = h("div", "r-pdf-corpo"), lp = h("div", "r-pdf-pub");
+  lp.appendChild(h("span", "", "Para quem:"));
+  PUBLICOS.forEach(function (p) {
+    var b = h("button", "btn", p.nome); b.type = "button"; b.setAttribute("aria-pressed", String(cfg.publico === p.id)); b.setAttribute("data-foco", "pdf:pub:" + p.id);
+    b.addEventListener("click", function () { setPdf(aplicarPublico(cfg, p.id)); });
+    lp.appendChild(b);
+  });
+  corpo.appendChild(lp);
+  var lo = h("div", "r-pdf-opc"), muda = function (k, v) { var c = JSON.parse(JSON.stringify(cfg)); c[k] = v; setPdf(c); };
+  lo.appendChild(selPdf("Papel", Object.keys(PAPEIS).map(function (k) { return [k, k + " (" + PAPEIS[k][0] + " × " + PAPEIS[k][1] + " mm)"]; }), cfg.papel, "pdf:papel", function (v) { muda("papel", v); }));
+  lo.appendChild(selPdf("Orientação", [["retrato", "Retrato (em pé)"], ["paisagem", "Paisagem (deitado)"]], cfg.orient, "pdf:orient", function (v) { muda("orient", v); }));
+  lo.appendChild(selPdf("Escala da planta", [[0, "Automática (a maior que cabe)"]].concat(ESCALAS.map(function (n) { return [n, "1:" + n]; })), cfg.escala, "pdf:escala", function (v) { muda("escala", Number(v)); }));
+  corpo.appendChild(lo);
+  var ol = h("ol", "r-pdf-folhas");
+  cfg.folhas.forEach(function (f, i) {
+    var li = h("li", f.on ? "" : "off"), ck = h("input"), lb = h("label"), up = h("button", "btn", "↑"), dn = h("button", "btn", "↓");
+    ck.type = "checkbox"; ck.checked = f.on; ck.id = "pdf-on-" + f.id; ck.setAttribute("data-foco", "pdf:on:" + f.id);
+    ck.addEventListener("change", function () { setPdf(ligarFolha(cfg, f.id, ck.checked)); });
+    lb.htmlFor = ck.id; lb.textContent = nomeFolha(f.id);
+    [[up, -1, "Subir"], [dn, 1, "Descer"]].forEach(function (x) {
+      x[0].type = "button"; x[0].title = x[2] + " " + nomeFolha(f.id); x[0].setAttribute("aria-label", x[0].title); x[0].setAttribute("data-foco", "pdf:" + (x[1] < 0 ? "up:" : "dn:") + f.id);
+      x[0].disabled = x[1] < 0 ? i === 0 : i === cfg.folhas.length - 1;
+      x[0].addEventListener("click", function () { setPdf(moverFolha(cfg, f.id, x[1])); });
+    });
+    li.appendChild(ck); li.appendChild(lb); li.appendChild(up); li.appendChild(dn);
+    ol.appendChild(li);
+  });
+  corpo.appendChild(ol);
+  corpo.appendChild(h("p", "r-fonte", "O Caderno mostra só as folhas ligadas, na ordem da lista; cada folha começa numa página nova. Na impressão, deixe a escala em 100% (sem ajustar à página) para a planta sair na escala marcada."));
+  d.appendChild(corpo);
+  return d;
+}
+
+function secaoPlanta(vista, cfg) {
+  var md = medidaPlanta(tiles, vista);
+  if (!md) return null;
+  var e = escalaDaPlanta(md.w, md.h, cfg, MARGENS_MM.w, MARGENS_MM.h), m = e.medida, box = h("div", "r-meio");
+  var info = "Escala 1:" + e.escala + (cfg.escala ? "" : e.ajustada ? " (ajustada à folha)" : " (automática)") + " · " + cfg.papel + " " + cfg.orient + " · desenho de " + fmt(Math.round(m.w)) + " × " + fmt(Math.round(m.h)) + " mm · conjunto de " + fmt(Math.round(md.w * 100) / 100) + " × " + fmt(Math.round((md.v1 - md.base) * 100) / 100) + " m.";
+  box.appendChild(h("p", "r-fonte", info));
+  if (e.ajustada) box.appendChild(h("p", "r-est alerta", "Não cabe em 1:" + ESCALAS[ESCALAS.length - 1] + " no " + cfg.papel + " " + cfg.orient + ": a planta foi ajustada à folha, sem escala da lista. Use A3 ou paisagem para 1:" + ESCALAS[ESCALAS.length - 1] + "."));
+  else if (!e.cabe) {
+    var sug = [cfg.papel !== "A3" && "A3", cfg.orient !== "paisagem" && "paisagem", "uma escala menor (a automática escolhe a maior que cabe)"].filter(Boolean);
+    box.appendChild(h("p", "r-est erro", "Em 1:" + e.escala + " o desenho (" + fmt(Math.round(m.w)) + " × " + fmt(Math.round(m.h)) + " mm) não cabe no " + cfg.papel + " " + cfg.orient + " (" + m.area.w + " × " + m.area.h + " mm úteis). Escolha " + sug.slice(0, -1).join(", ") + (sug.length > 1 ? " ou " : "") + sug[sug.length - 1] + "."));
+  }
+  if (vista === "tras") box.appendChild(h("p", "r-fonte", "Vista de trás: a tela como a equipe vê por trás, com esquerda e direita trocadas."));
+  var w = h("div", "r-planta"), svg = desenharPlanta(tiles, vista, e.escala);
+  if (svg) w.appendChild(svg);
+  box.appendChild(w);
+  return secao(vista === "tras" ? "Planta de trás" : "Planta da frente", box);
+}
+
+// o que o checklist antes de energizar (folhas.js) usa do palco aberto
+function dadosChecklist(cfg) {
+  var chk = checagemPreShow(dadosChecagem()), el = null, dm = dadosMateriais(), lc = listaDeCabos(dadosCabos());
+  try { el = calcular(); } catch (e) {}
+  var nums = function (p) { return lc.linhas.filter(function (l) { return l.num[0] === p; }).map(function (l) { return l.num; }); };
+  var conv = dm.trechos.reduce(function (a, t) { return a + (t.portas > 0 && t.meio.fibra ? (t.noLed || 0) + (t.noProc || 0) : 0); }, 0);
+  return {
+    erros: chk.erros, alertas: chk.alertas, tensao: voltNome(eletricaState().vk),
+    pico: el ? el.total.kVA : 0, gerador: el ? el.total.ger : 0, fases: el ? el.screens.map(function (s) { return { screen: s.nome, fases: s.fases }; }) : [],
+    energia: nums("E"), sinal: nums("S"), fibras: nums("F"), conversores: conv,
+    backup: resumoScreens(groups).some(function (x) { return x.backup && x.usadas; }),
+    processadores: dm.processadores.filter(function (p) { return !p.backup; }).map(function (p) { return p.nome || p.descricao; }),
+    genlock: genlockState() && dm.processadores.length > 1, extras: cfg.checklist
+  };
+}
+
+function secaoChecklist(cfg) {
+  var grupos = checklistEnergizar(dadosChecklist(cfg)), box = h("div", "r-meio r-ck");
+  grupos.forEach(function (g) {
+    box.appendChild(h("h4", "", g.grupo));
+    var ul = h("ul");
+    g.itens.forEach(function (i) { var li = h("li", i.pendente ? "pend" : ""); li.appendChild(h("span", "r-ck-box", "☐")); li.appendChild(h("span", "", i.texto + (i.pendente ? " (pendente)" : ""))); ul.appendChild(li); });
+    box.appendChild(ul);
+  });
+  // itens da equipe: guardados no palco, editados aqui
+  var ed = h("div", "r-ck-ed r-edit"), nova = function (mudar) { var c = JSON.parse(JSON.stringify(cfg)); mudar(c.checklist); setPdf(c); };
+  ed.appendChild(h("p", "r-fonte", "Itens da equipe (ficam guardados no palco):"));
+  cfg.checklist.forEach(function (t, i) {
+    var inp = h("input"); inp.type = "text"; inp.maxLength = 160; inp.className = "r-txt"; inp.value = t;
+    inp.setAttribute("data-foco", "ck:" + i); inp.setAttribute("aria-label", "Item " + (i + 1) + " do checklist (vazio apaga)");
+    inp.addEventListener("change", function () { nova(function (l) { if (inp.value.trim()) l[i] = inp.value; else l.splice(i, 1); }); });
+    ed.appendChild(inp);
+  });
+  if (cfg.checklist.length < MAX_ITENS_CHECK) {
+    var add = h("button", "btn", "+ Item"); add.type = "button";
+    add.addEventListener("click", function () { nova(function (l) { l.push("Novo item"); }); setTimeout(function () { var e = document.querySelector("[data-foco=\"ck:" + cfg.checklist.length + "\"]"); if (e) { e.focus(); e.select(); } }, 30); });
+    ed.appendChild(add);
+  }
+  box.appendChild(ed);
+  box.appendChild(h("p", "r-fonte", "Montado com os números do palco (checagem, elétrica, lista de cabos, backup e processadores). É um roteiro para a equipe, não norma: o eletricista responsável confere a instalação."));
+  return secao("Checklist antes de energizar", box);
+}
+
 function dadosGabinetes() {
   var m = {};
   tiles.forEach(function (t) { var g = cabDe(t), n = res(t).n; if (!m[g.id]) m[g.id] = { g: g, n: 0 }; m[g.id].n += n; });
@@ -546,6 +674,9 @@ export function renderCaderno(claro) {
   if (!raiz) return;
   raiz.textContent = "";
   if (!tiles.length) { raiz.appendChild(h("p", "p-nada", "Adicione painéis no Palco para montar o caderno do projeto.")); return; }
+  var F = {}, cfg = pdfState(); // cada folha do PDF, pelo id de folhas.js
+  paginaCss(cfg);
+  raiz.appendChild(painelPdf(cfg));
   var pj = projetoAtivo() || {}, gabs = dadosGabinetes(), cab = 0, px = 0, peso = 0, kva = 0, pw = 0;
   tiles.forEach(function (t) { var q = res(t), g = cabDe(t); cab += q.n; px += q.total; peso += q.n * g.peso; pw += q.n * g.pw; });
   try { kva = calcular().total.kVA; } catch (e) {}
@@ -562,12 +693,12 @@ export function renderCaderno(claro) {
   res0.appendChild(ek("Painéis", nf(tiles.length))); res0.appendChild(ek("Gabinetes", nf(cab))); res0.appendChild(ek("Pixels", nf(px)));
   res0.appendChild(ek("Peso", nf(Math.round(peso)) + " kg")); res0.appendChild(ek("Potência máx.", fmt(Math.round(pw / 100) / 10) + " kW")); res0.appendChild(ek("Pico", fmt(Math.round(kva * 10) / 10) + " kVA"));
   capa.appendChild(res0);
-  raiz.appendChild(capa);
-  raiz.appendChild(secaoChecagem());
+  F.capa = capa;
+  F.checagem = secaoChecagem();
 
   // placa receptora (quando a biblioteca tem): modelo e o total de placas do palco, para a lista de material e reservas
   var comPlaca = gabs.some(function (o) { return o.g.placa; });
-  raiz.appendChild(secao("Gabinetes", tabela(["Modelo", "Qtd", "Pitch (mm)", "Pixels", "Tamanho (m)", "Peso", "Potência máx."].concat(comPlaca ? ["Placa receptora"] : []),
+  F.gabinetes = (secao("Gabinetes", tabela(["Modelo", "Qtd", "Pitch (mm)", "Pixels", "Tamanho (m)", "Peso", "Potência máx."].concat(comPlaca ? ["Placa receptora"] : []),
     gabs.map(function (o) { var g = o.g; return [(g.marca && g.nome.indexOf(g.marca) !== 0 ? g.marca + " " : "") + g.nome, nf(o.n), fmt(pitchMm(g)), g.rx + " × " + g.ry, fmt(g.mw) + " × " + fmt(g.mh), fmt(Math.round(o.n * g.peso * 10) / 10) + " kg", nf(o.n * g.pw) + " W"].concat(comPlaca ? [g.placa ? nf(o.n * g.placas) + "× " + g.placa + (g.placas > 1 ? " (" + g.placas + " por gabinete)" : "") : "—"] : []); }),
     ["", "num", "num", "num", "num", "num", "num"].concat(comPlaca ? [""] : []))));
 
@@ -576,11 +707,11 @@ export function renderCaderno(claro) {
   // backup de porta (backup.js): o modo e o que uma falha apaga (cabo ou porta; processador parado)
   var bkTxt = function (r) { return !r.backup ? "—" : (r.backup === "mesmo" ? "Loop no mesmo" : "Loop no " + procNome[r.backup]) + " (+" + r.backupPortas + ")"; };
   var apagaTxt = function (r) { if (!r.usadas) return "—"; var a = r.apagam, l = []; if (a.cabo) l.push("cabo: até " + nf(a.cabo) + " gab."); if (a.processador) l.push("processador: " + nf(a.processador) + " gab."); return l.length ? l.join("; ") : "nada"; };
-  raiz.appendChild(secao("Screens", tabela(["Screen", "Painéis", "Pixels", "Limite/porta", "Portas mín.", "Portas usadas", "Backup", "Uma falha apaga"],
+  F.screens = (secao("Screens", tabela(["Screen", "Painéis", "Pixels", "Limite/porta", "Portas mín.", "Portas usadas", "Backup", "Uma falha apaga"],
     rs.map(function (r) { return [r.nome, nf(r.telas), nf(r.px), nf(r.limite), String(r.min), String(r.usadas), bkTxt(r), apagaTxt(r)]; }), ["", "num", "num", "num", "num", "num", "", ""])));
 
   var up = usoProcessadores();
-  if (up.length) raiz.appendChild(secao("Processadores", tabela(["Processador", "Modelo", "Screens", "Portas", "Retângulo / capacidade (px)", "Ficha"],
+  if (up.length) F.processadores = (secao("Processadores", tabela(["Processador", "Modelo", "Screens", "Portas", "Retângulo / capacidade (px)", "Ficha"],
     up.map(function (u) { var m = procR[u.id] ? procR[u.id].modelo : null; return [u.nome, u.descricao, u.screens.join(", "), u.usadas + " de " + u.uteis + (u.backup ? ", " + u.backup + " de backup" : "") + (u.reserva ? " (+" + u.reserva + " reserva)" : ""), nf(u.area) + " / " + nf(u.capacidade), m ? m.fonte : ""]; }),
     ["", "", "", "num", "num", ""])));
 
@@ -597,7 +728,7 @@ export function renderCaderno(claro) {
     var be = h("div", "r-meio");
     if (vj) be.appendChild(h("p", "r-fonte", "Palco com programação de VJ: cada processador precisa das entradas de programa e load-in e de um preview (a checagem confere)."));
     be.appendChild(linhasE.length ? tabela(["Processador", "Entrada", "Conector", "Sinal da fonte", "Origem", "Papel", "Preview", "Adaptador"], linhasE) : h("p", "p-nada", "Nenhuma entrada cadastrada. Use Cabeamento › Sinal › Processadores e entradas…"));
-    raiz.appendChild(secao("Entradas de vídeo", be));
+    F.entradas = secao("Entradas de vídeo", be);
   }
 
   var cx = h("div", "r-diagrama");
@@ -605,26 +736,40 @@ export function renderCaderno(claro) {
   cx.appendChild(svg); ultimoSvg = svg;
   var sc = secao("Cadeia de sinal", cx), ed = editorTrechos();
   if (ed) sc.insertBefore(ed, cx);
-  raiz.appendChild(sc);
+  F.cadeia = sc;
 
   // HUB editado (hub-ui.js): o fluxo como o usuário desenhou, com fontes, distribuidores, conversores e backup
   var hb = hubState();
   if (hb) {
     var ch = h("div", "r-diagrama r-hub");
     ch.appendChild(desenharHub(hb, { C: paleta(!!claro), problemas: problemasHub(hb) }));
-    raiz.appendChild(secao("Hub do fluxo", ch));
+    F.hub = secao("Hub do fluxo", ch);
   }
 
-  raiz.appendChild(secao("Lista de materiais", secaoMateriais()));
-  raiz.appendChild(secao("Lista de cabos", secaoCabos()));
-  raiz.appendChild(secao("Equipe (hipótese)", secaoEquipe()));
-  raiz.appendChild(secao("Cenários", secaoCenarios()));
+  F.materiais = secao("Lista de materiais", secaoMateriais());
+  F.cabos = secao("Lista de cabos", secaoCabos());
+  F.equipe = secao("Equipe (hipótese)", secaoEquipe());
+  F.cenarios = secao("Cenários", secaoCenarios());
 
   var gs = coletarCadeia(), linhas = [];
   gs.forEach(function (g) { g.portas.forEach(function (p) { linhas.push([p.nome, g.nome, p.cabs, nf(p.n), nf(p.load), nf(p.lim), p.pct + "%", p.txt]); }); });
-  raiz.appendChild(secao("Portas", linhas.length ? tabela(["Porta", "Screen", "Gabinete", "Gab.", "Carga (px)", "Limite (px)", "%", "Estado"], linhas, ["", "", "", "num", "num", "num", "num", ""])
+  F.portas = (secao("Portas", linhas.length ? tabela(["Porta", "Screen", "Gabinete", "Gab.", "Carga (px)", "Limite (px)", "%", "Estado"], linhas, ["", "", "", "num", "num", "num", "num", ""])
     : h("p", "p-nada", "Nenhuma porta traçada. Use Endereçamento › Cabeamento (ou a distribuição automática).")));
 
+  F.planta = secaoPlanta("frente", cfg);
+  F.verso = secaoPlanta("tras", cfg);
+  F.checklist = secaoChecklist(cfg);
+  // as folhas ligadas, na ordem escolhida; cada uma começa numa página nova e diz qual é
+  var ids = folhasLigadas(cfg).filter(function (id) { return F[id]; });
+  ids.forEach(function (id, i) {
+    var el = F[id];
+    el.classList.add("r-folha"); el.setAttribute("data-folha", id);
+    el.insertBefore(h("p", "r-folha-n", (pj.nome || "Projeto") + " · " + ps.ativo.nome + " · folha " + (i + 1) + " de " + ids.length), el.firstChild);
+    raiz.appendChild(el);
+  });
+  var rp = raiz.querySelector(".r-pdf-res");
+  if (rp) rp.textContent = resumoPdf(cfg, ids.length);
+  if (!ids.length) raiz.appendChild(h("p", "p-nada", "Nenhuma folha ligada. Abra Montar o PDF e ligue as folhas que devem sair."));
   raiz.appendChild(h("p", "r-aviso", "Cálculos para planejamento. Confira os dados do gabinete e do processador no datasheet do fabricante e no software de configuração antes da instalação."));
 }
 
