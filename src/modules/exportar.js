@@ -4,6 +4,10 @@ import { VISTAS, afim, encara, casco, caixaDe, noMundo, projetar, extensao, PIVO
 import { ports, routes, portState, cellEl, pname, owners, pcolor, portById, limiteRota, limiteTxt, oc } from "./cabeamento.js";
 import { boundsM } from "./rig.js";
 import { pinNoPalco, giroNoPalco } from "./grupos.js";
+import { painelMvr, arquivoMvr } from "./mvr.js";
+import { palcosState } from "./palcos.js";
+import { projetoAtivo } from "./projetos.js";
+import { version as VERSAO_APP } from "../../package.json";
 
 let tById, dl, toastT, MONO, DISP;
 
@@ -65,6 +69,14 @@ export function csvCell(v) {
 
 export function csv(rows) {
     return "﻿" + rows.map(function (r) { return r.map(csvCell).join(";"); }).join("\r\n") + "\r\n";
+  }
+
+// cena 3D do palco aberto em MVR: um VideoScreen por painel, na posição e no giro do palco
+function exportMvr() {
+    var pj = projetoAtivo() || {}, ps = palcosState(), palco = ps.ativo || { id: "s1", nome: "Palco" };
+    var dados = arquivoMvr({ projeto: pj.id || pj.nome || "", palcoId: palco.id, palco: palco.nome, versao: VERSAO_APP, paineis: tiles.map(function (t) { return painelMvr(t, res(t)); }) }, new Date());
+    var nome = ((pj.nome ? pj.nome + " - " : "") + palco.nome).replace(/[\\/:*?"<>|]+/g, "-").trim() + ".mvr";
+    saveFile(nome, new Blob([dados], { type: "application/octet-stream" }));
   }
 
 function currentItems() { return tiles.map(function (t) { return { t: t, x: t.cx, y: t.cy }; }); }
@@ -499,6 +511,7 @@ export function init() {
   document.getElementById("m-lay-png").addEventListener("click", function () { if (!tiles.length) { pmsg("Adicione painéis antes de exportar."); return; } exportLayout(false, "layout-montagem.png"); });
   document.getElementById("m-laycab-png").addEventListener("click", function () { if (!tiles.length) { pmsg("Adicione painéis antes de exportar."); return; } exportLayout(true, "montagem-cabeamento.png"); });
   document.getElementById("m-lay-csv").addEventListener("click", function () { if (!tiles.length) { pmsg("Adicione painéis antes de exportar."); return; } saveFile("layout-montagem.csv", layoutCsv()); });
+  document.getElementById("m-mvr").addEventListener("click", function () { if (!tiles.length) { pmsg("Adicione painéis antes de exportar."); return; } exportMvr(); });
   document.getElementById("m-export").addEventListener("click", function () { if (!tiles.length) { pmsg("Adicione painéis antes de exportar."); return; } exportPng("pixelmap", assembledItems(), "pixelmap-montagem.png"); });
   document.getElementById("scr-png").addEventListener("click", function () { if (!tiles.length) { pmsg("Adicione painéis antes de exportar."); return; } exportPng("screens", currentItems(), "screens-configuracao.png"); });
   document.getElementById("scr-csv").addEventListener("click", function () { if (!tiles.length) { pmsg("Adicione painéis antes de exportar."); return; } saveFile("screens-configuracao.csv", screensCsv()); });
