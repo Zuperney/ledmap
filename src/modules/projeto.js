@@ -20,7 +20,7 @@ let fileIn;
 // Projeto no formato v3 (modelo.js): o palco aberto, montado aqui no formato plano, mais os palcos guardados (palcos.js)
 export function buildProject() {
     var ps = palcosState();
-    return montarV3(palcoAberto(), { outros: ps.outros, ordem: ps.ordem, gabinetesOutros: ps.gabinetes, processadores: ps.processadores, cenarios: ps.cenarios });
+    return montarV3(palcoAberto(), { outros: ps.outros, ordem: ps.ordem, gabinetesOutros: ps.gabinetes, processadores: ps.processadores, cenarios: ps.cenarios, programacao: ps.programacao });
   }
 
 function palcoAberto() {
@@ -100,7 +100,7 @@ export function applyProject(o) {
     o = palcoPlano(o3);
     var pend = JSON.stringify(o3), cv = limpaCanvas(o.canvas);
     // os outros palcos só são gravados quando o arquivo é aceito (antes de recarregar ou ao terminar de aplicar)
-    var guardar = function () { guardarPalcos({ ativo: o.palco, ordem: o3.palcos.map(function (p) { return p.id; }), outros: outrosPalcos(o3), gabinetes: o3.gabinetes, processadores: o3.processadores, cenarios: o3.cenarios }); };
+    var guardar = function () { guardarPalcos({ ativo: o.palco, ordem: o3.palcos.map(function (p) { return p.id; }), outros: outrosPalcos(o3), gabinetes: o3.gabinetes, processadores: o3.processadores, cenarios: o3.cenarios, programacao: o3.programacao }); };
     garantirGabs(o.gabinetes);
     set_vistaM(o.vistaAtual);
     // projetos de antes do giro: painéis em vistas de montagem (paredes, teto...) viram painéis girados no mesmo lugar.

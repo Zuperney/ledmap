@@ -12,12 +12,13 @@ import { estimarEquipe, MAX_EXTRAS } from "./equipe.js";
 import { listaDeCabos, cabosCsv, textoComprimento } from "./lista-cabos.js";
 import { PUBLICOS, PAPEIS, ESCALAS, MARGEM_MM, MAX_ITENS_CHECK, publicoPorId, nomeFolha, aplicarPublico, ligarFolha, moverFolha, folhasLigadas, escalaDaPlanta, checklistEnergizar } from "./folhas.js";
 import { desenharPlanta, medidaPlanta, MARGENS_MM } from "./planta.js";
+import { lerGrade, porHorario, viradas, conflitos, linhaDoTempo } from "./programacao.js";
 import { ORIGENS, tipoPorId, origemPorId, papelPorId, nomeEntrada } from "./entradas.js";
 import { calcular, eletricaState } from "./eletrica.js";
 import { voltNome } from "./eletrica-calc.js";
 import { checagemPreShow } from "./checagem.js";
 import { projetoAtivo } from "./projetos.js";
-import { palcosState, setCenarios, onCenarios } from "./palcos.js";
+import { palcosState, setCenarios, onCenarios, setProgramacao, onProgramacao } from "./palcos.js";
 import { MAX_CENARIOS, proximoIdCenario, montarCenario, compararCenarios } from "./cenarios.js";
 import { histTick } from "./historico.js";
 import { resolver } from "./processadores.js";
@@ -605,6 +606,102 @@ function secaoChecklist(cfg) {
   return secao("Checklist antes de energizar", box);
 }
 
+// ---- programação do evento (F7): a grade de todos os palcos, viradas, fontes e operadores por horário ----
+var progAvisos = [];
+var ESTADO_PROG = { show: "Show", dj: "DJ", outro: "Bloco", virada: "Virada" };
+
+// o que cada palco do projeto tem para a programação: VJ, processador e as entradas de programa e de load-in (F6)
+function infoPalcosProg() {
+  var ps = palcosState(), procR = {}, info = {};
+  ps.processadores.forEach(function (p) { var r = resolver(p); if (r) procR[r.id] = r; });
+  function montar(nome, vj, ids) {
+    var procs = ids.filter(function (id, i) { return procR[id] && ids.indexOf(id) === i; }).map(function (id) { return procR[id]; });
+    var rot = function (papel) { var l = []; procs.forEach(function (r) { r.entradas.forEach(function (e) { if (e.papel === papel) l.push(nomeEntrada(e) + (procs.length > 1 ? " (" + r.nome + ")" : "")); }); }); return l; };
+    info[nome.toLowerCase()] = { vj: !!vj, sistema: procs.length > 0, programa: rot("programa"), loadin: rot("loadin") };
+  }
+  montar(ps.ativo.nome, vjState(), groups.map(function (g) { return g.processador; }).filter(Boolean));
+  ps.outros.forEach(function (p) {
+    var cab = p.cabeamento || {};
+    montar(p.nome || "", cab.programacaoVJ === true, (Array.isArray(p.screens) ? p.screens : []).map(function (s) { return s && s.processador; }).filter(Boolean));
+  });
+  return info;
+}
+
+function lerParaProgramacao(texto) {
+  var r = lerGrade(texto);
+  progAvisos = r.avisos.slice();
+  if (!r.itens.length) { pmsg("Nenhum horário lido."); refazComFoco(); return; }
+  if (!setProgramacao(r.itens)) pmsg("Não consegui gravar neste navegador.");
+  histTick();
+  pmsg(r.itens.length + (r.itens.length === 1 ? " horário lido." : " horários lidos."));
+}
+
+function secaoProgramacao() {
+  var lista = palcosState().programacao, box = h("div", "r-meio r-prog");
+  // importar: arquivo ou texto colado; substitui a programação do projeto
+  var bar = h("div", "r-res r-edit"), arq = h("input"), bi = h("button", "btn", "Importar grade (CSV ou JSON)…");
+  arq.type = "file"; arq.accept = ".csv,.json,.txt,text/csv,application/json"; arq.hidden = true;
+  arq.addEventListener("change", function () { var f = arq.files && arq.files[0]; if (!f) return; f.text().then(lerParaProgramacao); arq.value = ""; });
+  bi.type = "button"; bi.addEventListener("click", function () { arq.click(); });
+  bar.appendChild(arq); bar.appendChild(bi);
+  if (lista.length) {
+    var lp = h("button", "btn", "Limpar programação"); lp.type = "button";
+    twoStep(lp, "Limpar programação", "Confirmar limpar", function () { progAvisos = []; setProgramacao([]); histTick(); pmsg("Programação limpa (Ctrl+Z desfaz)."); });
+    bar.appendChild(lp);
+  }
+  box.appendChild(bar);
+  var cola = h("details", "r-edit r-prog-cola"), ta = h("textarea"), bl = h("button", "btn", "Ler o texto colado");
+  cola.appendChild(h("summary", "", "Colar a grade"));
+  ta.rows = 5; ta.className = "r-txt"; ta.placeholder = "Palco;Início;Fim;Tipo;Atração\nArena;13:00;14:00;Show;Biquini\n… ou o JSON do app de grade"; ta.setAttribute("aria-label", "Grade colada (CSV ou JSON)");
+  bl.type = "button"; bl.addEventListener("click", function () { lerParaProgramacao(ta.value); });
+  cola.appendChild(ta); cola.appendChild(bl);
+  box.appendChild(cola);
+  progAvisos.forEach(function (a) { box.appendChild(h("p", "r-est alerta r-edit", a)); });
+  if (!lista.length) {
+    box.appendChild(h("p", "p-nada", "Nenhuma programação. Importe a grade do evento: JSON do app de grade, JSON com { palco, inicio, fim, tipo, atracao } ou CSV com cabeçalho Palco, Início, Fim, Tipo e Atração."));
+    return box;
+  }
+  var info = infoPalcosProg(), ph = porHorario(lista, info), vs = viradas(lista), cf = conflitos(lista), aberto = palcosState().ativo.nome.toLowerCase();
+  var fora = ph.palcos.filter(function (p) { return !info[p.toLowerCase()]; });
+  box.appendChild(h("p", "r-fonte", lista.length + (lista.length === 1 ? " horário" : " horários") + " em " + ph.palcos.length + (ph.palcos.length === 1 ? " palco" : " palcos") + " · " + vs.length + (vs.length === 1 ? " virada" : " viradas") + (ph.pico.n ? " · pico de " + ph.pico.n + (ph.pico.n === 1 ? " operador" : " operadores") + " ao mesmo tempo (" + (ph.pico.continuo ? ph.pico.inicio + "–" + ph.pico.ate : "a primeira vez às " + ph.pico.inicio) + ")" : "") + "."));
+  cf.forEach(function (c) { box.appendChild(h("p", "r-est erro", c.palco + ": " + c.a + " e " + c.b + " ao mesmo tempo (" + c.inicio + "). Confira a grade.")); });
+  if (fora.length) box.appendChild(h("p", "r-est alerta", (fora.length === 1 ? "O palco " + fora[0] + " não está" : "Os palcos " + fora.join(", ") + " não estão") + " no projeto: sem fontes nem operadores. O nome na grade tem de ser igual ao do palco."));
+  // por horário: o que cada palco tem, as fontes e quem opera
+  var t = h("table", "r-tab r-prog-tab"), th = h("thead"), tr = h("tr"), tb = h("tbody");
+  tr.appendChild(h("th", "", "Horário"));
+  ph.palcos.forEach(function (p) { tr.appendChild(h("th", "", p + (p.toLowerCase() === aberto ? " (aberto)" : !info[p.toLowerCase()] ? " (fora do projeto)" : ""))); });
+  tr.appendChild(h("th", "num", "Operadores"));
+  th.appendChild(tr); t.appendChild(th);
+  ph.faixas.forEach(function (f) {
+    var r = h("tr");
+    r.appendChild(h("td", "", f.inicio + "–" + f.fim));
+    f.celulas.forEach(function (c) {
+      var td = h("td", c.estado ? "r-prog-" + c.estado : "");
+      if (c.estado) {
+        td.appendChild(h("b", "", c.estado === "virada" ? "Virada → " + c.atracao : (c.estado === "dj" && c.atracao === "DJ" ? "DJ" : ESTADO_PROG[c.estado] + ": " + c.atracao)));
+        if (!c.noProjeto) {
+          td.appendChild(h("small", c.faltaFonte ? "r-falta" : "", (c.estado === "virada" ? "load-in: " : "programa: ") + (c.fontes.length ? c.fontes.join(", ") : c.faltaFonte ? "nenhuma entrada cadastrada" : "—")));
+          if (c.operadores.length) td.appendChild(h("small", "", c.operadores.join(" + ")));
+        }
+      } else td.textContent = "—";
+      r.appendChild(td);
+    });
+    r.appendChild(h("td", "num", String(f.operadores)));
+    tb.appendChild(r);
+  });
+  t.appendChild(tb);
+  var w = h("div", "tablewrap"); w.appendChild(t); box.appendChild(w);
+  box.appendChild(h("p", "r-fonte", "Fontes: as entradas de programa (no show e no DJ) e de load-in (na virada) cadastradas nos processadores de cada palco. Operadores, hipótese: VJ em palco com programação de VJ e operador de sistema em palco com processador."));
+  if (vs.length) {
+    box.appendChild(h("h4", "r-sub", "Viradas de palco"));
+    box.appendChild(tabela(["Palco", "Começa", "Termina", "Duração", "Próxima atração"], vs.map(function (v) { return [v.palco, v.inicio, v.fim, v.min + " min", v.proxima]; }), ["", "", "", "num", ""]));
+  }
+  box.appendChild(h("h4", "r-sub", "Grade"));
+  var tl = linhaDoTempo(lista).slice().sort(function (a, b) { return a.sm - b.sm || a.palco.localeCompare(b.palco); });
+  box.appendChild(tabela(["Palco", "Início", "Fim", "Tipo", "Atração", "Load-in", "Obs."], tl.map(function (x) { return [x.palco, x.inicio, x.fim, ESTADO_PROG[x.tipo], x.atracao, x.loadin || "—", x.obs]; })));
+  return box;
+}
+
 function dadosGabinetes() {
   var m = {};
   tiles.forEach(function (t) { var g = cabDe(t), n = res(t).n; if (!m[g.id]) m[g.id] = { g: g, n: 0 }; m[g.id].n += n; });
@@ -750,6 +847,7 @@ export function renderCaderno(claro) {
   F.cabos = secao("Lista de cabos", secaoCabos());
   F.equipe = secao("Equipe (hipótese)", secaoEquipe());
   F.cenarios = secao("Cenários", secaoCenarios());
+  F.programacao = secao("Programação do evento", secaoProgramacao());
 
   var gs = coletarCadeia(), linhas = [];
   gs.forEach(function (g) { g.portas.forEach(function (p) { linhas.push([p.nome, g.nome, p.cabs, nf(p.n), nf(p.load), nf(p.lim), p.pct + "%", p.txt]); }); });
@@ -814,6 +912,7 @@ export function init() {
   // meio físico, materiais, equipe ou cenários mudaram
   onTrechos(refazComFoco);
   onCenarios(refazComFoco);
+  onProgramacao(refazComFoco);
   // na impressão o diagrama sai com cores claras, mesmo no tema escuro
   window.addEventListener("beforeprint", function () { if (document.body.getAttribute("data-aba") === "r") renderCaderno(true); });
   window.addEventListener("afterprint", function () { if (document.body.getAttribute("data-aba") === "r") renderCaderno(false); });

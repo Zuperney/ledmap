@@ -81,6 +81,12 @@ b.igual(paraV3(comCen).cenarios[0].materiais, cen.materiais, "cenário sobrevive
 const anCen = anexarProjeto(comCen, Object.assign(paraV3(arena), { cenarios: [Object.assign({}, cen, { nome: "Locadora" })] }), "Arena");
 b.igual(anCen.projeto.cenarios.map(c => [c.id, c.nome]), [["c1", "Produção"], ["c2", "Locadora"]], "cenário trazido ganha id novo");
 b.igual(juntarProjetos([{ projeto: igloo, nome: "Igloo" }]).cenarios, [], "juntar projetos v2: sem cenários");
+// programação (F7): fica em cima e a trazida soma à daqui, sem repetir horário
+const prog = [{ palco: "Igloo", inicio: "23:30", fim: "00:30", tipo: "show", atracao: "Ira!", loadin: "", obs: "" }];
+const comProg = Object.assign(paraV3(igloo), { programacao: prog });
+b.igual([paraV3(comProg).programacao, montarV3(palcoPlano(comProg), { programacao: prog }).programacao, v3.programacao], [prog, prog, []], "programação passa pelo paraV3 e pelo montarV3");
+const progArena = [{ palco: "Arena", inicio: "22:20", fim: "23:20", tipo: "show", atracao: "Titãs", loadin: "", obs: "" }];
+b.igual(anexarProjeto(comProg, Object.assign(paraV3(arena), { programacao: prog.concat(progArena) }), "Arena").projeto.programacao.map(x => x.atracao), ["Ira!", "Titãs"], "programação trazida soma, sem repetir");
 
 // canvas: cada palco tem o seu; valores fora da faixa voltam ao padrão
 b.igual(limpaCanvas({ w: 3840, h: 2160 }), { w: 3840, h: 2160 }, "canvas 4K");

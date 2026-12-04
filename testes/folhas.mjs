@@ -7,6 +7,7 @@ const b = bancada("Folhas do PDF");
 const c0 = limpaPdfCfg(null);
 b.igual([c0.publico, c0.papel, c0.orient, c0.escala, folhasLigadas(c0).length], ["tudo", "A4", "retrato", 0, FOLHAS.length], "padrão: tudo, A4 retrato, escala automática");
 b.igual(folhasLigadas(limpaPdfCfg({ publico: "cliente" })), PUBLICOS.find(p => p.id === "cliente").folhas, "só o público, sem lista: as folhas dele");
+b.igual(folhasLigadas(limpaPdfCfg({ publico: "equipe", folhas: [{ id: "capa", on: true }] })), PUBLICOS.find(p => p.id === "equipe").folhas, "seleção pronta gravada antes de uma folha nova: segue a lista atual do público");
 const eq = aplicarPublico(c0, "equipe");
 b.igual(folhasLigadas(eq), PUBLICOS.find(p => p.id === "equipe").folhas, "equipe: as folhas da seleção, na ordem dela");
 b.igual([eq.publico, eq.folhas.length, eq.folhas[eq.folhas.length - 1].on], ["equipe", FOLHAS.length, false], "as outras folhas ficam no fim, desligadas");

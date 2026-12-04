@@ -560,6 +560,15 @@ body.rig-3d #view-m .mwrap.mv-2, body.rig-3d #view-m .mwrap.mv-4 { grid-template
 .r-ck-ed .btn { width: auto; }
 .r-cen .r-res input.r-txt { width: 240px; max-width: 100%; text-align: left; padding: 5px 6px; }
 .r-cen .r-res .btn { width: auto; }
+.r-prog-cola { font-size: 12px; }
+.r-prog-cola summary { cursor: pointer; color: var(--muted); }
+.r-prog-cola textarea { display: block; width: 100%; max-width: 640px; min-height: 90px; margin: 6px 0; font: 500 12px var(--font-data); }
+.r-prog-cola .btn { width: auto; }
+.r-prog-tab td small { display: block; color: var(--muted); font-size: 10.5px; white-space: normal; }
+.r-prog-tab td small.r-falta { color: var(--bad); }
+.r-prog-tab td.r-prog-virada { background: color-mix(in srgb, var(--muted) 10%, transparent); }
+.r-prog-tab td.r-prog-show b { color: var(--imag); }
+.r-sub { margin: 10px 0 2px; font-size: 12px; text-transform: uppercase; letter-spacing: 0.04em; color: var(--muted); }
 .r-cen-acoes { white-space: nowrap; }
 .r-cen-acoes .btn { width: auto; margin-right: 6px; }
 .r-cmp th small { display: block; font-weight: 400; color: var(--muted); font-size: 10px; }

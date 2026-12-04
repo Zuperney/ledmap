@@ -19,6 +19,7 @@ export const FOLHAS = [
   { id: "materiais", nome: "Lista de materiais" },
   { id: "cabos", nome: "Lista de cabos" },
   { id: "checklist", nome: "Checklist antes de energizar" },
+  { id: "programacao", nome: "Programação do evento" },
   { id: "equipe", nome: "Equipe (hipótese)" },
   { id: "cenarios", nome: "Cenários" },
   { id: "portas", nome: "Portas" }
@@ -27,9 +28,9 @@ export const FOLHAS = [
 // seleções prontas: as folhas que saem, nesta ordem; as outras ficam no fim, desligadas
 export const PUBLICOS = [
   { id: "tudo", nome: "Tudo", folhas: FOLHAS.map(function (f) { return f.id; }) },
-  { id: "equipe", nome: "Equipe de montagem", folhas: ["capa", "checagem", "planta", "verso", "checklist", "cabos", "portas", "materiais"] },
+  { id: "equipe", nome: "Equipe de montagem", folhas: ["capa", "checagem", "planta", "verso", "checklist", "cabos", "portas", "materiais", "programacao"] },
   { id: "cliente", nome: "Cliente", folhas: ["capa", "planta", "gabinetes", "screens", "equipe"] },
-  { id: "video", nome: "Engenheiro de vídeo", folhas: ["capa", "checagem", "screens", "processadores", "entradas", "cadeia", "hub", "portas", "cabos", "planta"] }
+  { id: "video", nome: "Engenheiro de vídeo", folhas: ["capa", "checagem", "screens", "processadores", "entradas", "cadeia", "hub", "programacao", "portas", "cabos", "planta"] }
 ];
 
 export const PAPEIS = { A4: [210, 297], A3: [297, 420] }; // mm, retrato
@@ -58,7 +59,8 @@ export function limpaPdfCfg(c) {
     if (f && ok[f.id] && !vistos[f.id]) { vistos[f.id] = 1; folhas.push({ id: f.id, on: f.on !== false }); }
   });
   var pub = publicoPorId(c.publico) ? c.publico : "";
-  if (!folhas.length) { var p0 = publicoPorId(pub) || PUBLICOS[0]; folhas = ordenar(p0.folhas); pub = p0.id; } // sem lista: a do público (ou tudo)
+  // seleção pronta segue sempre a lista do público (assim uma folha nova do app entra nela); sem lista: tudo
+  if (pub || !folhas.length) { var p0 = publicoPorId(pub) || PUBLICOS[0]; folhas = ordenar(p0.folhas); pub = p0.id; }
   else FOLHAS.forEach(function (f) { if (!vistos[f.id]) folhas.push({ id: f.id, on: false }); }); // folha nova do app entra desligada
   return {
     publico: pub,
