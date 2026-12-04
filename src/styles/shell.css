@@ -517,6 +517,9 @@ body.rig-3d #view-m .mwrap.mv-2, body.rig-3d #view-m .mwrap.mv-4 { grid-template
 /* meio físico (F3): trechos editáveis sobre o diagrama da cadeia de sinal */
 .r-meio { display: flex; flex-direction: column; gap: 6px; }
 .r-trechos td { vertical-align: middle; }
+.r-txt { width: 100%; max-width: 220px; font: 500 12px var(--font-data); color: var(--fg); background: var(--bg); border: 1px solid var(--line); border-radius: 4px; padding: 5px 6px; }
+.r-total td { font-weight: 700; border-top: 1px solid var(--line); }
+.r-meio > .btn.r-edit { align-self: flex-start; width: auto; }
 .r-res { display: flex; flex-wrap: wrap; gap: 6px 14px; margin: 0 0 8px; }
 .r-res label { display: inline-flex; align-items: center; gap: 4px; font-size: 11px; color: var(--muted); }
 .r-res input { width: 52px; font: 500 12px var(--font-data); color: var(--fg); background: var(--bg); border: 1px solid var(--line); border-radius: 4px; padding: 3px 5px; text-align: right; }
@@ -550,6 +553,8 @@ body.rig-3d #view-m .mwrap.mv-2, body.rig-3d #view-m .mwrap.mv-4 { grid-template
   .r-barra { display: none !important; }
   .r-sec, .r-capa { break-inside: avoid; border-color: #c8cfd6; }
   .r-diagrama svg { min-width: 0; }
+  .r-edit { display: none !important; }
+  .r-txt { border: 0 !important; background: none !important; padding: 0 !important; }
   .r-res input { border: 0 !important; background: none !important; padding: 0 !important; width: auto; }
   .r-trechos input, .r-trechos .nsel { border: 0 !important; background: none !important; padding: 0 !important; box-shadow: none !important; }
   .r-trechos input::placeholder { color: #555; }

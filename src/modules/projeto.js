@@ -6,7 +6,7 @@ import { palcosState, guardarPalcos } from "./palcos.js";
 import { garantirGabs } from "./gabinetes.js";
 import { eletricaState, loadEletrica } from "./eletrica.js";
 import { compState, loadComp } from "./composicao.js";
-import { autoState, setAuto, sinalState, loadSinal, trechosState, loadTrechos, vjState, loadVJ, genlockState, loadGenlock, hubState, loadHub, materiaisState, loadMateriais, oc, nextP, ports, routes, cellEl, activePort, applyOc, setActivePort, ksave, set_ports, set_routes, set_nextP, set_oc, set_activePort } from "./cabeamento.js";
+import { autoState, setAuto, sinalState, loadSinal, trechosState, loadTrechos, vjState, loadVJ, genlockState, loadGenlock, hubState, loadHub, materiaisState, loadMateriais, equipeState, loadEquipe, oc, nextP, ports, routes, cellEl, activePort, applyOc, setActivePort, ksave, set_ports, set_routes, set_nextP, set_oc, set_activePort } from "./cabeamento.js";
 import { commitAndReload } from "./telas.js";
 import { tById, pmsg, saveFile } from "./exportar.js";
 import { refreshM } from "./rig-edicao.js";
@@ -55,6 +55,7 @@ function palcoAberto() {
         programacaoVJ: vjState(), // palco com VJ (F6): cada processador precisa de programa, load-in e preview
         hub: hubState(), // HUB editado (null = o gerado do projeto)
         materiais: materiaisState(), // lista de materiais (F8): reserva por categoria e saídas por distro
+        equipe: equipeState(), // estimativa de equipe (F8), hipótese editável
         trechos: trechosState().filter(function (t) { return t.de !== "proc" || groups.some(function (g) { return g.id === t.para; }); })
       }
     };
@@ -206,6 +207,7 @@ export function applyProject(o) {
     loadGenlock(cab.genlock);
     loadHub(cab.hub);
     loadMateriais(cab.materiais);
+    loadEquipe(cab.equipe);
     loadTrechos(cab.trechos);
     setAuto(cab.distribuicao);
     set_activePort(ports[0].id);

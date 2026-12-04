@@ -1,5 +1,6 @@
 // Lista de materiais (node testes/materiais.mjs): o que cada parte do palco soma, a reserva por categoria e o CSV.
 import { listaDeMateriais, limpaMateriaisCfg, reservaDe, materiaisCsv, CATEGORIAS } from "../src/modules/materiais.js";
+import { estimarEquipe, limpaEquipeCfg } from "../src/modules/equipe.js";
 import { bancada } from "./util-projeto.mjs";
 
 const b = bancada("Lista de materiais");
@@ -61,5 +62,15 @@ b.igual(listaDeMateriais({}, null).linhas, [], "palco vazio: nada");
 const csv = materiaisCsv(l);
 b.igual(csv[0], ["Categoria", "Item", "Quantidade", "Reserva", "Total", "Observação"], "cabeçalho do CSV");
 b.igual(csv[1], ["Gabinetes", "INFiLED ER5.9", 432, 22, 454, ""], "linha do CSV com o nome da categoria");
+
+// ---- equipe (hipótese editável) ----
+let e = estimarEquipe({ gabinetes: 432, processadores: 2, vj: true, fibra: true, gerador: true }, null);
+b.igual(e.linhas.map(x => [x.id, x.sugerido, x.qtd]), [["montagem", 9, 9], ["sistema", 1, 1], ["midia", 1, 1], ["sinal", 1, 1], ["eletrica", 1, 1]], "Igloo com VJ, fibra e gerador: 432 ÷ 50 = 9 técnicos e um de cada");
+b.igual(e.total, 13, "total da equipe");
+e = estimarEquipe({ gabinetes: 432, processadores: 1 }, { gabPorTecnico: 100, ajustes: { sistema: 2, montagem: "x" }, extras: [{ nome: " Câmera ", n: 3 }, { nome: "", n: 1 }] });
+b.igual(e.linhas.map(x => [x.nome, x.qtd, x.ajustado]), [["Técnicos de montagem de LED", 5, false], ["Operador de sistema (processadores)", 2, true], ["VJ / operador de mídia", 0, false], ["Técnico de sinal (cabos e fibra)", 0, false], ["Eletricista", 0, false], ["Câmera", 3, true]], "parâmetro, ajuste por função e função acrescentada; ajuste inválido e função sem nome saem");
+b.igual(e.linhas[0].regra, "432 gabinetes ÷ 100 por técnico", "a regra fica à vista");
+b.igual(estimarEquipe({ gabinetes: 3 }, null).linhas[0].qtd, 1, "pelo menos um técnico com algum gabinete");
+b.igual(limpaEquipeCfg({ gabPorTecnico: 0 }).gabPorTecnico, 50, "parâmetro inválido volta ao padrão");
 
 b.fim();

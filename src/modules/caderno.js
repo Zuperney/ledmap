@@ -4,10 +4,11 @@
    aqui é o meio físico (F3): meio, comprimento e conversor de cada trecho, sobre o diagrama, guardados no cabeamento. */
 import { tiles, groups, res, nf, fmt, gname, blocosDe, CW, CH } from "./core.js";
 import { cabDe, cabNome, pitchMm } from "./gabinetes.js";
-import { ports, routes, cellEl, portState, limiteRota, pname, pcolor, sinalState, resumoScreens, usoProcessadores, diagRota, owners, avaliarTrechos, setTrecho, onTrechos, vjState, genlockState, hubState, problemasHub, trechoDe, materiaisState, setMateriais } from "./cabeamento.js";
+import { ports, routes, cellEl, portState, limiteRota, pname, pcolor, sinalState, resumoScreens, usoProcessadores, diagRota, owners, avaliarTrechos, setTrecho, onTrechos, vjState, genlockState, hubState, problemasHub, trechoDe, materiaisState, setMateriais, equipeState, setEquipe } from "./cabeamento.js";
 import { fluxoDasEntradas, verificarGenlock, sinalTxt } from "./fluxo.js";
 import { MEIOS, CONVERSORES, avaliarTrecho, saidaFibra } from "./meios.js";
 import { listaDeMateriais, materiaisCsv, CATEGORIAS } from "./materiais.js";
+import { estimarEquipe, MAX_EXTRAS } from "./equipe.js";
 import { ORIGENS, tipoPorId, origemPorId, papelPorId, nomeEntrada } from "./entradas.js";
 import { calcular } from "./eletrica.js";
 import { checagemPreShow } from "./checagem.js";
@@ -271,6 +272,70 @@ function secaoMateriais() {
   return box;
 }
 
+// o que a estimativa de equipe (equipe.js) usa do palco aberto
+export function dadosEquipe() {
+  var d = dadosMateriais();
+  return {
+    gabinetes: d.gabinetes.reduce(function (a, g) { return a + g.n; }, 0),
+    processadores: d.processadores.length,
+    vj: vjState(),
+    fibra: d.trechos.some(function (t) { return t.portas > 0 && t.meio.fibra; }),
+    gerador: d.energia.gerKVA > 0
+  };
+}
+
+function numIn(valor, foco, rotulo, fn, extra) {
+  var i = h("input");
+  i.type = "number"; i.min = "0"; i.step = "1"; i.inputMode = "numeric"; i.value = valor === null || valor === undefined ? "" : valor;
+  i.setAttribute("data-foco", foco); i.setAttribute("aria-label", rotulo);
+  if (extra) Object.keys(extra).forEach(function (k) { i[k] = extra[k]; });
+  i.addEventListener("change", function () { fn(i.value); });
+  return i;
+}
+
+// seção da equipe: a regra de cada função à vista, a quantidade editável (vazio volta à sugestão) e funções a mais
+function secaoEquipe() {
+  var cfg = equipeState(), est = estimarEquipe(dadosEquipe(), cfg), box = h("div", "r-meio r-eq");
+  var nova = function (mudar) { var c = JSON.parse(JSON.stringify(cfg)); mudar(c); setEquipe(c); };
+  var fr = h("div", "r-res"), lg = h("label", "");
+  lg.appendChild(h("span", "", "Gabinetes por técnico na montagem"));
+  lg.appendChild(numIn(cfg.gabPorTecnico, "eq:gab", "Gabinetes por técnico na montagem", function (v) { nova(function (c) { c.gabPorTecnico = v; }); }, { min: "1" }));
+  fr.appendChild(lg);
+  box.appendChild(fr);
+  var t = h("table", "r-tab r-trechos"), th = h("thead"), tr = h("tr"), tb = h("tbody");
+  ["Função", "Regra", "Sugerido", "Quantidade"].forEach(function (c, i) { tr.appendChild(h("th", i > 1 ? "num" : "", c)); });
+  th.appendChild(tr); t.appendChild(th);
+  est.linhas.forEach(function (l) {
+    var r = h("tr"), c0 = h("td");
+    if (l.extra) {
+      var k = Number(l.id.slice(1)), nm = h("input");
+      nm.type = "text"; nm.maxLength = 40; nm.value = l.nome; nm.className = "r-txt";
+      nm.setAttribute("data-foco", "eq:n" + k); nm.setAttribute("aria-label", "Nome da função");
+      nm.addEventListener("change", function () { nova(function (c) { if (nm.value.trim()) c.extras[k].nome = nm.value; else c.extras.splice(k, 1); }); });
+      c0.appendChild(nm);
+    } else c0.textContent = l.nome;
+    r.appendChild(c0);
+    r.appendChild(h("td", "", l.regra));
+    r.appendChild(h("td", "num", l.sugerido === null ? "—" : String(l.sugerido)));
+    var c3 = h("td", "num");
+    c3.appendChild(numIn(l.ajustado || l.extra ? l.qtd : "", "eq:q" + l.id, "Quantidade de " + l.nome, function (v) {
+      nova(function (c) { if (l.extra) c.extras[Number(l.id.slice(1))].n = v; else if (v === "") delete c.ajustes[l.id]; else c.ajustes[l.id] = v; });
+    }, l.extra ? {} : { placeholder: String(l.sugerido) }));
+    r.appendChild(c3);
+    tb.appendChild(r);
+  });
+  var rt = h("tr", "r-total"); rt.appendChild(h("td", "", "Total")); rt.appendChild(h("td")); rt.appendChild(h("td")); rt.appendChild(h("td", "num", est.total + (est.total === 1 ? " pessoa" : " pessoas"))); tb.appendChild(rt);
+  t.appendChild(tb);
+  var w = h("div", "tablewrap"); w.appendChild(t); box.appendChild(w);
+  if (cfg.extras.length < MAX_EXTRAS) {
+    var add = h("button", "btn r-edit", "+ Função"); add.type = "button";
+    add.addEventListener("click", function () { nova(function (c) { c.extras.push({ nome: "Nova função", n: 1 }); }); setTimeout(function () { var e = document.querySelector("[data-foco=\"eq:n" + cfg.extras.length + "\"]"); if (e) { e.focus(); e.select(); } }, 30); });
+    box.appendChild(add);
+  }
+  box.appendChild(h("p", "r-fonte", "Hipótese para conversar com a produção, não norma: as regras são simples e cada quantidade pode ser trocada (vazio volta à sugestão)."));
+  return box;
+}
+
 function dadosGabinetes() {
   var m = {};
   tiles.forEach(function (t) { var g = cabDe(t), n = res(t).n; if (!m[g.id]) m[g.id] = { g: g, n: 0 }; m[g.id].n += n; });
@@ -410,6 +475,7 @@ export function renderCaderno(claro) {
   }
 
   raiz.appendChild(secao("Lista de materiais", secaoMateriais()));
+  raiz.appendChild(secao("Equipe (hipótese)", secaoEquipe()));
 
   var gs = coletarCadeia(), linhas = [];
   gs.forEach(function (g) { g.portas.forEach(function (p) { linhas.push([p.nome, g.nome, p.cabs, nf(p.n), nf(p.load), nf(p.lim), p.pct + "%", p.txt]); }); });
