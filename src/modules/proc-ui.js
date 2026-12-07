@@ -2,7 +2,7 @@
 // Screen (painel Sinal do Cabeamento e aba Screen). O catálogo e as contas ficam em processadores.js. Na série H, os
 // cartões de cada slot se montam na vista do Montador (serie-h.js e serie-h-ui.js).
 import { groups, groupById, save, nf } from "./core.js";
-import { twoStep, renderCabling, vjState, setBackup } from "./cabeamento.js";
+import { twoStep, renderCabling, vjState, setBackup, usoProcessadores } from "./cabeamento.js";
 import { TIPOS, ORIGENS, PAPEIS, tipoPorId, proximoIdEntrada, nomeEntrada, verificarEntradas, MAX_ENTRADAS } from "./entradas.js";
 import { fluxoDasEntradas } from "./fluxo.js";
 import { sinalState } from "./cabeamento.js";
@@ -11,15 +11,18 @@ import { CATALOGO, modeloPorId, limpaProcessador, resolver } from "./processador
 import { slotsIniciais, migrarSlots, derivar, textoMontagem } from "./serie-h.js";
 import { abrirMontador, fecharMontador, soltarEscolha, mostrarAviso } from "./serie-h-ui.js";
 import { pmsg } from "./exportar.js";
+import { estadoDoProcessador } from "./equip-paineis.js";
+import { equipDoModelo } from "./equip-ui.js";
 
 // slotsForm: os cartões da série H no formulário (gravados só no Salvar); modeloForm: o modelo de quando foram montados
 var modal, atual = null, paraScreen = "", ents = [], prev = "", slotsForm = null, modeloForm = "", foraMsg = "";
 function $(id) { return document.getElementById(id); }
-// vistas da janela: "lista", "form" ou "rack" (o Montador, mais largo)
+// vistas da janela: "lista", "form" (mais largo, pelo painel traseiro) ou "rack" (o Montador, o mais largo)
 function vista(v) {
   if (v === true) v = "form"; else if (v === false) v = "lista";
   $("proc-v-lista").hidden = v !== "lista"; $("proc-v-form").hidden = v !== "form"; $("proc-v-rack").hidden = v !== "rack";
   modal.querySelector(".box").classList.toggle("mh-largo", v === "rack");
+  modal.querySelector(".box").classList.toggle("eq-largo", v === "form");
   if (v !== "rack") fecharMontador();
 }
 function lista() { return palcosState().processadores; }
@@ -219,7 +222,7 @@ function ficha() {
   var p = lerForm(), r = resolver(p), box = $("pr-ficha");
   box.textContent = "";
   desenharMontagem(m, r);
-  if (!r) return;
+  if (!r) { desenharEquip(m, null); return; }
   function linha(t) { var d = document.createElement("div"); d.textContent = t; box.appendChild(d); }
   linha(r.descricao + ": " + r.portas + " portas" + (r.reserva ? " (" + r.uteis + " para uso, " + r.reserva + " de reserva)" : "") + " · " + nf(r.capacidade) + " px" + (r.maxW ? " · máx. " + r.maxW + " × " + r.maxH + " px" : ""));
   if (r.cartao) linha("Cartão: " + r.cartao.nome + ", " + nf(r.cartao.capacidade) + " px e máx. " + r.cartao.maxW + " × " + r.cartao.maxH + " px por cartão. " + r.cartao.fibra);
@@ -233,6 +236,7 @@ function ficha() {
   var st = sinalState(), hzT = atual ? groups.filter(function (g) { return g.processador === atual.id; }).map(function (g) { return (st.sinalScreens[g.id] || st.sinal).hz; }) : [st.sinal.hz];
   var fx = fluxoDasEntradas(r, { hzTelas: hzT }), pe = verificarEntradas(r, { vj: vjState() }).concat(fx.problemas);
   $("pr-ent-err").textContent = pe.map(function (x) { return x.texto; }).join(" ");
+  desenharEquip(m, r, fx, pe);
   Array.prototype.forEach.call(document.querySelectorAll("#pr-entradas .pr-con"), function (el) {
     var x = fx.porEntrada[el.getAttribute("data-ent")];
     el.textContent = x ? [x.conector && "Conector: " + x.conector, x.adaptador].filter(Boolean).join(" · ") : "";
@@ -243,6 +247,18 @@ function ficha() {
   var usa = atual ? screensDe(atual.id) : [];
   if (usa.length) linha("Usado por: " + usa.join(", ") + ".");
   $("pr-err").textContent = p.reserva >= r.portas ? "A reserva precisa ser menor que as " + r.portas + " portas." : "";
+}
+
+// painel traseiro do modelo (equip-ui.js), com as portas acesas pelo uso das Screens do palco aberto (o processador já
+// gravado) e as entradas acesas no conector que o fluxo escolheu; o ponto do cabeçalho fica vermelho com erro
+function desenharEquip(m, r, fx, pe) {
+  var box = $("pr-equip");
+  box.textContent = "";
+  if (!m) return;
+  var uso = r && atual ? usoProcessadores().filter(function (u) { return u.id === atual.id; })[0] : null;
+  var erro = function (x) { return x.nivel === "erro"; }, alerta = (pe || []).some(erro) || !!(uso && uso.problemas.some(erro));
+  var fr = equipDoModelo(m, slotsForm, r ? estadoDoProcessador(r, uso, fx) : null, alerta);
+  if (fr) box.appendChild(fr);
 }
 
 // resumo da montagem no formulário (série H): os cartões por slot e os avisos

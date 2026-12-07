@@ -4,10 +4,10 @@
 // As regras e as contas ficam em serie-h.js; aqui só se desenha e se devolve os slots novos por aoMudar(slots).
 import { CARTOES_H, cartaoH, tipoCartao, layout, motivo, colocar, tirar, derivar, extensoes } from "./serie-h.js";
 import { cartaoPorId } from "./processadores.js";
+import { faceCartaoSVG } from "./equip-paineis.js";
+import { cabecalhoEquip } from "./equip-ui.js";
 
 var DE_ENTRADA = ["entrada", "audio", "io_auxiliar"], DE_SAIDA = ["saida_led", "saida_video"];
-var COR = { entrada: "#378add", audio: "#7f77dd", io_auxiliar: "#888780", saida_led: "#1d9e75", saida_video: "#d85a30", preview: "#ba7517" };
-var TAM = { hdmi: [22, 11], dp: [22, 11], minidp: [18, 9], dvi: [32, 11], vga: [28, 12], bnc: [14, 14], cvbs: [14, 14], rj45: [13, 13], sfp: [12, 16], "sfp+": [12, 16], sfp28: [12, 16], lc: [12, 16], sc: [12, 16], phoenix: [20, 11] };
 // slots vazios mostrados depois do último ocupado, nos chassis sem desenho físico (H9, H15, H20)
 var VAZIOS_A_MAIS = 2;
 
@@ -17,44 +17,8 @@ var drag = null;
 function fmt(n) { return Math.round(n).toLocaleString("pt-BR"); }
 function el(tag, cls, txt) { var e = document.createElement(tag); if (cls) e.className = cls; if (txt != null) e.textContent = txt; return e; }
 
-// ---- frente do cartão em SVG (conectores desenhados por tipo) ----
-function sym(f, x, y) {
-  var z = TAM[f] || [16, 10], w = z[0], h = z[1], y0 = y - h / 2, k = 'stroke="#c8c9cf" stroke-width="1" fill="#0d0e10"';
-  if (f === "hdmi") return '<path d="M' + x + "," + y0 + "h" + w + "v" + (h * 0.6) + "l-3," + (h * 0.4) + "h" + (-(w - 6)) + "l-3," + (-h * 0.4) + 'z" ' + k + "/>";
-  if (f === "dp" || f === "minidp") return '<path d="M' + x + "," + y0 + "h" + w + "v" + h + "h" + (-(w - 3)) + "l-3," + (-h * 0.4) + 'z" ' + k + "/>";
-  if (f === "dvi") return '<rect x="' + x + '" y="' + y0 + '" width="' + w + '" height="' + h + '" rx="1.5" ' + k + '/><path d="M' + (x + 4) + "," + y + " h" + (w - 12) + '" stroke="#c8c9cf" stroke-dasharray="1.5 1.5"/><rect x="' + (x + w - 6) + '" y="' + (y - 3) + '" width="4" height="6" fill="#c8c9cf"/>';
-  if (f === "vga") return '<path d="M' + x + "," + y0 + "h" + w + "l-3," + h + "h" + (-(w - 6)) + 'z" stroke="#c8c9cf" fill="#2f5fbf"/>';
-  if (f === "bnc" || f === "cvbs") return '<circle cx="' + (x + 7) + '" cy="' + y + '" r="6.5" ' + k + '/><circle cx="' + (x + 7) + '" cy="' + y + '" r="2.6" fill="#c8c9cf"/>';
-  if (f === "rj45") return '<rect x="' + x + '" y="' + y0 + '" width="' + w + '" height="' + h + '" rx="1.5" ' + k + '/><rect x="' + (x + 3.5) + '" y="' + (y0 + h - 4) + '" width="6" height="2.5" fill="#c8c9cf"/>';
-  if (f === "sfp" || f === "sfp+" || f === "sfp28" || f === "lc" || f === "sc") return '<rect x="' + x + '" y="' + y0 + '" width="' + w + '" height="' + h + '" rx="1.5" ' + k + '/><rect x="' + (x + 2) + '" y="' + (y0 + 3) + '" width="' + (w - 4) + '" height="' + (h - 6) + '" fill="#2a2b30"/>';
-  if (f === "phoenix") return [0, 1, 2].map(function (i) { return '<rect x="' + (x + i * 7) + '" y="' + y0 + '" width="6" height="' + h + '" rx="1" ' + k + "/>"; }).join("");
-  return '<rect x="' + x + '" y="' + y0 + '" width="' + w + '" height="' + h + '" rx="1.5" ' + k + "/>";
-}
-function esc(t) { return String(t).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/"/g, "&quot;"); }
-function lab(t, x, y) { return '<text x="' + x + '" y="' + y + '" text-anchor="middle" font-size="7.5" fill="#aeb0b8" font-family="system-ui,sans-serif">' + esc(t) + "</text>"; }
-
-function face(d) {
-  var u2 = d.u === 2, H = u2 ? 102 : 48, W = 260, s = '<svg class="mh-fp" viewBox="0 0 ' + W + " " + H + '" preserveAspectRatio="xMidYMid meet" role="img" aria-label="' + esc(d.n) + '"><rect x="0" y="0" width="5" height="' + H + '" fill="' + (COR[d.t] || "#888") + '"/>';
-  if (u2) {
-    var rj = d.p.filter(function (p) { return p.f === "rj45"; })[0], op = d.p.filter(function (p) { return p.f === "sfp" || p.f === "lc" || p.f === "sfp+"; });
-    var n = rj.q, c = n / 2, sp = 15, x0 = 18;
-    for (var r = 0; r < 2; r++) for (var i = 0; i < c; i++) s += sym("rj45", x0 + i * sp + (i >= c / 2 ? 9 : 0), 30 + r * 18);
-    s += lab("RJ45 1–" + n, x0 + (c * sp + 9) / 2, 84);
-    if (op.length) { var ox = x0 + c * sp + 9 + 16; op.forEach(function (p, j) { s += sym("sfp", ox, 24 + j * 26) + '<text x="' + (ox + 16) + '" y="' + (24 + j * 26 + 3) + '" font-size="7.5" fill="#aeb0b8" font-family="system-ui,sans-serif">OPT ' + (j + 1) + "</text>"; }); }
-  } else {
-    var gs = d.p.map(function (p) { var z = TAM[p.f] || [16, 10], q = Math.min(p.q, 8), cw = q * (z[0] + 5) - 5, lb = p.r.replace(/^(\D+?)\s*1[–-]\d+$/, "$1"); return { p: p, z: z, q: q, lb: lb, gw: Math.max(cw, lb.length * 3.9) }; });
-    var tot = gs.reduce(function (a, g) { return a + g.gw; }, 0) + (gs.length - 1) * 14, k = Math.min(1, (W - 26) / tot), x = 16;
-    gs.forEach(function (g) {
-      var cw = g.q * (g.z[0] + 5) - 5, sx = (g.gw - cw) / 2, inner = "";
-      for (var i = 0; i < g.q; i++) inner += sym(g.p.f, sx + i * (g.z[0] + 5), 17);
-      inner += lab(g.lb, g.gw / 2, 38);
-      s += '<g transform="translate(' + x + ',0) scale(' + k + ')">' + inner + "</g>";
-      x += (g.gw + 14) * k;
-    });
-  }
-  return s + "</svg>";
-}
-function faceEl(d) { var w = el("div", "mh-face"); w.innerHTML = face(d); w.appendChild(el("span", "mh-nm", d.n)); return w; }
+// ---- frente do cartão: a mesma do painel do processador (equip-paineis.js), com as peças de equip-pecas.js ----
+function faceEl(d) { var w = el("div", "mh-face"); w.innerHTML = faceCartaoSVG(d); w.appendChild(el("span", "mh-nm", d.n)); return w; }
 
 // ---- estado ----
 function temPreview() { return st.L.slots.some(function (s) { return s.aceita.indexOf("preview") >= 0; }); }
@@ -279,7 +243,10 @@ export function abrirMontador(raiz, m, slots, aoMudar) {
   h1.appendChild(st.els.nin); h2.appendChild(st.els.nout);
   st.els.lin = el("div"); st.els.lout = el("div");
   ls.appendChild(h1); ls.appendChild(st.els.lin); ls.appendChild(h2); ls.appendChild(st.els.lout);
-  [st.els.rack, st.els.met, st.els.ws, st.els.msg, dica, ls].forEach(function (x) { rackCol.appendChild(x); });
+  // o rack dentro da moldura dos equipamentos (equip-ui.js): cabeçalho com o modelo, chassi com as orelhas
+  var dev = el("div", "eq-dev eq-dev-rack"), cab = cabecalhoEquip({ titulo: m.modelo, info: L.fisico ? "Painel traseiro do " + m.modelo + " como no Montador série H." : "A ficha do " + m.modelo + " diz quantos cartões cabem, não onde fica cada slot: os slots são numerados em ordem." });
+  dev.appendChild(cab.top); dev.appendChild(cab.info); dev.appendChild(st.els.rack);
+  [dev, st.els.met, st.els.ws, st.els.msg, dica, ls].forEach(function (x) { rackCol.appendChild(x); });
   raiz.appendChild(libCol); raiz.appendChild(rackCol);
   desenharBiblioteca(); desenhar();
 }

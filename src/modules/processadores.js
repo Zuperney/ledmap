@@ -45,6 +45,20 @@ export const CARTOES = [
 var TAXAS_HDMI_VX = [23.98, 24, 25, 29.97, 30, 47.95, 48, 50, 56, 59.94, 60, 70, 71.93, 72, 75, 85, 100, 119.88, 120, 144];
 export const CATALOGO = [
   {
+    id: "vx400pro", grupo: "vx", fabricante: "NovaStar", modelo: "VX400 Pro", portas: 4, capacidade: 2600000, maxW: 10240, maxH: 8192,
+    entradas: ["1× HDMI 2.0 (com loop)", "2× HDMI 1.3", "1× 3G-SDI (com loop)", "1× USB 3.0 (mídia)", "OPT 1 (10G) como entrada ou saída"],
+    portasEntrada: [
+      { tipo: "hdmi", nome: "HDMI 2.0", qtd: 1, w: 4096, h: 2160, hz: 60, maxW: 8192, maxH: 8188, exemplos: [[4096, 2160, 60], [8192, 1080, 60], [1080, 8188, 60]], taxas: TAXAS_HDMI_VX },
+      { tipo: "hdmi", nome: "HDMI 1.3", qtd: 2, w: 1920, h: 1080, hz: 60, maxW: 2048, maxH: 2048, exemplos: [[1920, 1080, 60], [2048, 1080, 60], [1080, 2048, 60]], taxas: TAXAS_HDMI_VX.slice(0, -1) },
+      { tipo: "sdi", nome: "3G-SDI", qtd: 1, w: 1920, h: 1080, hz: 60, maxW: 1920, maxH: 1080, exemplos: [[1920, 1080, 60]] },
+      { tipo: "usb", nome: "USB 3.0 (mídia, 1920×1080@60 fixo)", qtd: 1 },
+      { tipo: "opt", nome: "OPT 1", qtd: 1 }
+    ],
+    fibra: "2 OPT: OPT 1 envia as portas 1–4 (ou é entrada); OPT 2 copia ou faz backup das 4 portas (ou é loop da OPT 1).",
+    redundancia: "Backup entre portas de rede, entre OPT e portas, entre fontes e entre aparelhos.",
+    fonte: "NovaStar VX400 Pro All-in-One Controller Specifications V1.0.1 (05/03/2025)"
+  },
+  {
     id: "vx600pro", grupo: "vx", fabricante: "NovaStar", modelo: "VX600 Pro", portas: 6, capacidade: 3900000, maxW: 10240, maxH: 8192,
     entradas: ["1× HDMI 2.0", "2× HDMI 1.3", "1× 3G-SDI", "1× USB 3.0 (mídia)", "OPT 1 (10G) como entrada ou saída"],
     portasEntrada: [

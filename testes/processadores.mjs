@@ -69,7 +69,9 @@ b.ok(ua2[0].problemas.some(p => /15 portas em uso, o processador tem 10/.test(p.
 
 // ---- escolha automática ----
 const s = p => { const r = sugerirProcessador(p); return r && (r.modelo + (r.cartoes ? "×" + r.cartoes : "")); };
-b.igual(s({ portas: 4, w: 1920, h: 1080 }), "vx600pro", "4 portas em 1920 × 1080: VX600 Pro");
+b.igual(s({ portas: 4, w: 1920, h: 1080 }), "vx400pro", "4 portas em 1920 × 1080: VX400 Pro");
+b.igual(s({ portas: 4, w: 2016, h: 1848 }), "vx600pro", "4 portas e 3,7 milhões de px passam dos 2,6 milhões do VX400 Pro: VX600 Pro");
+b.igual(s({ portas: 5, w: 1920, h: 1080 }), "vx600pro", "5 portas: VX600 Pro");
 b.igual([ri.w, ri.h], [2016, 1848], "retângulo do Igloo no canvas: 2016 × 1848 (3.725.568 px)");
 b.igual(s({ portas: minI, w: ri.w, h: ri.h }), "vx600pro", "Igloo pelo mínimo de área (5 portas, 3,7 milhões): VX600 Pro");
 b.igual(s({ portas: 7, w: ri.w, h: ri.h }), "vx1000", "Igloo pelas 7 portas do Contínuo: VX1000 (o app usa o maior entre mínimo e em uso)");
