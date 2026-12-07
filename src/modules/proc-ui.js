@@ -1,17 +1,27 @@
 // Processadores do projeto (Fase 3 do roadmap, F2): janela com a lista e o formulário, e a escolha do processador de cada
-// Screen (painel Sinal do Cabeamento e aba Screen). O catálogo e as contas ficam em processadores.js.
+// Screen (painel Sinal do Cabeamento e aba Screen). O catálogo e as contas ficam em processadores.js. Na série H, os
+// cartões de cada slot se montam na vista do Montador (serie-h.js e serie-h-ui.js).
 import { groups, groupById, save, nf } from "./core.js";
 import { twoStep, renderCabling, vjState, setBackup } from "./cabeamento.js";
 import { TIPOS, ORIGENS, PAPEIS, tipoPorId, proximoIdEntrada, nomeEntrada, verificarEntradas, MAX_ENTRADAS } from "./entradas.js";
 import { fluxoDasEntradas } from "./fluxo.js";
 import { sinalState } from "./cabeamento.js";
 import { palcosState, setProcessadores, proximoIdProcessador, onProcessadores } from "./palcos.js";
-import { CATALOGO, modeloPorId, cartaoPorId, limpaProcessador, resolver } from "./processadores.js";
+import { CATALOGO, modeloPorId, limpaProcessador, resolver } from "./processadores.js";
+import { slotsIniciais, migrarSlots, derivar, textoMontagem } from "./serie-h.js";
+import { abrirMontador, fecharMontador, soltarEscolha, mostrarAviso } from "./serie-h-ui.js";
 import { pmsg } from "./exportar.js";
 
-var modal, atual = null, paraScreen = "", ents = [], prev = "";
+// slotsForm: os cartões da série H no formulário (gravados só no Salvar); modeloForm: o modelo de quando foram montados
+var modal, atual = null, paraScreen = "", ents = [], prev = "", slotsForm = null, modeloForm = "", foraMsg = "";
 function $(id) { return document.getElementById(id); }
-function vista(form) { $("proc-v-lista").hidden = form; $("proc-v-form").hidden = !form; }
+// vistas da janela: "lista", "form" ou "rack" (o Montador, mais largo)
+function vista(v) {
+  if (v === true) v = "form"; else if (v === false) v = "lista";
+  $("proc-v-lista").hidden = v !== "lista"; $("proc-v-form").hidden = v !== "form"; $("proc-v-rack").hidden = v !== "rack";
+  modal.querySelector(".box").classList.toggle("mh-largo", v === "rack");
+  if (v !== "rack") fecharMontador();
+}
 function lista() { return palcosState().processadores; }
 // Screens ligadas ao processador; as que só têm o backup nele aparecem como "backup de …"
 function screensDe(id) {
@@ -100,23 +110,44 @@ function preencherModelos() {
   [["vx", "Tudo-em-um (VX)"], ["h", "Série H (modular, por cartão)"]].forEach(function (gr) {
     var og = document.createElement("optgroup"); og.label = gr[1];
     CATALOGO.filter(function (m) { return m.grupo === gr[0]; }).forEach(function (m) {
-      var o = document.createElement("option"); o.value = m.id; o.textContent = m.fabricante + " " + m.modelo + (m.grupo === "vx" ? " · " + m.portas + " portas" : " · até " + m.cartoesMax + " cartões");
+      var o = document.createElement("option"); o.value = m.id; o.textContent = m.fabricante + " " + m.modelo + (m.grupo === "vx" ? " · " + m.portas + " portas" : " · até " + m.cartoesMax + " cartões de saída");
       og.appendChild(o);
     });
     sel.appendChild(og);
   });
 }
 
-function preencherCartoes(m, valor) {
-  var sel = $("pr-cartao");
-  sel.textContent = "";
-  m.cartoesAceitos.forEach(function (id) { var c = cartaoPorId(id), o = document.createElement("option"); o.value = id; o.textContent = c.nome; sel.appendChild(o); });
-  sel.value = m.cartoesAceitos.indexOf(valor) >= 0 ? valor : m.cartoesAceitos[0];
-  $("pr-cartoes").max = m.cartoesMax;
+// ---- cartões da série H (Montador) ----
+// Ao trocar de modelo no formulário: de um H para outro, os cartões passam para o novo chassi (o que não couber é
+// avisado); de um VX para um H, o chassi começa com um cartão de saída LED.
+function slotsParaModelo(m) {
+  foraMsg = "";
+  if (!m || m.grupo !== "h") { slotsForm = null; modeloForm = m ? m.id : ""; return; }
+  if (modeloForm === m.id && slotsForm) return;
+  if (slotsForm) {
+    var mg = migrarSlots(m, slotsForm);
+    slotsForm = mg.slots;
+    if (mg.fora.length) foraMsg = "Não couberam no " + m.modelo + ": " + mg.fora.map(function (c) { return c.n; }).join(", ") + ".";
+  } else slotsForm = slotsIniciais(m, null, 1);
+  modeloForm = m.id;
+}
+
+function abrirRack() {
+  var m = modeloPorId($("pr-modelo").value);
+  if (!m || m.grupo !== "h") return;
+  $("pr-rack-tit").textContent = "Cartões do " + m.modelo;
+  vista("rack");
+  abrirMontador($("pr-rack"), m, slotsForm, function (s) { slotsForm = s; foraMsg = ""; });
+}
+function rackPronto() {
+  var m = modeloPorId($("pr-modelo").value);
+  if (m && !derivar(m, slotsForm).cartoes) { mostrarAviso("Coloque pelo menos um cartão de saída LED: é dele que saem as portas do processador."); return; }
+  vista("form"); ficha();
+  $("pr-montar").focus();
 }
 
 function lerForm() {
-  return limpaProcessador({ id: atual ? atual.id : proximoIdProcessador(), nome: $("pr-nome").value, modelo: $("pr-modelo").value, cartao: $("pr-cartao").value, cartoes: $("pr-cartoes").value, reserva: $("pr-reserva").value, entradas: ents, preview: prev });
+  return limpaProcessador({ id: atual ? atual.id : proximoIdProcessador(), nome: $("pr-nome").value, modelo: $("pr-modelo").value, slots: slotsForm, reserva: $("pr-reserva").value, entradas: ents, preview: prev });
 }
 
 // ---- entradas de vídeo (F6): editadas aqui, gravadas com o processador ao salvar ----
@@ -187,14 +218,17 @@ function ficha() {
   $("pr-h").hidden = !m || m.grupo !== "h";
   var p = lerForm(), r = resolver(p), box = $("pr-ficha");
   box.textContent = "";
+  desenharMontagem(m, r);
   if (!r) return;
   function linha(t) { var d = document.createElement("div"); d.textContent = t; box.appendChild(d); }
   linha(r.descricao + ": " + r.portas + " portas" + (r.reserva ? " (" + r.uteis + " para uso, " + r.reserva + " de reserva)" : "") + " · " + nf(r.capacidade) + " px" + (r.maxW ? " · máx. " + r.maxW + " × " + r.maxH + " px" : ""));
   if (r.cartao) linha("Cartão: " + r.cartao.nome + ", " + nf(r.cartao.capacidade) + " px e máx. " + r.cartao.maxW + " × " + r.cartao.maxH + " px por cartão. " + r.cartao.fibra);
   else linha("Fibra: " + m.fibra);
-  linha("Entradas: " + m.entradas.join(", ") + ".");
-  $("pr-ent-info").textContent = r.conectores ? "Pela ficha: " + TIPOS.filter(function (t) { return r.conectores[t.id]; }).map(function (t) { return r.conectores[t.id] + " " + t.nome; }).join(", ") + ". A origem diz de onde o sinal sai; cada origem vira um ponto da cadeia de sinal no Caderno."
-    : "Série H: as entradas dependem dos cartões de entrada instalados (" + m.entradas[0] + "). A origem diz de onde o sinal sai; cada origem vira um ponto da cadeia de sinal no Caderno.";
+  if (!r.montagem) linha("Entradas: " + m.entradas.join(", ") + ".");
+  var porTipo = r.conectores ? TIPOS.filter(function (t) { return r.conectores[t.id]; }).map(function (t) { return r.conectores[t.id] + " " + t.nome; }).join(", ") : "";
+  $("pr-ent-info").textContent = (r.montagem ? (porTipo ? "Pelos cartões de entrada: " + porTipo + "." : "Nenhum cartão de entrada no chassi: monte os cartões para ter onde ligar as fontes.")
+    : r.conectores ? "Pela ficha: " + porTipo + "."
+    : "Série H: as entradas dependem dos cartões de entrada instalados (" + m.entradas[0] + ").") + " A origem diz de onde o sinal sai; cada origem vira um ponto da cadeia de sinal no Caderno.";
   // taxas das telas que usam este processador no palco aberto (Hz da fonte × tela)
   var st = sinalState(), hzT = atual ? groups.filter(function (g) { return g.processador === atual.id; }).map(function (g) { return (st.sinalScreens[g.id] || st.sinal).hz; }) : [st.sinal.hz];
   var fx = fluxoDasEntradas(r, { hzTelas: hzT }), pe = verificarEntradas(r, { vj: vjState() }).concat(fx.problemas);
@@ -211,14 +245,31 @@ function ficha() {
   $("pr-err").textContent = p.reserva >= r.portas ? "A reserva precisa ser menor que as " + r.portas + " portas." : "";
 }
 
+// resumo da montagem no formulário (série H): os cartões por slot e os avisos
+function desenharMontagem(m, r) {
+  var box = $("pr-hres");
+  box.textContent = "";
+  if (!m || m.grupo !== "h") return;
+  var d = derivar(m, slotsForm), t = document.createElement("div");
+  t.className = "pr-hcart";
+  t.textContent = d.itens.length ? textoMontagem(m, slotsForm) : "Nenhum cartão no chassi.";
+  box.appendChild(t);
+  var info = document.createElement("div");
+  info.className = "pr-hinfo";
+  info.textContent = d.entradasUsadas + " de " + d.entradasMax + " slots de entrada · " + d.saidasUsadas + " de " + d.saidasMax + " de saída · cartões: " + String(d.consumo).replace(".", ",") + " W" + (d.pot ? " (o " + m.modelo + " fornece " + d.pot + " W)" : "");
+  box.appendChild(info);
+  d.avisos.concat(foraMsg ? [foraMsg] : []).forEach(function (a) { var w = document.createElement("div"); w.className = "pr-hav"; w.textContent = a; box.appendChild(w); });
+}
+
 function editar(p, sugestao) {
   atual = p || null;
   var base = p || sugestao || { modelo: "vx2000pro" };
   $("proc-tit").textContent = p ? "Processador" : "Novo processador";
   $("pr-modelo").value = modeloPorId(base.modelo) ? base.modelo : "vx2000pro";
   var m = modeloPorId($("pr-modelo").value);
-  if (m.grupo === "h") preencherCartoes(m, base.cartao);
-  $("pr-cartoes").value = base.cartoes || 1;
+  // série H: os cartões do processador, ou o chassi com os cartões de saída da sugestão (ou dos números antigos)
+  slotsForm = null; modeloForm = ""; foraMsg = "";
+  if (m.grupo === "h") { slotsForm = base.slots ? Object.assign({}, base.slots) : slotsIniciais(m, base.cartao, base.cartoes); modeloForm = m.id; }
   $("pr-nome").value = p ? p.nome : "";
   $("pr-reserva").value = p ? p.reserva : 0;
   ents = (p && p.entradas || []).map(function (e) { return Object.assign({}, e); });
@@ -231,6 +282,7 @@ function editar(p, sugestao) {
 function salvar() {
   var p = lerForm(), r = resolver(p);
   if (!r) { $("pr-err").textContent = "Escolha um modelo."; return; }
+  if (r.modelo.grupo === "h" && !p.slots) { $("pr-err").textContent = "Coloque pelo menos um cartão de saída LED (Montar os cartões…)."; return; }
   if (p.reserva >= r.portas) { ficha(); return; }
   var l = lista().filter(function (x) { return x.id !== p.id; }), i = atual ? lista().findIndex(function (x) { return x.id === p.id; }) : -1;
   if (i >= 0) l.splice(i, 0, p); else l.push(p);
@@ -263,13 +315,20 @@ export function abrirProcessadores(opcoes) {
   if (paraScreen) editar(null, opcoes.sugestao);
   else { atual = null; vista(false); desenharLista(); }
 }
-function fechar() { modal.hidden = true; atual = null; paraScreen = ""; }
+function fechar() { fecharMontador(); modal.hidden = true; atual = null; paraScreen = ""; slotsForm = null; modeloForm = ""; }
 
 export function init() {
   modal = $("proc-modal");
   preencherModelos();
-  $("pr-modelo").addEventListener("change", function () { var m = modeloPorId($("pr-modelo").value); if (m && m.grupo === "h") { preencherCartoes(m, $("pr-cartao").value); $("pr-cartoes").value = Math.min(m.cartoesMax, Number($("pr-cartoes").value) || 1); } ficha(); });
-  ["pr-cartao", "pr-cartoes", "pr-reserva", "pr-nome"].forEach(function (id) { $(id).addEventListener("input", ficha); $(id).addEventListener("change", ficha); });
+  $("pr-modelo").addEventListener("change", function () { slotsParaModelo(modeloPorId($("pr-modelo").value)); ficha(); });
+  ["pr-reserva", "pr-nome"].forEach(function (id) { $(id).addEventListener("input", ficha); $(id).addEventListener("change", ficha); });
+  $("pr-montar").addEventListener("click", abrirRack);
+  $("pr-rack-ok").addEventListener("click", rackPronto);
+  twoStep($("pr-rack-limpar"), "Limpar", "Tirar todos os cartões", function () {
+    var m = modeloPorId($("pr-modelo").value);
+    slotsForm = {};
+    abrirMontador($("pr-rack"), m, slotsForm, function (s) { slotsForm = s; foraMsg = ""; });
+  });
   $("proc-novo").addEventListener("click", function () { editar(null); });
   $("pr-ent-add").addEventListener("click", function () { novaEntrada({}); desenharEntradas(); ficha(); var l = $("pr-entradas").querySelectorAll("input"); if (l.length) l[l.length - 1].focus(); });
   $("pr-ent-vj").addEventListener("click", function () {
@@ -283,8 +342,15 @@ export function init() {
   $("pr-voltar").addEventListener("click", function () { if (paraScreen) { fechar(); return; } atual = null; vista(false); desenharLista(); });
   $("pr-ok").addEventListener("click", salvar);
   twoStep($("pr-del"), "Excluir", "Confirmar exclusão", excluir);
-  modal.addEventListener("click", function (e) { if (e.target === modal) fechar(); });
-  document.addEventListener("keydown", function (e) { if (e.key === "Escape" && !modal.hidden) { e.stopImmediatePropagation(); fechar(); } }, true);
+  // no Montador, tocar fora não fecha (um arrasto que termina fora da caixa perderia a montagem); Esc solta o cartão
+  // escolhido e, sem escolha, volta ao formulário
+  modal.addEventListener("click", function (e) { if (e.target === modal && $("proc-v-rack").hidden) fechar(); });
+  document.addEventListener("keydown", function (e) {
+    if (e.key !== "Escape" || modal.hidden) return;
+    e.stopImmediatePropagation();
+    if (!$("proc-v-rack").hidden) { if (!soltarEscolha()) rackPronto(); return; }
+    fechar();
+  }, true);
   onProcessadores(function () { if (!modal.hidden && !$("proc-v-lista").hidden) desenharLista(); });
 }
 

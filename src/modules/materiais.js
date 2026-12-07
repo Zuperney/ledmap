@@ -38,7 +38,7 @@ function fmtM(m) { return String(m).replace(".", ",") + " m"; }
 // d = {
 //   gabinetes: [{ nome, n, placa, placas }],
 //   jumpersDados: [{ gabinete (nome), n }],
-//   processadores: [{ descricao, nome, backup (só de backup) }],
+//   processadores: [{ descricao, nome, backup (só de backup), cartoes (série H montada: [{ nome, n }]) }],
 //   trechos: [{ screen, meio: { id, curto, fibra }, comprimento, conversor (nome ou ""), portas, noLed, noProc }],
 //   energia: { cabos: [{ conector, gabinetes }], gerKVA }
 // }, cfg = limpaMateriaisCfg(...). Devolve { linhas: [{ cat, item, qtd, reserva, total, obs }], circuitos }.
@@ -56,7 +56,11 @@ export function listaDeMateriais(d, cfg) {
     add("gabinete", g.nome, g.n);
     if (g.placa) add("placa", g.placa, g.n * (g.placas || 1), g.nome);
   });
-  (d.processadores || []).forEach(function (p) { add("processador", p.descricao, 1, p.nome + (p.backup ? " (backup)" : "")); });
+  (d.processadores || []).forEach(function (p) {
+    var dono = p.nome + (p.backup ? " (backup)" : "");
+    add("processador", p.descricao, 1, dono);
+    (p.cartoes || []).forEach(function (c) { add("processador", c.nome, c.n, dono); }); // cartões da série H montada
+  });
   (d.trechos || []).forEach(function (t) {
     if (!(t.portas > 0)) return;
     var med = t.comprimento ? fmtM(t.comprimento) : "a medir";

@@ -192,9 +192,9 @@
     <div id="proc-v-form" hidden>
       <h2 id="proc-tit">Processador</h2>
       <label class="fld">Modelo <select id="pr-modelo"></select></label>
-      <div class="two" id="pr-h">
-        <label class="fld">Cartão de saída <select id="pr-cartao"></select></label>
-        <label class="fld">Quantos cartões <input type="number" id="pr-cartoes" min="1" step="1" inputmode="numeric"></label>
+      <div class="pr-h" id="pr-h">
+        <div class="pr-hres" id="pr-hres"></div>
+        <button class="btn" id="pr-montar" type="button">Montar os cartões…</button>
       </div>
       <div class="two">
         <label class="fld">Nome (opcional) <input type="text" id="pr-nome" maxlength="40" autocomplete="off" placeholder="ex.: Arena principal"></label>
@@ -218,6 +218,16 @@
         <span class="sp"></span>
         <button class="btn" id="pr-voltar">Voltar</button>
         <button class="btn" id="pr-ok" aria-pressed="true">Salvar</button>
+      </div>
+    </div>
+    <div id="proc-v-rack" hidden>
+      <h2 id="pr-rack-tit">Cartões do chassi</h2>
+      <p class="sub">Monte o painel traseiro: os cartões de saída LED dão as portas do processador e os de entrada dão os conectores que as entradas de vídeo usam. Catálogo do Montador série H.</p>
+      <div id="pr-rack"></div>
+      <div class="acts">
+        <button class="btn" id="pr-rack-limpar" type="button">Limpar</button>
+        <span class="sp"></span>
+        <button class="btn" id="pr-rack-ok" type="button" aria-pressed="true">Pronto</button>
       </div>
     </div>
   </div>

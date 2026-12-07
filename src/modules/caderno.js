@@ -22,6 +22,7 @@ import { palcosState, setCenarios, onCenarios, setProgramacao, onProgramacao } f
 import { MAX_CENARIOS, proximoIdCenario, montarCenario, compararCenarios } from "./cenarios.js";
 import { histTick } from "./historico.js";
 import { resolver } from "./processadores.js";
+import { cartoesExtras, textoMontagem } from "./serie-h.js";
 import { paleta, desenharHub } from "./hub-desenho.js";
 import { saveFile, pmsg, csv } from "./exportar.js";
 
@@ -234,7 +235,8 @@ export function dadosMateriais() {
   palcosState().processadores.forEach(function (p) { var r = resolver(p); if (r) procR[r.id] = r; });
   rs.forEach(function (x) { if (x.processador) usados[x.processador] = "principal"; });
   rs.forEach(function (x) { if (x.backup && x.backup !== "mesmo" && !usados[x.backup]) usados[x.backup] = "backup"; });
-  Object.keys(usados).forEach(function (id) { var r = procR[id]; if (r) procs.push({ descricao: r.descricao, nome: r.nome, backup: usados[id] === "backup" }); });
+  // série H montada: os cartões de entrada, de saída de vídeo e de preview entram como itens (os de saída LED já estão na descrição)
+  Object.keys(usados).forEach(function (id) { var r = procR[id]; if (r) procs.push({ descricao: r.descricao, nome: r.nome, backup: usados[id] === "backup", cartoes: r.slots ? cartoesExtras(r.modelo, r.slots) : [] }); });
   // um cabo por porta, mais as de backup, no meio do trecho da Screen (sem Screen: cabo de rede, a medir)
   var trechos = rs.map(function (x) {
     var t = trechoDe(x.id), portas = x.usadas + x.backupPortas, av = avaliarTrecho(t, { usadas: portas, fibra: saidaFibra(x.proc), proc: x.proc ? x.proc.nome : "" });
@@ -808,9 +810,11 @@ export function renderCaderno(claro) {
     rs.map(function (r) { return [r.nome, nf(r.telas), nf(r.px), nf(r.limite), String(r.min), String(r.usadas), bkTxt(r), apagaTxt(r)]; }), ["", "num", "num", "num", "num", "num", "", ""])));
 
   var up = usoProcessadores();
-  if (up.length) F.processadores = (secao("Processadores", tabela(["Processador", "Modelo", "Screens", "Portas", "Retângulo / capacidade (px)", "Ficha"],
-    up.map(function (u) { var m = procR[u.id] ? procR[u.id].modelo : null; return [u.nome, u.descricao, u.screens.join(", "), u.usadas + " de " + u.uteis + (u.backup ? ", " + u.backup + " de backup" : "") + (u.reserva ? " (+" + u.reserva + " reserva)" : ""), nf(u.area) + " / " + nf(u.capacidade), m ? m.fonte : ""]; }),
-    ["", "", "", "num", "num", ""])));
+  // coluna Cartões só quando algum processador da série H tem os cartões montados (Montador, serie-h.js)
+  var comSlots = up.some(function (u) { return procR[u.id] && procR[u.id].slots; });
+  if (up.length) F.processadores = (secao("Processadores", tabela(["Processador", "Modelo", "Screens", "Portas", "Retângulo / capacidade (px)"].concat(comSlots ? ["Cartões"] : []).concat(["Ficha"]),
+    up.map(function (u) { var r = procR[u.id], m = r ? r.modelo : null; return [u.nome, u.descricao, u.screens.join(", "), u.usadas + " de " + u.uteis + (u.backup ? ", " + u.backup + " de backup" : "") + (u.reserva ? " (+" + u.reserva + " reserva)" : ""), nf(u.area) + " / " + nf(u.capacidade)].concat(comSlots ? [r && r.slots ? textoMontagem(m, r.slots) : "—"] : []).concat([m ? m.fonte : ""]); }),
+    ["", "", "", "num", "num"].concat(comSlots ? [""] : []).concat([""]))));
 
   // entradas de vídeo (F6): o que chega em cada processador, de onde, e o preview
   var linhasE = [];

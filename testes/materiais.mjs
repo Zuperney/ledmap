@@ -51,6 +51,18 @@ b.igual(l.linhas.find(x => x.cat === "placa").obs, "INFiLED ER5.9; Absen PL3.9 P
 b.igual(l.linhas.find(x => x.cat === "processador" && x.item === "VX1000").obs, "Reserva (backup)", "processador de backup marcado");
 b.igual(l.circuitos, 3, "um circuito por cabo de alimentação");
 
+// série H montada (Montador): os cartões de entrada, saída de vídeo e preview entram junto do processador
+const hm = listaDeMateriais({ processadores: [
+  { descricao: "H9 com 3× H_20xRJ45", nome: "Arena", cartoes: [{ nome: "Cartão de entrada 2xHDMI2.0", n: 2 }, { nome: "Cartão de saída de vídeo 4xDVI", n: 1 }] },
+  { descricao: "H2 com 1× H_20xRJ45", nome: "Lateral", cartoes: [{ nome: "Cartão de entrada 2xHDMI2.0", n: 1 }] }
+] }, null);
+b.igual(hm.linhas.map(x => [x.item, x.qtd, x.obs]), [
+  ["H9 com 3× H_20xRJ45", 1, "Arena"],
+  ["Cartão de entrada 2xHDMI2.0", 3, "Arena; Lateral"],
+  ["Cartão de saída de vídeo 4xDVI", 1, "Arena"],
+  ["H2 com 1× H_20xRJ45", 1, "Lateral"]
+], "cartões da série H somados entre processadores, com o dono na observação");
+
 // fibra sem saída no processador: conversor também do lado dele
 const h = listaDeMateriais({ trechos: [{ screen: "Arena", meio: MEIO.sm, comprimento: 300, conversor: "", portas: 15, noLed: 2, noProc: 2 }] }, null);
 b.igual(h.linhas.map(x => [x.item, x.qtd, x.obs]), [
