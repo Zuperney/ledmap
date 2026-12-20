@@ -85,6 +85,14 @@ body.p-desenho #view-m .stage, body.p-desenho #view-m .stage .scr { cursor: cros
 .alca-b { fill: var(--imag); stroke: var(--fg); stroke-width: 2; vector-effect: non-scaling-stroke; cursor: grab; }
 .alca-b:active { cursor: grabbing; }
 .alca-t { fill: var(--fg); font-family: var(--font-data); font-weight: 600; dominant-baseline: central; stroke: var(--panel); stroke-width: 0.08; paint-order: stroke; pointer-events: none; }
+/* cruz de mover (Selecionar): braços na cor do eixo, centro livre; as áreas de toque são largas e invisíveis */
+.cruz-braco { fill: currentColor; stroke: currentColor; stroke-linejoin: round; pointer-events: none; filter: drop-shadow(0 0 1.5px var(--panel)); }
+.cruz-braco.eixo-x { color: var(--eixo-x); } .cruz-braco.eixo-y { color: var(--eixo-y); } .cruz-braco.eixo-z { color: var(--eixo-z); }
+.cruz-braco.ativo { filter: drop-shadow(0 0 3px currentColor); }
+.cruz-c { fill: var(--panel); stroke: var(--fg); pointer-events: none; }
+.cruz-c.ativo { fill: var(--imag); }
+.cruz-hit { stroke: transparent; fill: transparent; pointer-events: all; cursor: grab; touch-action: none; }
+.cruz-hit[data-eixo="u"] { cursor: ew-resize; } .cruz-hit[data-eixo="v"] { cursor: ns-resize; } .cruz-hit[data-eixo=""] { cursor: move; }
 .vnav { display: inline-flex; gap: 2px; }
 /* largura fixa: o nome da vista muda (3D, Frente, Esquerda) e as setas não podem sair do lugar entre um clique e outro */
 .vnav #m-vista { width: 7.5em; flex: none; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; text-align: center; }

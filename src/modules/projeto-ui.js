@@ -4,7 +4,7 @@ import { tiles, res, nf, fmt } from "./core.js";
 import { twoStep, kflush } from "./cabeamento.js";
 import { pmsg } from "./exportar.js";
 import { KEY_PEND } from "./telas.js";
-import { calcular } from "./eletrica.js";
+import { calcularSeguro } from "./eletrica.js";
 import { listar, projetoAtivo, atualizarMeta, criarProjeto, duplicarProjeto, excluirProjeto, abrirProjeto } from "./projetos.js";
 import { temApi, salvar, abrir, infoArquivo, onArquivo } from "./arquivo.js";
 
@@ -21,7 +21,8 @@ function desenharResumo() {
   if (!box) return;
   var cab = 0, px = 0, kva = 0;
   tiles.forEach(function (t) { var q = res(t); cab += q.n; px += q.total; });
-  try { kva = calcular().total.kVA; } catch (e) {}
+  var elp = calcularSeguro();
+  if (elp) kva = elp.total.kVA;
   box.textContent = "";
   box.appendChild(bloco("Painéis", nf(tiles.length)));
   box.appendChild(bloco("Gabinetes", nf(cab)));

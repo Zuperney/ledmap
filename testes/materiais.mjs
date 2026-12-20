@@ -141,4 +141,11 @@ const muitos = listaDeCabos({ energia: Array.from({ length: 120 }, (_, i) => ({ 
 b.igual([muitos.linhas[0].num, muitos.linhas[119].num], ["E001", "E120"], "com 100 ou mais cabos, três dígitos");
 b.igual(listaDeCabos({}).linhas, [], "nada traçado: lista vazia");
 
+
+// fibra com backup: principal e backup em fibras e conversores separados (um corte não derruba os dois)
+lc = listaDeCabos({ screens: [{ nome: "Igloo", proc: "VX", meio: MEIO.sm, comprimento: 140, conversor: "CVT10 Pro-S", porConversor: 10, backup: "mesmo", portas: [P(1), P(2)] }] });
+b.igual(lc.linhas.filter(x => x.num[0] === "F").map(x => [x.de, x.para, x.obs]), [["VX · saída de fibra 1", "CVT10 Pro-S 1 no LED", "2 portas"], ["VX · saída de fibra 1 (backup)", "CVT10 Pro-S 2 no LED", "backup · 2 portas"]], "backup em fibra própria, com conversor próprio");
+lc = listaDeCabos({ screens: [{ nome: "Delay", proc: "VX", meio: MEIO.sm, comprimento: 140, conversor: "CVT10 Pro-S", porConversor: 10, backup: "outro", backupProc: "Reserva", portas: [P(1)] }] });
+b.igual(lc.linhas.find(x => x.num === "F02").de, "Reserva · saída de fibra 1 (backup)", "backup em outro processador: a fibra sai dele");
+
 b.fim();

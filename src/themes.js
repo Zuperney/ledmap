@@ -1,5 +1,6 @@
 /* Lista de temas e persistência da escolha. Os valores ficam em styles/themes.css. */
 export const THEMES = [
+  { id: "zangado", nome: "Zangado (escuro)", cor: "#14171e" },
   { id: "auto", nome: "Automático", cor: "#14202b" },
   { id: "claro", nome: "Claro", cor: "#eef1f4" },
   { id: "escuro", nome: "Escuro", cor: "#0e161d" },
@@ -11,7 +12,7 @@ export const THEMES = [
 ];
 const KEY = "ledmap-tema";
 export function temaSalvo() {
-  try { var v = localStorage.getItem(KEY); return THEMES.some(function (t) { return t.id === v; }) ? v : "auto"; } catch (e) { return "auto"; }
+  try { var v = localStorage.getItem(KEY); return THEMES.some(function (t) { return t.id === v; }) ? v : "zangado"; } catch (e) { return "zangado"; }
 }
 export function aplicarTema(id) {
   var t = THEMES.filter(function (x) { return x.id === id; })[0] || THEMES[0];

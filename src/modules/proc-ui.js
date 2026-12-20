@@ -1,4 +1,4 @@
-// Processadores do projeto (Fase 3 do roadmap, F2): janela com a lista e o formulário, e a escolha do processador de cada
+// Processadores do projeto (Fase 3 do roadmap, F2): aba com a lista, o catálogo de modelos e a ficha, e a escolha do processador de cada
 // Screen (painel Sinal do Cabeamento e aba Screen). O catálogo e as contas ficam em processadores.js. Na série H, os
 // cartões de cada slot se montam na vista do Montador (serie-h.js e serie-h-ui.js).
 import { groups, groupById, save, nf } from "./core.js";
@@ -11,18 +11,18 @@ import { CATALOGO, modeloPorId, limpaProcessador, resolver } from "./processador
 import { slotsIniciais, migrarSlots, derivar, textoMontagem } from "./serie-h.js";
 import { abrirMontador, fecharMontador, soltarEscolha, mostrarAviso } from "./serie-h-ui.js";
 import { pmsg } from "./exportar.js";
+import { curTab, showTab } from "./abas.js";
 import { estadoDoProcessador } from "./equip-paineis.js";
 import { equipDoModelo } from "./equip-ui.js";
 
 // slotsForm: os cartões da série H no formulário (gravados só no Salvar); modeloForm: o modelo de quando foram montados
-var modal, atual = null, paraScreen = "", ents = [], prev = "", slotsForm = null, modeloForm = "", foraMsg = "";
+var atual = null, paraScreen = "", abaAnterior = "m", ents = [], prev = "", slotsForm = null, modeloForm = "", foraMsg = "";
 function $(id) { return document.getElementById(id); }
-// vistas da janela: "lista", "form" (mais largo, pelo painel traseiro) ou "rack" (o Montador, o mais largo)
+// vistas da ficha: "lista" (nada aberto), "form" (a ficha) ou "rack" (o Montador, que ocupa a aba toda, sem a lista)
 function vista(v) {
   if (v === true) v = "form"; else if (v === false) v = "lista";
-  $("proc-v-lista").hidden = v !== "lista"; $("proc-v-form").hidden = v !== "form"; $("proc-v-rack").hidden = v !== "rack";
-  modal.querySelector(".box").classList.toggle("mh-largo", v === "rack");
-  modal.querySelector(".box").classList.toggle("eq-largo", v === "form");
+  $("proc-vazio").hidden = v !== "lista"; $("proc-v-form").hidden = v !== "form"; $("proc-v-rack").hidden = v !== "rack";
+  $("proc-wrap").classList.toggle("so-ficha", v === "rack");
   if (v !== "rack") fecharMontador();
 }
 function lista() { return palcosState().processadores; }
@@ -92,9 +92,10 @@ function avisarScreens() { ouvintesScreens.forEach(function (fn) { fn(); }); }
 function desenharLista() {
   var box = $("proc-lista");
   box.textContent = "";
+  $("proc-g-proj").textContent = "Neste projeto (" + lista().length + ")";
   lista().forEach(function (p) {
     var r = resolver(p), b = document.createElement("button");
-    b.type = "button"; b.className = "grow";
+    b.type = "button"; b.className = "grow" + (atual && atual.id === p.id ? " sel" : "");
     var nm = document.createElement("span"); nm.className = "nm"; nm.textContent = r ? r.nome : (p.nome || p.modelo);
     var sb = document.createElement("span"); sb.className = "sb";
     var usa = screensDe(p.id);
@@ -102,9 +103,31 @@ function desenharLista() {
       : "Modelo fora do catálogo desta versão: as Screens dele usam o máximo manual.";
     nm.appendChild(sb); b.appendChild(nm);
     b.addEventListener("click", function () { editar(p); });
-    box.appendChild(b);
+    var li = document.createElement("div"); li.className = "gv-linha"; li.appendChild(b);
+    box.appendChild(li);
   });
   if (!box.children.length) { var e = document.createElement("p"); e.className = "empty"; e.textContent = "Nenhum processador ainda. Sem processador, cada Screen usa o máximo manual de portas do painel Sinal."; box.appendChild(e); }
+}
+
+// catálogo de modelos (só leitura): "Usar" abre a ficha de um processador novo com aquele modelo
+function desenharModelos() {
+  var box = $("proc-modelos");
+  box.textContent = "";
+  $("proc-g-mod").textContent = "Modelos (" + CATALOGO.length + ")";
+  CATALOGO.forEach(function (m) {
+    var li = document.createElement("div"); li.className = "gv-linha";
+    var b = document.createElement("div"); b.className = "grow";
+    var nm = document.createElement("span"); nm.className = "nm"; nm.textContent = m.fabricante + " " + m.modelo;
+    var sb = document.createElement("span"); sb.className = "sb";
+    sb.textContent = m.grupo === "vx" ? "Tudo-em-um · " + m.portas + " portas · " + nf(m.capacidade) + " px · máx. " + m.maxW + " × " + m.maxH + " px"
+      : "Série H, modular · até " + m.cartoesMax + " cartões de saída";
+    nm.appendChild(sb); b.appendChild(nm); li.appendChild(b);
+    var u = document.createElement("button"); u.type = "button"; u.className = "btn"; u.textContent = "Usar";
+    u.title = "Abre a ficha de um processador novo com este modelo";
+    u.addEventListener("click", function () { paraScreen = ""; editar(null, { modelo: m.id, cartao: null, cartoes: 1 }); });
+    li.appendChild(u);
+    box.appendChild(li);
+  });
 }
 
 function preencherModelos() {
@@ -242,7 +265,7 @@ function ficha() {
     el.textContent = x ? [x.conector && "Conector: " + x.conector, x.adaptador].filter(Boolean).join(" · ") : "";
   });
   linha("Redundância: " + (r.cartao ? r.cartao.redundancia + " " : "") + m.redundancia);
-  if (r.pxPorta) linha("Px por porta pela ficha: " + nf(r.pxPorta[8]) + " (8 bits), " + nf(r.pxPorta[10]) + " (10 bits). O cabeamento usa o valor do painel Sinal.");
+  if (r.pxPorta) linha("Px por porta pela ficha: " + nf(r.pxPorta[8]) + " (8 bits), " + nf(r.pxPorta[10]) + " (10 bits). O cabeamento usa o menor entre esse valor e o do painel Sinal.");
   linha("Fonte: " + m.fonte + ".");
   var usa = atual ? screensDe(atual.id) : [];
   if (usa.length) linha("Usado por: " + usa.join(", ") + ".");
@@ -303,7 +326,7 @@ function salvar() {
   var l = lista().filter(function (x) { return x.id !== p.id; }), i = atual ? lista().findIndex(function (x) { return x.id === p.id; }) : -1;
   if (i >= 0) l.splice(i, 0, p); else l.push(p);
   if (!setProcessadores(l)) { $("pr-err").textContent = "Não consegui gravar neste navegador."; return; }
-  if (paraScreen) { escolherProcessador(paraScreen, p.id); pmsg(r.nome + " ligado à Screen."); paraScreen = ""; fechar(); return; }
+  if (paraScreen) { escolherProcessador(paraScreen, p.id); pmsg(r.nome + " ligado à Screen."); sair(); return; }
   pmsg(r.nome + (atual ? " atualizado." : " adicionado. Escolha a Screen dele no painel Sinal ou na aba Screen."));
   atual = null; vista(false); desenharLista();
 }
@@ -324,18 +347,24 @@ function excluir() {
 }
 
 // opcoes = { paraScreen: id da Screen que recebe o novo processador, sugestao: { modelo, cartao, cartoes } }
+// abre a aba; com paraScreen (vindo do "+ Novo processador…" de uma Screen) já abre a ficha, e ao salvar ou voltar
+// retorna à aba de onde veio
 export function abrirProcessadores(opcoes) {
   opcoes = opcoes || {};
   paraScreen = opcoes.paraScreen || "";
-  modal.hidden = false;
+  if (curTab !== "o") abaAnterior = curTab;
+  desenharLista(); desenharModelos();
+  showTab("o");
   if (paraScreen) editar(null, opcoes.sugestao);
-  else { atual = null; vista(false); desenharLista(); }
+  else { atual = null; vista(false); }
 }
-function fechar() { fecharMontador(); modal.hidden = true; atual = null; paraScreen = ""; slotsForm = null; modeloForm = ""; }
+function limparForm() { fecharMontador(); atual = null; paraScreen = ""; slotsForm = null; modeloForm = ""; vista(false); }
+// volta à aba de onde veio (processador criado para uma Screen)
+function sair() { limparForm(); desenharLista(); showTab(abaAnterior); }
 
 export function init() {
-  modal = $("proc-modal");
   preencherModelos();
+  desenharModelos();
   $("pr-modelo").addEventListener("change", function () { slotsParaModelo(modeloPorId($("pr-modelo").value)); ficha(); });
   ["pr-reserva", "pr-nome"].forEach(function (id) { $(id).addEventListener("input", ficha); $(id).addEventListener("change", ficha); });
   $("pr-montar").addEventListener("click", abrirRack);
@@ -346,6 +375,8 @@ export function init() {
     abrirMontador($("pr-rack"), m, slotsForm, function (s) { slotsForm = s; foraMsg = ""; });
   });
   $("proc-novo").addEventListener("click", function () { editar(null); });
+  // atalhos de qualquer aba: o botão do topo (ao lado dos gabinetes) e o item do menu ⋮
+  ["proc-top", "proc-open"].forEach(function (id) { var b = $(id); if (b) b.addEventListener("click", function () { abrirProcessadores(); }); });
   $("pr-ent-add").addEventListener("click", function () { novaEntrada({}); desenharEntradas(); ficha(); var l = $("pr-entradas").querySelectorAll("input"); if (l.length) l[l.length - 1].focus(); });
   $("pr-ent-vj").addEventListener("click", function () {
     if (!ents.some(function (e) { return e.papel === "programa"; })) novaEntrada({ rotulo: "Programa", papel: "programa" });
@@ -354,19 +385,16 @@ export function init() {
     desenharEntradas(); ficha();
   });
   $("pr-preview").addEventListener("change", function () { prev = $("pr-preview").value; ficha(); });
-  $("proc-fechar").addEventListener("click", fechar);
-  $("pr-voltar").addEventListener("click", function () { if (paraScreen) { fechar(); return; } atual = null; vista(false); desenharLista(); });
+  $("tab-o").addEventListener("click", function () { paraScreen = ""; desenharLista(); desenharModelos(); });
+  $("pr-voltar").addEventListener("click", function () { if (paraScreen) { sair(); return; } atual = null; vista(false); desenharLista(); });
   $("pr-ok").addEventListener("click", salvar);
   twoStep($("pr-del"), "Excluir", "Confirmar exclusão", excluir);
-  // no Montador, tocar fora não fecha (um arrasto que termina fora da caixa perderia a montagem); Esc solta o cartão
-  // escolhido e, sem escolha, volta ao formulário
-  modal.addEventListener("click", function (e) { if (e.target === modal && $("proc-v-rack").hidden) fechar(); });
+  // no Montador, Esc solta o cartão escolhido e, sem escolha, volta ao formulário
   document.addEventListener("keydown", function (e) {
-    if (e.key !== "Escape" || modal.hidden) return;
+    if (e.key !== "Escape" || $("view-o").hidden || $("proc-v-rack").hidden) return;
     e.stopImmediatePropagation();
-    if (!$("proc-v-rack").hidden) { if (!soltarEscolha()) rackPronto(); return; }
-    fechar();
+    if (!soltarEscolha()) rackPronto();
   }, true);
-  onProcessadores(function () { if (!modal.hidden && !$("proc-v-lista").hidden) desenharLista(); });
+  onProcessadores(function () { if (!$("view-o").hidden && $("proc-v-form").hidden && $("proc-v-rack").hidden) desenharLista(); });
 }
 

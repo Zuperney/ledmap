@@ -198,6 +198,15 @@ export function limpaProcessadores(l) {
   });
 }
 
+// px por porta que a ficha dá para o cartão de saída da instância ({ 8: px, 10: px }), sem montar a instância inteira
+// (é chamado a cada limite de porta). null = a ficha não dá (VX, ou cartão sem o número).
+export function pxPortaDaFicha(inst) {
+  var m = inst && modeloPorId(inst.modelo);
+  if (!m || m.grupo !== "h") return null;
+  var c = cartaoPorId(inst.cartao) || cartaoPorId(m.cartoesAceitos && m.cartoesAceitos[0]);
+  return c && c.pxPorta ? c.pxPorta : null;
+}
+
 // números de uma instância: { modelo, cartao, portas (todas), uteis (tirando a reserva), capacidade, maxW, maxH (só VX),
 // pxPorta (ficha), nome (o dado pelo usuário ou o do modelo), descricao }. null se o modelo não está no catálogo.
 export function resolver(inst) {

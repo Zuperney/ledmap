@@ -2,6 +2,7 @@
    Cada projeto guarda seus dados em localStorage sob o prefixo ledmap-p-<id>-. Trocar de projeto = recarregar a página. */
 const IDX = "ledmap-projetos";
 const ACT = "ledmap-ativo";
+const PROX = "ledmap-proximo-id"; // o próximo número de projeto: ids de projetos excluídos nunca voltam
 
 /* Modelo "Exemplo": o rig de IMAGs, Upstage e peças do C usado no desenvolvimento. */
 const EXEMPLO = {
@@ -31,10 +32,27 @@ let indice = [], ativoId = "";
 function ler(k) { try { return JSON.parse(localStorage.getItem(k) || "null"); } catch (e) { return null; } }
 function gravar(k, v) { try { localStorage.setItem(k, typeof v === "string" ? v : JSON.stringify(v)); return true; } catch (e) { return false; } }
 function k(id, base) { return "ledmap-p-" + id + "-" + base; }
+// Um id nunca é reaproveitado: a alça do arquivo (IndexedDB) e as chaves do projeto são por id, e um projeto novo com o id de
+// um excluído herdaria o arquivo dele (o Ctrl+S gravaria por cima).
 function novoId() {
-  var n = 1;
+  var n = 1, guardado = 0;
+  try { guardado = parseInt(localStorage.getItem(PROX) || "0", 10) || 0; } catch (e) {}
   indice.forEach(function (p) { n = Math.max(n, parseInt(String(p.id).slice(1), 10) + 1 || 1); });
+  n = Math.max(n, guardado);
+  gravar(PROX, String(n + 1));
   return "p" + n;
+}
+// apaga a alça do arquivo ligada ao projeto (arquivo.js a guarda no IndexedDB, por id); sem o banco, não há o que apagar
+function apagarAlca(id) {
+  try {
+    if (typeof indexedDB === "undefined") return;
+    var r = indexedDB.open("ledmap-arquivos", 1);
+    r.onupgradeneeded = function () { r.result.createObjectStore("alcas"); };
+    r.onsuccess = function () {
+      var db = r.result;
+      try { var tx = db.transaction("alcas", "readwrite"); tx.objectStore("alcas").delete(id); tx.oncomplete = tx.onerror = tx.onabort = function () { db.close(); }; } catch (e) { db.close(); }
+    };
+  } catch (e) {}
 }
 function salvarIndice() { gravar(IDX, indice); }
 
@@ -82,6 +100,7 @@ export function duplicarProjeto(id) {
 export function excluirProjeto(id) {
   indice = indice.filter(function (p) { return p.id !== id; });
   ["config", "cabos", "eletrica", "comp", "palcos", "arquivo"].forEach(function (b) { try { localStorage.removeItem(k(id, b)); } catch (e) {} });
+  apagarAlca(id);
   if (!indice.length) { indice = []; }
   salvarIndice();
   if (id === ativoId) { ativoId = indice.length ? indice[0].id : ""; gravar(ACT, ativoId); }
@@ -91,5 +110,8 @@ export function resumoDe(id) {
   var c = ler(k(id, "config")), n = c && Array.isArray(c.extras) ? c.extras.length : 0;
   return { telas: n };
 }
+// alças de projetos que não existem mais (de antes da correção): sai da lista junto com o banco, para nenhum id reaproveitado
+// encontrar o arquivo de outro projeto
+export function idsDosProjetos() { return indice.map(function (p) { return p.id; }); }
 export function ativoIdAtual() { return ativoId; }
 export function chaveDe(id, base) { return k(id, base); }

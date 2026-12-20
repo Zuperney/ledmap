@@ -58,8 +58,19 @@ export function checagemPreShow(d) {
   if (estoura.length) add("erro", "Elétrica", plural(estoura.length, "cabo de energia passa", "cabos de energia passam") + " da corrente do conector: " + lista(estoura.map(function (c) { return c.nome + " (" + Math.round(c.pct) + "%)"; })) + ".");
   var quente = cabos.filter(function (c) { return c.pct > 80 && c.pct <= 100; });
   if (quente.length) add("alerta", "Elétrica", plural(quente.length, "cabo de energia está", "cabos de energia estão") + " acima de 80% do conector (carga contínua): " + lista(quente.map(function (c) { return c.nome + " (" + Math.round(c.pct) + "%)"; })) + ".");
+  if (d.erroEletrica) add("erro", "Elétrica", "O cálculo da elétrica falhou (" + d.erroEletrica + "): cabos de energia, distros, gerador e fases não entram nos materiais, na lista de cabos nem nesta checagem.");
+  var gc = d.gabsAConfirmar || [];
+  if (gc.length) add("alerta", "Gabinetes", plural(gc.length, "gabinete usado tem", "gabinetes usados têm") + " dados a confirmar: " + lista(gc) + ". Confira potência, FP e tamanho no datasheet e salve a ficha na aba Gabinetes.");
+  var ft = d.fasesTotal || [];
+  if (ft.length > 1) {
+    var at = ft.map(function (f) { return f.A; }), mxt = Math.max.apply(null, at), mnt = Math.min.apply(null, at);
+    var dift = mxt > 0 ? Math.round((mxt - mnt) / mxt * 100) : 0;
+    if (dift > FASES_LIMITE) add("alerta", "Elétrica", "Palco inteiro: fases desequilibradas (" + ft.map(function (f) { return f.fase + " " + f.A + " A"; }).join(", ") + "; diferença de " + dift + "%).");
+  }
   (d.fases || []).forEach(function (s) {
     if (s.fases.length < 2) return;
+    // uma Screen com menos cabos que fases não tem como se equilibrar sozinha: vale o balanço do palco inteiro (acima)
+    if (s.fases.reduce(function (a, f) { return a + f.cabos; }, 0) < s.fases.length) return;
     var a = s.fases.map(function (f) { return f.A; }), mx = Math.max.apply(null, a), mn = Math.min.apply(null, a);
     if (mx <= 0) return;
     var dif = Math.round((mx - mn) / mx * 100);

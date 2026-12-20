@@ -3,7 +3,8 @@
 // Esquerda/Direita (fundo e altura, giro X), Topo (X e recuo, giro Y). A 3D mostra a montagem no espaço, no lugar do
 // desenho, e acompanha as edições do cartão; tocar num painel abre o cartão dele.
 // Ficam na barra lateral à direita do desenho, como num programa 3D: as 5 vistas (teclas 1 a 5) e, separado, o 3D
-// (tecla 0), que liga e desliga voltando para a última vista 2D.
+// (tecla 0), que liga e desliga voltando para a vista 2D mais perto da câmera. No 3D, tocar numa das 5 vistas (ou
+// as teclas 1 a 5) também sai do 3D, direto naquela vista; a câmera do 3D se escolhe pelo cubo do canto.
 import { save, set_vistaM, vistaM } from "./core.js";
 import { fitM } from "./rig.js";
 import { renderCabM, viewM } from "./rig-cabos.js";
@@ -21,7 +22,7 @@ var DICA = {
   topo: "olhando de cima: move em X e recuo, a alça gira em Y (abre em V ou L)",
   esq: "olhando da esquerda: move em fundo e altura, a alça gira em X (inclina)",
   dir: "olhando da direita: move em fundo e altura, a alça gira em X (inclina)",
-  "3d": "a montagem no espaço: toque num painel e ajuste posição e giro no cartão"
+  "3d": "a montagem no espaço: toque num painel e ajuste posição e giro no cartão · toque de novo aqui (ou numa das vistas) para voltar ao 2D"
 };
 var TODAS = ORDEM_VISTAS.concat(["3d"]);
 var CHAVE_3D = "ledmap-rig-3d"; // a vista 3D continua aberta depois das recargas (adicionar, excluir painel…)
@@ -102,13 +103,10 @@ export function alternar3D() {
 export function irParaVista(id) {
   if (id === "3d") {
     if (!em3D) setEm3D(true);
-  } else if (em3D) {
-    // no 3D, os ícones das vistas levam a câmera até elas (continua no 3D)
-    set_vistaM(id); save();
-    if (mod3D) mod3D.olhar3D(id);
-    atualizarNav();
-    return;
   } else {
+    // uma vista 2D: se o 3D está aberto, ele fecha e o desenho volta nessa vista (antes só levava a câmera,
+    // e o único jeito de sair era tocar no 3D de novo)
+    if (em3D) setEm3D(false);
     set_vistaM(id);
     fitM(); syncMPanel(); renderCabM(); save();
     if (viewM) viewM.enquadrar();

@@ -3,7 +3,7 @@
 // a "alça" do arquivo fica no IndexedDB, por projeto, e sobrevive às recargas. Onde a API não existe (celular, Firefox,
 // Safari), Salvar baixa o JSON como o Exportar de sempre e Abrir usa o Importar.
 import { buildProject } from "./projeto.js";
-import { projetoAtivo, ativoIdAtual, criarProjeto, atualizarMeta, abrirProjeto, chave, chaveDe } from "./projetos.js";
+import { projetoAtivo, ativoIdAtual, criarProjeto, atualizarMeta, abrirProjeto, chave, chaveDe, idsDosProjetos } from "./projetos.js";
 import { paraV3 } from "./modelo.js";
 import { saveFile, pmsg } from "./exportar.js";
 import { KEY_PEND } from "./telas.js";
@@ -103,7 +103,19 @@ export function abrir(alternativa) {
   });
 }
 
+// tira do banco as alças de projetos que já não existem (excluídos antes de o app apagar a alça junto)
+function limparAlcasOrfas() {
+  if (typeof indexedDB === "undefined") return;
+  var vivos = idsDosProjetos();
+  idb("readwrite", function (s) {
+    var c = s.openCursor();
+    c.onsuccess = function () { var cur = c.result; if (!cur) return; if (vivos.indexOf(cur.key) < 0) cur.delete(); cur.continue(); };
+    return c;
+  }).catch(function () {});
+}
+
 export function init() {
+  limparAlcasOrfas();
   document.addEventListener("keydown", function (e) {
     if ((e.ctrlKey || e.metaKey) && !e.altKey && (e.key === "s" || e.key === "S")) {
       e.preventDefault();

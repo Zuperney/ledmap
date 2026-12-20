@@ -1,6 +1,6 @@
 // Catálogo de processadores (node testes/processadores.mjs): os números das fichas da NovaStar, a instância do projeto,
 // o uso por Screen (portas, capacidade, largura e altura) e a escolha automática, com os dois palcos do Prime Rock.
-import { CATALOGO, CARTOES, modeloPorId, cartaoPorId, limpaProcessador, limpaProcessadores, resolver, usoDosProcessadores, sugerirProcessador } from "../src/modules/processadores.js";
+import { CATALOGO, CARTOES, modeloPorId, cartaoPorId, limpaProcessador, limpaProcessadores, resolver, usoDosProcessadores, sugerirProcessador, pxPortaDaFicha } from "../src/modules/processadores.js";
 import { lerProjeto, celulasDoProjeto, pixelsTotais, bancada } from "./util-projeto.mjs";
 
 const b = bancada("Processadores");
@@ -82,5 +82,9 @@ b.igual(s({ portas: 25, w: 3840, h: 2160 }), "h2×2", "25 portas: H2 com 2 cart�
 b.igual(s({ portas: 10, w: 7000, h: 4300 }), "h5×3", "30 milhões de px: H5 com 3 cartões");
 b.igual(s({ portas: 101, w: 3840, h: 2160 }), "h15×6", "101 portas: H15 com 6 cartões");
 b.igual(s({ portas: 401, w: 3840, h: 2160 }), null, "acima do maior chassi: sem sugestão");
+
+
+// px por porta da ficha, para o limite do cabeamento (o menor entre ele e o do painel Sinal)
+b.igual([pxPortaDaFicha({ modelo: "h9", cartao: "H_20xRJ45" }), pxPortaDaFicha({ modelo: "vx1000" }), pxPortaDaFicha(null)], [{ 8: 650000, 10: 320000 }, null, null], "ficha dá px por porta só na série H com cartão de RJ45");
 
 b.fim();

@@ -50,4 +50,11 @@ r = avaliarTrecho({ de: "proc", para: "g1", meio: "sm", conversor: "cvt10pro-s" 
 b.igual([r.noLed, r.noProc], [1, null], "sem processador: conversores no processador ficam em aberto");
 b.igual(avaliarTrecho(null, {}).problemas, [], "trecho vazio: nada a apontar");
 
+
+// conversores do backup não dividem os do principal
+const vxBk = resolver({ id: "p1", modelo: "vx1000" });
+const semBk = avaliarTrecho({ de: "proc", para: "g1", meio: "sm", conversor: "cvt10pro-s", comprimento: 100 }, { usadas: 10, fibra: saidaFibra(vxBk) });
+const comBk = avaliarTrecho({ de: "proc", para: "g1", meio: "sm", conversor: "cvt10pro-s", comprimento: 100 }, { usadas: 10, backup: 10, fibra: saidaFibra(vxBk) });
+b.igual([semBk.noLed, comBk.noLed], [1, 2], "10 portas + 10 de backup: dois conversores no LED, não um");
+
 b.fim();

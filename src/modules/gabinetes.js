@@ -5,7 +5,7 @@
 // pb = consumo no preto (W), fp = fator de potência, conector/amp = conector de energia e corrente nominal (A),
 // fonte = de onde vieram os dados (datasheet, revisão, link). Os de fábrica não têm fonte: confira sempre no datasheet
 // do fabricante antes de dimensionar um evento real. Exportar e importar a biblioteca: gab-arquivo.js.
-const SEMENTE = [
+export const SEMENTE = [
   { id: "1",  marca: "ROE",         nome: "ROE CB5 Outdoor",       rx: 104, ry: 208, mw: 0.6,   mh: 1.2,   peso: 13.5, pw: 650, pb: 98, fp: 0.9, conector: "PowerCON TRUE1", amp: 16 },
   { id: "2",  marca: "Absen",       nome: "Absen A2.9 Pro",        rx: 256, ry: 144, mw: 0.745, mh: 0.419, peso: 6.2,  pw: 250, pb: 50, fp: 0.85, conector: "PowerCON TRUE1", amp: 16 },
   { id: "3",  marca: "Unilumin",    nome: "Unilumin Upanel 2.6",   rx: 192, ry: 192, mw: 0.5,   mh: 0.5,   peso: 8.0,  pw: 200, pb: 42, fp: 0.9, conector: "PowerCON TRUE1", amp: 16 },
@@ -44,8 +44,24 @@ export function limpaGab(g) {
     peso: num(g.peso, 0, 500, 0), pw: num(g.pw, 0, 10000, 0), pb: num(g.pb, 0, 10000, 0), fp: num(g.fp, 0.3, 1, 0.9),
     conector: typeof g.conector === "string" ? g.conector.trim().slice(0, 40) : "", amp: num(g.amp, 1, 125, 16),
     fonte: typeof g.fonte === "string" ? g.fonte.trim().slice(0, 160) : "",
-    placa: placa, placas: placa ? Math.round(num(g.placas, 1, 16, 1)) : 0
+    placa: placa, placas: placa ? Math.round(num(g.placas, 1, 16, 1)) : 0,
+    tensao: Math.round(num(g.tensao, 12, 480, 220)), ano: anoOk(g.ano), lotes: limpaLotes(g.lotes),
+    aconf: g.aconf === true, origem: typeof g.origem === "string" && /^[\w.×-]{1,24}$/.test(g.origem) ? g.origem : ""
   };
+}
+
+function anoOk(v) { return Math.round(num(v, 1990, 2100, 0)); }
+// lotes do gabinete: nome obrigatório (até 40), ano 1990 a 2100 (0 = não informado), observação até 120; no máximo 20
+function limpaLotes(l) {
+  if (!Array.isArray(l)) return [];
+  var r = [];
+  l.forEach(function (x) {
+    if (r.length >= 20 || !x || typeof x !== "object") return;
+    var nome = typeof x.nome === "string" ? x.nome.trim().slice(0, 40) : "";
+    if (!nome) return;
+    r.push({ nome: nome, ano: anoOk(x.ano), obs: typeof x.obs === "string" ? x.obs.trim().slice(0, 120) : "" });
+  });
+  return r;
 }
 
 function carregar() {

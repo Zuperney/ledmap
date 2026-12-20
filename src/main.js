@@ -4,6 +4,8 @@ import "./styles/base.css";
 import "./styles/compact.css";
 import "./styles/shell.css";
 import { iniciarTemas } from "./themes.js";
+// dentro do Electron a janela não tem moldura (ver electron/main.cjs): a barra de cima vira a barra de título
+if (/Electron/.test(navigator.userAgent)) document.documentElement.classList.add("app-janela");
 import { init as init_core } from "./modules/core.js";
 import { init as init_rig } from "./modules/rig.js";
 import { init as init_canvas } from "./modules/canvas.js";

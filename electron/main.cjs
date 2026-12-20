@@ -22,7 +22,11 @@ if (!app.requestSingleInstanceLock()) {
       height: 900,
       minWidth: 900,
       minHeight: 600,
-      backgroundColor: "#14202b", // a cor do tema, evita um clarão branco antes de o app desenhar
+      backgroundColor: "#14171E", // a cor do tema Zangado, evita um clarão branco antes de o app desenhar
+      // barra de título escondida, com os botões do Windows sobre o nosso cabeçalho (igual ao Zangado Files);
+      // a altura bate com a de .top em src/styles/shell.css (html.app-janela)
+      titleBarStyle: "hidden",
+      titleBarOverlay: { color: "#10131A", symbolColor: "#99A0B0", height: 52 },
       title: "Led Map",
       icon: path.join(__dirname, "..", "build", "icon.png"),
       autoHideMenuBar: true,

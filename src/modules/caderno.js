@@ -14,7 +14,7 @@ import { PUBLICOS, PAPEIS, ESCALAS, MARGEM_MM, MAX_ITENS_CHECK, publicoPorId, no
 import { desenharPlanta, medidaPlanta, MARGENS_MM } from "./planta.js";
 import { lerGrade, porHorario, viradas, conflitos, linhaDoTempo } from "./programacao.js";
 import { ORIGENS, tipoPorId, origemPorId, papelPorId, nomeEntrada } from "./entradas.js";
-import { calcular, eletricaState } from "./eletrica.js";
+import { calcularSeguro, erroEletrica, eletricaState } from "./eletrica.js";
 import { voltNome } from "./eletrica-calc.js";
 import { checagemPreShow } from "./checagem.js";
 import { projetoAtivo } from "./projetos.js";
@@ -239,11 +239,12 @@ export function dadosMateriais() {
   Object.keys(usados).forEach(function (id) { var r = procR[id]; if (r) procs.push({ descricao: r.descricao, nome: r.nome, backup: usados[id] === "backup", cartoes: r.slots ? cartoesExtras(r.modelo, r.slots) : [] }); });
   // um cabo por porta, mais as de backup, no meio do trecho da Screen (sem Screen: cabo de rede, a medir)
   var trechos = rs.map(function (x) {
-    var t = trechoDe(x.id), portas = x.usadas + x.backupPortas, av = avaliarTrecho(t, { usadas: portas, fibra: saidaFibra(x.proc), proc: x.proc ? x.proc.nome : "" });
+    var t = trechoDe(x.id), portas = x.usadas + x.backupPortas, av = avaliarTrecho(t, { usadas: x.usadas, backup: x.backupPortas, fibra: saidaFibra(x.proc), proc: x.proc ? x.proc.nome : "" });
     return { screen: x.nome, meio: av.meio, comprimento: t.comprimento, conversor: av.conversor ? av.conversor.nome : "", portas: portas, noLed: av.noLed, noProc: av.noProc || 0 };
   });
   var cabos = [], ger = 0;
-  try { var el = calcular(); ger = el.total.ger; el.screens.forEach(function (s) { s.cabos.forEach(function (c) { cabos.push({ conector: c.conector, gabinetes: c.cells.length }); }); }); } catch (e) {}
+  var el = calcularSeguro();
+  if (el) { ger = el.total.ger; el.screens.forEach(function (s) { s.cabos.forEach(function (c) { cabos.push({ conector: c.conector, gabinetes: c.cells.length }); }); }); }
   return { gabinetes: gabinetes, jumpersDados: Object.keys(jd).map(function (k) { return { gabinete: k, n: jd[k] }; }), processadores: procs, trechos: trechos, energia: { cabos: cabos, gerKVA: ger } };
 }
 
@@ -295,7 +296,7 @@ export function dadosCabos() {
   });
   var screens = rs.map(function (x) {
     var t = trechoDe(x.id), f = saidaFibra(x.proc), portas = x.usadas + x.backupPortas;
-    var av = avaliarTrecho(t, { usadas: portas, fibra: f, proc: x.proc ? x.proc.nome : "" });
+    var av = avaliarTrecho(t, { usadas: x.usadas, backup: x.backupPortas, fibra: f, proc: x.proc ? x.proc.nome : "" });
     return {
       nome: x.nome, proc: x.proc ? x.proc.nome : "", meio: av.meio, comprimento: t.comprimento, conversor: av.conversor ? av.conversor.nome : "",
       porConversor: f ? f.porConversor : 10, semFibraNoProc: av.noProc > 0, portas: porG[x.id] || [],
@@ -303,7 +304,8 @@ export function dadosCabos() {
     };
   });
   var energia = [];
-  try { calcular().screens.forEach(function (s) { s.cabos.forEach(function (c) { energia.push({ screen: s.nome, n: c.n, conector: c.conector, fase: c.fase, primeiro: rotGab(c.cells[0]), gabinetes: c.cells.length }); }); }); } catch (e) {}
+  var elc = calcularSeguro();
+  if (elc) elc.screens.forEach(function (s) { s.cabos.forEach(function (c) { energia.push({ screen: s.nome, n: c.n, conector: c.conector, fase: c.fase, primeiro: rotGab(c.cells[0]), gabinetes: c.cells.length }); }); });
   return { screens: screens, energia: energia };
 }
 
@@ -395,7 +397,7 @@ function procTexto(procs) {
 function retratoAtual(id, nome) {
   var dm = dadosMateriais(), px = 0, el = { total: { kVA: 0, ger: 0 } }, chk = checagemPreShow(dadosChecagem());
   tiles.forEach(function (t) { px += res(t).total; });
-  try { el = calcular(); } catch (e) {}
+  el = calcularSeguro() || el;
   var portas = resumoScreens(groups).reduce(function (a, x) { return a + x.usadas + x.backupPortas; }, 0);
   return montarCenario(id, {
     nome: nome, palco: palcosState().ativo.nome, data: hojeLocal(),
@@ -568,7 +570,7 @@ function secaoPlanta(vista, cfg) {
 // o que o checklist antes de energizar (folhas.js) usa do palco aberto
 function dadosChecklist(cfg) {
   var chk = checagemPreShow(dadosChecagem()), el = null, dm = dadosMateriais(), lc = listaDeCabos(dadosCabos());
-  try { el = calcular(); } catch (e) {}
+  el = calcularSeguro();
   var nums = function (p) { return lc.linhas.filter(function (l) { return l.num[0] === p; }).map(function (l) { return l.num; }); };
   var conv = dm.trechos.reduce(function (a, t) { return a + (t.portas > 0 && t.meio.fibra ? (t.noLed || 0) + (t.noProc || 0) : 0); }, 0);
   return {
@@ -741,12 +743,17 @@ export function dadosChecagem() {
     });
   });
   d.telas = tiles.map(function (t) { return { nome: t.id + " · " + t.name, fora: !!fora[t.id], sobreposta: !!sob[t.id] }; });
-  try {
-    calcular().screens.forEach(function (s) {
+  var aconf = {};
+  tiles.forEach(function (t) { var g = cabDe(t); if (g.aconf) aconf[g.nome] = 1; });
+  d.gabsAConfirmar = Object.keys(aconf);
+  var elx = calcularSeguro();
+  if (elx) {
+    elx.screens.forEach(function (s) {
       d.fases.push({ screen: s.nome, fases: s.fases });
       s.cabos.forEach(function (c) { d.cabosEnergia.push({ nome: "cabo " + c.n + " de " + s.nome, pct: c.pct }); });
     });
-  } catch (e) {}
+    d.fasesTotal = elx.total.fases;
+  } else d.erroEletrica = erroEletrica();
   return d;
 }
 
@@ -778,7 +785,8 @@ export function renderCaderno(claro) {
   raiz.appendChild(painelPdf(cfg));
   var pj = projetoAtivo() || {}, gabs = dadosGabinetes(), cab = 0, px = 0, peso = 0, kva = 0, pw = 0;
   tiles.forEach(function (t) { var q = res(t), g = cabDe(t); cab += q.n; px += q.total; peso += q.n * g.peso; pw += q.n * g.pw; });
-  try { kva = calcular().total.kVA; } catch (e) {}
+  var elk = calcularSeguro();
+  if (elk) kva = elk.total.kVA;
 
   var capa = h("section", "r-capa");
   capa.appendChild(h("h2", "", pj.nome || "Projeto"));

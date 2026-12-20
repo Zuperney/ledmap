@@ -72,4 +72,16 @@ const arena = checagemPreShow({ margem: 90, portas, semPorta: 0, screens: [{ nom
 b.igual([arena.erros, arena.alertas], [0, 1], "Arena: nenhum erro, um alerta (margem)");
 b.igual(arena.itens[0].nomes.length, 15, "Arena: as 15 portas no alerta de margem");
 
+
+// erro da elétrica nunca some em silêncio; fases do palco inteiro
+const ee = checagemPreShow({ erroEletrica: "x is not defined" });
+b.igual([ee.erros, /cálculo da elétrica falhou/.test(ee.itens[0].texto)], [1, true], "cálculo da elétrica que falha vira erro na checagem");
+const palcoDesq = checagemPreShow({ fasesTotal: [{ fase: "RS", A: 0 }, { fase: "R", A: 30 }, { fase: "S", A: 10 }], fases: [{ screen: "A", fases: [{ fase: "R", A: 10, cabos: 1 }, { fase: "S", A: 0, cabos: 0 }, { fase: "T", A: 0, cabos: 0 }] }] });
+b.igual([palcoDesq.alertas, /Palco inteiro/.test(palcoDesq.itens[0].texto)], [1, true], "fases do palco inteiro desequilibradas; Screen de um cabo só não alerta sozinha");
+
+// gabinete com dados a confirmar
+const gc1 = checagemPreShow({ gabsAConfirmar: ["P4.8 120×120"] });
+b.igual([gc1.alertas, /P4\.8 120×120/.test(gc1.itens[0].texto), /a confirmar/.test(gc1.itens[0].texto)], [1, true, true], "gabinete a confirmar em uso vira alerta com o nome");
+b.igual([checagemPreShow({ gabsAConfirmar: [] }).alertas, checagemPreShow({}).alertas], [0, 0], "sem gabinete a confirmar: nenhum alerta");
+
 b.fim();

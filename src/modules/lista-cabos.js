@@ -5,7 +5,9 @@
 // Screen, na ordem das portas:
 // - cabo de rede direto: um cabo por porta, do processador ao primeiro gabinete, com o comprimento do trecho (F3);
 // - fibra: uma fibra duplex por conversor, com o comprimento do trecho; cabos curtos do conversor no LED a cada primeiro
-//   gabinete e, quando o processador não tem saída de fibra, do processador ao conversor do lado dele;
+//   gabinete e, quando o processador não tem saída de fibra, do processador ao conversor do lado dele. O backup tem
+//   fibras e conversores próprios (o mesmo conversor e a mesma fibra para o principal e o backup cairiam juntos num
+//   corte), saindo do processador de backup quando for outro;
 // - backup de porta: o cabo de backup sai do último gabinete de cada porta e volta ao processador (o mesmo ou o de
 //   backup), pelo mesmo trecho;
 // - energia: um cabo por linha da Elétrica, da distro ao primeiro gabinete da linha (comprimento a medir: o app não
@@ -39,13 +41,17 @@ export function listaDeCabos(d) {
       ligs.forEach(function (l) { add("Cabo de rede (Cat6)", "S", l.de, l.gab, comp, s.nome, l.bk ? "backup (loop)" : ""); });
       return;
     }
-    var cv = s.conversor || "Conversor", por = s.porConversor > 0 ? s.porConversor : 10, q = Math.ceil(ligs.length / por);
-    for (var k = 0; k < q; k++) {
-      var grupo = ligs.slice(k * por, (k + 1) * por), nLed = cv + " " + (k + 1) + " no LED", nProc = cv + " " + (k + 1) + " no processador";
-      if (s.semFibraNoProc) grupo.forEach(function (l, j) { add("Cabo de rede curto", "S", l.de, nProc + " · porta " + (j + 1), "curto", s.nome, l.bk ? "backup (loop)" : ""); });
-      add(s.meio.curto + " duplex", "F", s.semFibraNoProc ? nProc : proc + " · saída de fibra " + (k + 1), nLed, comp, s.nome, grupo.length + (grupo.length === 1 ? " porta" : " portas"));
-      grupo.forEach(function (l, j) { add("Cabo de rede curto", "S", nLed + " · porta " + (j + 1), l.gab, "curto", s.nome, l.bk ? "backup de " + l.porta : l.porta); });
-    }
+    var cv = s.conversor || "Conversor", por = s.porConversor > 0 ? s.porConversor : 10, seq = 0;
+    // principal e backup em fibras separadas; o backup em outro processador sai das saídas dele
+    [{ bk: false, procF: proc }, { bk: true, procF: s.backup === "outro" && s.backupProc ? s.backupProc : proc }].forEach(function (parte) {
+      var lista = ligs.filter(function (l) { return l.bk === parte.bk; }), q = Math.ceil(lista.length / por);
+      for (var k = 0; k < q; k++) {
+        var grupo = lista.slice(k * por, (k + 1) * por), n = ++seq, nLed = cv + " " + n + " no LED", nProc = cv + " " + n + " no processador";
+        if (s.semFibraNoProc) grupo.forEach(function (l, j) { add("Cabo de rede curto", "S", l.de, nProc + " · porta " + (j + 1), "curto", s.nome, l.bk ? "backup (loop)" : ""); });
+        add(s.meio.curto + " duplex", "F", s.semFibraNoProc ? nProc : parte.procF + " · saída de fibra " + (k + 1) + (parte.bk ? " (backup)" : ""), nLed, comp, s.nome, (parte.bk ? "backup · " : "") + grupo.length + (grupo.length === 1 ? " porta" : " portas"));
+        grupo.forEach(function (l, j) { add("Cabo de rede curto", "S", nLed + " · porta " + (j + 1), l.gab, "curto", s.nome, l.bk ? "backup de " + l.porta : l.porta); });
+      }
+    });
   });
   (d.energia || []).forEach(function (e) {
     add("Cabo de alimentação · " + (e.conector || "conector do gabinete"), "E", "Distro" + (e.fase ? " (fase " + e.fase + ")" : ""), e.primeiro, null, e.screen, "linha " + e.n + " · " + e.gabinetes + (e.gabinetes === 1 ? " gabinete" : " gabinetes"));
