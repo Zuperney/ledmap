@@ -19,6 +19,30 @@
 </head>
 <body>
 <div class="toast" id="toast" role="status" hidden></div>
+<div class="modal" id="cfg-modal" role="dialog" aria-modal="true" aria-labelledby="cfg-title" hidden>
+  <div class="box cfg-box">
+    <h2 id="cfg-title">Configurações</h2>
+    <p class="hint">Preferências do app. As do projeto ficam em Sinal (bits, Hz) e Energia (premissas).</p>
+    <section class="cfg-sec"><h3 class="cap">Aparência</h3>
+      <label class="fld">Tema de cores <select id="theme-sel" aria-label="Tema de cores"></select></label></section>
+    <section class="cfg-sec"><h3 class="cap">Biblioteca</h3>
+      <div class="acts"><button class="btn" id="gab-open">Gabinetes…</button><button class="btn" id="proc-open">Processadores e entradas…</button></div></section>
+    <section class="cfg-sec"><h3 class="cap">Dados</h3>
+      <div class="acts"><button class="btn" id="paste-open">Colar / copiar JSON…</button></div></section>
+    <section class="cfg-sec"><h3 class="cap">Atalhos</h3>
+      <dl class="cfg-keys">
+        <dt>Ctrl+K</dt><dd>Buscar qualquer comando</dd>
+        <dt>Ctrl+Z / Ctrl+Y</dt><dd>Desfazer / refazer</dd>
+        <dt>Ctrl+S</dt><dd>Salvar o projeto</dd>
+        <dt>V H R P N M C</dt><dd>Ferramentas do Palco</dd>
+        <dt>F2</dt><dd>Editar o painel selecionado</dd>
+        <dt>Ctrl+D</dt><dd>Duplicar o painel</dd>
+        <dt>Delete</dt><dd>Excluir a seleção</dd>
+        <dt>Esc</dt><dd>Fechar janela ou sair da tela cheia</dd>
+      </dl></section>
+    <div class="acts"><button class="btn" id="cfg-fechar">Fechar</button></div>
+  </div>
+</div>
 <div class="modal" id="add-modal" role="dialog" aria-modal="true" aria-labelledby="add-title" hidden>
   <div class="box">
     <h2 id="add-title">Adicionar painel</h2>
@@ -141,15 +165,15 @@
     <div class="tabs" role="tablist" aria-label="Áreas" id="tabs">
       <button class="tab" id="tab-p" role="tab" aria-selected="false" aria-controls="view-p"><span class="st-n">1</span><svg class="st-i" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 6a2 2 0 0 1 2-2h4l2 2h6a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2z"/></svg><span class="st-t">Projeto</span></button>
       <button class="tab" id="tab-m" role="tab" aria-selected="true" aria-controls="view-m"><span class="st-n">2</span><svg class="st-i" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3l9 5-9 5-9-5z"/><path d="M3 13l9 5 9-5"/></svg><span class="st-t">Palco</span></button>
-      <button class="tab" id="tab-x" role="tab" aria-selected="false" title="Endereçamento: Screen (mapa de pixels), Cabeamento e Composição"><span class="st-n">3</span><svg class="st-i" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="5" cy="6" r="2"/><circle cx="19" cy="6" r="2"/><circle cx="12" cy="18" r="2"/><path d="M7 6h10M6 8l5 8M18 8l-5 8"/></svg><span class="st-t">Endereçamento</span></button>
+      <button class="tab" id="tab-x" role="tab" aria-selected="false" title="Sinal: Screen (mapa de pixels), Cabeamento e Composição"><span class="st-n">3</span><svg class="st-i" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="5" cy="6" r="2"/><circle cx="19" cy="6" r="2"/><circle cx="12" cy="18" r="2"/><path d="M7 6h10M6 8l5 8M18 8l-5 8"/></svg><span class="st-t">Sinal</span></button>
       <!-- os modos do Endereçamento: continuam como vistas próprias, escolhidas pela barra de modos de cada uma -->
       <button class="tab" id="tab-c" role="tab" aria-selected="false" aria-controls="view-c" hidden>Screen</button>
       <button class="tab" id="tab-k" role="tab" aria-selected="false" aria-controls="view-k" hidden>Cabeamento</button>
       <button class="tab" id="tab-n" role="tab" aria-selected="false" aria-controls="view-n" hidden>Composição</button>
-      <button class="tab" id="tab-e" role="tab" aria-selected="false" aria-controls="view-e"><span class="st-n">4</span><svg class="st-i" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M13 2L4 14h7l-1 8 9-12h-7z"/></svg><span class="st-t">Elétrica</span></button>
-      <button class="tab" id="tab-r" role="tab" aria-selected="false" aria-controls="view-r"><span class="st-n">5</span><svg class="st-i" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 3h9l4 4v14H6z"/><path d="M14 3v5h5M9 13h7M9 17h7"/></svg><span class="st-t">Caderno</span></button>
-      <button class="tab" id="tab-g" title="Gabinetes: biblioteca" role="tab" aria-selected="false" aria-controls="view-g"><svg class="st-i" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="8" height="8" rx="1"/><rect x="13" y="3" width="8" height="8" rx="1"/><rect x="3" y="13" width="8" height="8" rx="1"/><rect x="13" y="13" width="8" height="8" rx="1"/></svg><span class="st-t">Gabinetes</span></button>
-      <button class="tab" id="tab-o" title="Processadores: projeto e modelos" role="tab" aria-selected="false" aria-controls="view-o"><svg class="st-i" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="2" y="6" width="20" height="12" rx="1.5"/><path d="M6 10v4M9.5 10v4M13 10v4"/><circle cx="18" cy="12" r="1.2"/></svg><span class="st-t">Processadores</span></button>
+      <button class="tab" id="tab-e" role="tab" aria-selected="false" aria-controls="view-e"><span class="st-n">4</span><svg class="st-i" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M13 2L4 14h7l-1 8 9-12h-7z"/></svg><span class="st-t">Energia</span></button>
+      <button class="tab" id="tab-r" role="tab" aria-selected="false" aria-controls="view-r"><span class="st-n">5</span><svg class="st-i" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 3h9l4 4v14H6z"/><path d="M14 3v5h5M9 13h7M9 17h7"/></svg><span class="st-t">Entrega</span></button>
+      <button class="tab" id="tab-g" hidden title="Gabinetes: biblioteca" role="tab" aria-selected="false" aria-controls="view-g"><svg class="st-i" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="8" height="8" rx="1"/><rect x="13" y="3" width="8" height="8" rx="1"/><rect x="3" y="13" width="8" height="8" rx="1"/><rect x="13" y="13" width="8" height="8" rx="1"/></svg><span class="st-t">Gabinetes</span></button>
+      <button class="tab" id="tab-o" hidden title="Processadores: projeto e modelos" role="tab" aria-selected="false" aria-controls="view-o"><svg class="st-i" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="2" y="6" width="20" height="12" rx="1.5"/><path d="M6 10v4M9.5 10v4M13 10v4"/><circle cx="18" cy="12" r="1.2"/></svg><span class="st-t">Processadores</span></button>
     </div>
     <span class="sp"></span>
     <div class="dd pal-dd">
@@ -167,19 +191,11 @@
         <input type="file" id="pal-file" accept=".json,application/json" hidden>
       </div>
     </div>
-    <button class="btn ico" id="gab-top" aria-label="Biblioteca de gabinetes" title="Biblioteca de gabinetes"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="8" height="8" rx="1"/><rect x="13" y="3" width="8" height="8" rx="1"/><rect x="3" y="13" width="8" height="8" rx="1"/><rect x="13" y="13" width="8" height="8" rx="1"/></svg></button>
-    <button class="btn ico" id="proc-top" aria-label="Processadores e entradas" title="Processadores e entradas"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="2" y="6" width="20" height="12" rx="1.5"/><path d="M6 10v4M9.5 10v4M13 10v4"/><circle cx="18" cy="12" r="1.2"/></svg></button>
+    <button class="btn ico" id="gab-top" hidden aria-label="Biblioteca de gabinetes" title="Biblioteca de gabinetes"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="8" height="8" rx="1"/><rect x="13" y="3" width="8" height="8" rx="1"/><rect x="3" y="13" width="8" height="8" rx="1"/><rect x="13" y="13" width="8" height="8" rx="1"/></svg></button>
+    <button class="btn ico" id="proc-top" hidden aria-label="Processadores e entradas" title="Processadores e entradas"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="2" y="6" width="20" height="12" rx="1.5"/><path d="M6 10v4M9.5 10v4M13 10v4"/><circle cx="18" cy="12" r="1.2"/></svg></button>
     <button class="btn" id="undo" aria-label="Desfazer" title="Desfazer (Ctrl+Z)" disabled>↶</button>
     <button class="btn" id="redo" aria-label="Refazer" title="Refazer (Ctrl+Y)" disabled>↷</button>
-    <div class="dd">
-      <button class="btn" id="menu-btn" aria-haspopup="true" aria-label="Menu">⋮</button>
-      <div class="dd-m right" hidden>
-        <button class="mi" id="gab-open">Gabinetes…</button>
-        <button class="mi" id="proc-open">Processadores e entradas…</button>
-        <button class="mi" id="paste-open">Colar / copiar JSON…</button>
-        <label class="mi snap" data-keep>Tema <select id="theme-sel" aria-label="Tema de cores"></select></label>
-      </div>
-    </div>
+    <button class="btn ico" id="cfg-btn" aria-haspopup="dialog" aria-label="Configurações" title="Configurações (tema, atalhos, biblioteca, dados)"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg></button>
     <input type="file" id="proj-file" accept=".json,application/json" hidden>
   </div>
   <details class="paste" id="paste" hidden>
@@ -208,6 +224,11 @@
       </div>
       <label class="fld">Observações <textarea id="p-obs" rows="4" maxlength="2000"></textarea></label>
       <div class="egrid" id="p-resumo"></div>
+    </div>
+    <div class="card" id="p-biblioteca">
+      <h3 class="cap">Biblioteca</h3>
+      <p class="note">Gabinetes e processadores: os nativos vêm com o app e você cadastra os seus. Valem para todos os projetos.</p>
+      <div class="bar"><button class="btn" id="p-lib-gab">Gabinetes…</button><button class="btn" id="p-lib-proc">Processadores e entradas…</button></div>
     </div>
     <div class="bar">
       <button class="btn" id="p-salvar" title="Grava o projeto no arquivo dele (Ctrl+S); na primeira vez, pergunta onde" hidden>Salvar</button>
@@ -420,15 +441,33 @@
     </div>
   </section>
 
-  <section class="view" id="view-r" role="tabpanel" aria-labelledby="tab-r" hidden>
+  <section class="view r-rel" id="view-r" role="tabpanel" aria-labelledby="tab-r" hidden>
     <div class="r-barra">
-      <h2>Caderno</h2>
+      <h2>Entrega</h2>
+      <div class="seg" role="group" aria-label="Modo da Entrega">
+        <button class="btn" id="r-m-rel" type="button" aria-pressed="true" title="Só o relatório, como vai no PDF">Relatório</button>
+        <button class="btn" id="r-m-ed" type="button" aria-pressed="false" title="Mostra os editores: equipe, cenários, programação, trechos de cabo e a montagem do PDF por folhas">Editar e montar PDF</button>
+      </div>
       <span class="sp"></span>
-      <button class="btn" id="r-print" title="Abre a impressão: escolha “Salvar como PDF” para gerar o arquivo">Imprimir / salvar PDF</button>
-      <button class="btn" id="r-png" title="O diagrama da cadeia de sinal em imagem">Diagrama (PNG)</button>
-      <button class="btn" id="r-csv" title="Lista de portas com carga e estado">Portas (CSV)</button>
-      <button class="btn" id="r-mat" title="Lista de materiais com a reserva">Materiais (CSV)</button>
-      <button class="btn" id="r-cabos" title="Lista de cabos numerada, com De, Para e comprimento">Cabos (CSV)</button>
+      <div class="dd">
+        <button class="btn dd-b" id="r-exportar" aria-haspopup="true">Exportar ▾</button>
+        <div class="dd-m right" hidden>
+          <div class="cap">Documento</div>
+          <button class="mi" id="r-print" title="Abre a impressão: escolha “Salvar como PDF” para gerar o arquivo">Caderno em PDF (imprimir)</button>
+          <button class="mi" id="r-png" title="O diagrama da cadeia de sinal em imagem">Diagrama da cadeia (PNG)</button>
+          <div class="cap">Listas</div>
+          <button class="mi" id="r-csv" title="Lista de portas com carga e estado">Portas (CSV)</button>
+          <button class="mi" id="r-mat" title="Lista de materiais com a reserva">Materiais (CSV)</button>
+          <button class="mi" id="r-cabos" title="Lista de cabos numerada, com De, Para e comprimento">Cabos (CSV)</button>
+          <button class="mi" data-clica="m-lay-csv">Layout dos painéis (CSV)</button>
+          <div class="cap">Imagens do palco</div>
+          <button class="mi" data-clica="m-export">Pixel map (PNG)</button>
+          <button class="mi" data-clica="m-lay-png">Layout (PNG)</button>
+          <button class="mi" data-clica="m-laycab-png">Layout + cabeamento (PNG)</button>
+          <div class="cap">Outros programas</div>
+          <button class="mi" data-clica="m-mvr">Cena 3D (MVR: Vectorworks, grandMA3)</button>
+        </div>
+      </div>
     </div>
     <div id="r-root" class="r-root"></div>
   </section>
@@ -510,7 +549,7 @@
         <p class="p-nada" id="m-nada">Nada selecionado. Toque num painel no desenho ou em Camadas.</p>
     <aside class="mcard" id="m-card" hidden aria-label="Painel selecionado">
       <div id="mc-um">
-        <div class="mc-head"><span class="n" id="mc-n"></span><input type="text" id="mc-nome" maxlength="40" autocomplete="off" aria-label="Nome do painel"><button class="btn mc-x" id="mc-fechar" aria-label="Fechar">✕</button></div>
+        <div class="mc-head"><span class="n" id="mc-n"></span><input type="text" id="mc-nome" maxlength="40" autocomplete="off" aria-label="Nome do painel"><button class="btn mc-x" id="mc-fechar" aria-label="Fechar"><svg class="ic" viewBox="0 0 16 16" width="12" height="12" aria-hidden="true"><path d="M3.5 3.5l9 9M12.5 3.5l-9 9" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" fill="none"/></svg></button></div>
         <div class="mc-tags" id="mc-tags"></div>
         <p class="mc-info" id="mc-info"></p>
         <p class="mc-info mc-palco" id="mc-palco" title="Onde a frente do painel fica no palco, com o giro: X da esquerda para a direita, altura do chão e recuo (positivo = para trás, negativo = à frente)"></p>
@@ -520,27 +559,35 @@
           <label>Altura (m) <input type="number" id="mc-h" step="0.05" min="0.05" inputmode="decimal"></label>
           <label title="Onde está o pin do painel (o ponto que não se move ao girar nem ao mudar a medida)"><span id="m-x-l">Pin X (m)</span> <input type="number" id="m-x" step="0.05" inputmode="decimal"></label>
           <label title="Altura do pin a partir do chão (com o pin embaixo, é a altura da borda de baixo)"><span id="m-y-l">Pin altura (m)</span> <input type="number" id="m-y" step="0.05" inputmode="decimal"></label>
-          <label title="Recuo do pin (positivo = para trás)"><span id="mc-z-l">Pin recuo (m)</span> <input type="number" id="mc-z" step="0.05" inputmode="decimal" placeholder="0"></label>
           <label>Screen <select id="mc-scr" aria-label="Screen do painel"></select></label>
+        </div>
+        <details class="mc-mais" id="mc-mais"><summary>Mais: recuo, giro e pin</summary>
+        <div class="mc-campos">
+          <label title="Recuo do pin (positivo = para trás)"><span id="mc-z-l">Pin recuo (m)</span> <input type="number" id="mc-z" step="0.05" inputmode="decimal" placeholder="0"></label>
           <label title="Inclina para frente ou para trás (ajuste na vista Esquerda ou Direita)">Giro X (°) <input type="number" id="mc-rx" step="1" inputmode="decimal" placeholder="0"></label>
           <label title="Abre como lateral em V ou L (ajuste na vista Topo)">Giro Y (°) <input type="number" id="mc-ry" step="1" inputmode="decimal" placeholder="0"></label>
           <label title="Gira no próprio plano (ajuste na vista Frente)">Giro Z (°) <input type="number" id="mc-rz" step="1" inputmode="decimal" placeholder="0"></label>
           <label title="Ponto do painel onde ele é preso: a posição é a dele, e o giro e a medida acontecem em volta dele. Trocar o pin não tira o painel do lugar">Pin <select id="mc-pv" aria-label="Pin do painel"></select></label>
         </div>
+        </details>
         <div class="mc-acts">
           <button class="btn" id="m-prop">Editar</button>
-          <button class="btn" id="m-rec" aria-pressed="false" title="Tirar ou devolver gabinetes do painel (para triângulos, escadas, vãos)">Recortar</button>
           <button class="btn" id="m-dup">Duplicar</button>
+          <button class="btn" id="m-del">Excluir</button>
+        </div>
+        <details class="mc-mais" id="mc-mais-acoes"><summary>Mais ações</summary>
+        <div class="mc-acts">
+          <button class="btn" id="m-rec" aria-pressed="false" title="Tirar ou devolver gabinetes do painel (para triângulos, escadas, vãos)">Recortar</button>
           <button class="btn" id="m-dupv" title="Várias cópias de uma vez, em linha ou em grade, com espaço entre elas">Duplicar várias…</button>
           <button class="btn" id="m-esp" title="Eixo X, eixo Y ou no próprio eixo">Espelhar ›</button>
           <button class="btn" id="m-desp" title="Cópia espelhada: eixo X, eixo Y ou no próprio eixo">Duplicar espelhado ›</button>
           <button class="btn" id="mc-sel" title="Selecionar vários painéis para agrupar ou excluir (no computador também dá Shift + clique)">Selecionar vários</button>
-          <button class="btn" id="m-del">Excluir</button>
         </div>
+        </details>
         <button class="btn lnk" id="mc-ir" type="button">Ir até o painel</button>
       </div>
       <div id="mc-varios" hidden>
-        <div class="mc-head"><b id="mc-vtit"></b><button class="btn mc-x" id="mc-vfechar" aria-label="Cancelar seleção">✕</button></div>
+        <div class="mc-head"><b id="mc-vtit"></b><button class="btn mc-x" id="mc-vfechar" aria-label="Cancelar seleção"><svg class="ic" viewBox="0 0 16 16" width="12" height="12" aria-hidden="true"><path d="M3.5 3.5l9 9M12.5 3.5l-9 9" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" fill="none"/></svg></button></div>
         <p class="mc-info" id="mc-vinfo"></p>
         <div class="mc-acts">
           <button class="btn" id="m-grp" aria-pressed="false">Agrupar</button>
@@ -551,7 +598,7 @@
         </div>
       </div>
       <div id="mc-grupo" hidden>
-        <div class="mc-head"><span class="mc-gtag">Grupo</span><input type="text" id="mc-gnome" maxlength="40" autocomplete="off" aria-label="Nome do grupo"><button class="btn mc-x" id="mc-gfechar" aria-label="Fechar">✕</button></div>
+        <div class="mc-head"><span class="mc-gtag">Grupo</span><input type="text" id="mc-gnome" maxlength="40" autocomplete="off" aria-label="Nome do grupo"><button class="btn mc-x" id="mc-gfechar" aria-label="Fechar"><svg class="ic" viewBox="0 0 16 16" width="12" height="12" aria-hidden="true"><path d="M3.5 3.5l9 9M12.5 3.5l-9 9" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" fill="none"/></svg></button></div>
         <p class="mc-info" id="mc-ginfo"></p>
         <p class="mc-info mc-palco" id="mc-gpalco" title="Onde o grupo fica no palco: X, altura do chão e recuo (positivo = para trás)"></p>
         <div class="mc-campos">
@@ -653,7 +700,7 @@
     <aside class="of-lado" aria-label="Propriedades da Screen">
     <aside class="mcard" id="c-card" hidden aria-label="Painel selecionado no canvas">
       <div id="cc-um">
-        <div class="mc-head"><span class="n" id="cc-n"></span><input type="text" id="cc-nome" maxlength="40" autocomplete="off" aria-label="Nome do painel"><button class="btn mc-x" id="cc-fechar" aria-label="Fechar">✕</button></div>
+        <div class="mc-head"><span class="n" id="cc-n"></span><input type="text" id="cc-nome" maxlength="40" autocomplete="off" aria-label="Nome do painel"><button class="btn mc-x" id="cc-fechar" aria-label="Fechar"><svg class="ic" viewBox="0 0 16 16" width="12" height="12" aria-hidden="true"><path d="M3.5 3.5l9 9M12.5 3.5l-9 9" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" fill="none"/></svg></button></div>
         <div class="mc-tags" id="cc-tags"></div>
         <p class="mc-info" id="cc-info"></p>
         <div class="mc-campos">
@@ -682,7 +729,7 @@
         <button class="btn lnk" id="cc-ir" type="button">Ir até o painel</button>
       </div>
       <div id="cc-varios" hidden>
-        <div class="mc-head"><b id="cc-vtit"></b><button class="btn mc-x" id="cc-vfechar" aria-label="Cancelar seleção">✕</button></div>
+        <div class="mc-head"><b id="cc-vtit"></b><button class="btn mc-x" id="cc-vfechar" aria-label="Cancelar seleção"><svg class="ic" viewBox="0 0 16 16" width="12" height="12" aria-hidden="true"><path d="M3.5 3.5l9 9M12.5 3.5l-9 9" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" fill="none"/></svg></button></div>
         <p class="mc-info" id="cc-vinfo"></p>
         <div class="mc-campos"><label style="grid-column: 1 / -1">Colocar todos na Screen <select id="cc-vscr" aria-label="Screen dos painéis selecionados"></select></label></div>
         <div class="mc-acts">
@@ -723,6 +770,7 @@
     </div>
     <div class="mwrap">
     <div class="stagebox">
+    <div class="vazio-guia" id="k-vazio" hidden><b>Ainda não há painéis para cabear.</b><span>Monte o palco na etapa 2 (Palco). Depois volte aqui e toque em Cabear.</span><button class="btn" id="k-vazio-ir" type="button">Ir ao Palco</button></div>
     <div class="stage pan"><svg id="svg-k" viewBox="0 0 6000 2000" role="img" aria-label="Cabeamento de dados por gabinete"></svg></div>
     </div>
     </div>

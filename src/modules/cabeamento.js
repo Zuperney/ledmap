@@ -459,6 +459,7 @@ export function renderCabling() {
     document.getElementById("k-stat").innerHTML = "<b>" + totalCab + "</b> gabinetes · <b>" + assigned + "</b> com porta · <b>" + (totalCab - assigned) + "</b> sem porta · mínimo de <b>" + resumoScreens(groups).reduce(function (a, x) { return a + x.min; }, 0) + "</b> portas" +
       (ne.alerta ? " · <b class=\"k-alerta\">" + ne.alerta + "</b> em alerta" : "") + (ne.bad ? " · <b class=\"k-excede\">" + ne.bad + "</b> acima do limite" : "");
     renderPorts(geo);
+    var vz = document.getElementById("k-vazio"); if (vz) vz.hidden = tiles.length > 0;
     if (sinalHook) sinalHook();
   }
 

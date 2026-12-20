@@ -181,3 +181,21 @@ A ordem agora é a do roadmap ("Led Map — Roadmap de implementação"): Fases 
 4. **Compartilhamento** — visualização somente leitura por link.
 5. **Cabeamento** — régua de área (retângulo) para o Bloco economizar portas em processadores básicos; demais modos de numeração e cortes do LLC; cabos por Screen no Canvas (decidido: 20).
 6. **Acabamento** — trocar `prompt`/`confirm` do navegador por janelas do app (oferecido, ainda sem resposta); usar peso/consumo médio dos gabinetes (já guardados, ainda não usados); teste em celular real.
+
+## Onda A (base visual) — feita
+- `src/styles/polimento.css` (carregado por último): tokens (`--fs-*`, `--sp-*`, `--r-*`, `--ctl-h`, `--borda-ctl` ≥3:1, `--on-bad`, `--accent`, `--hover`), foco visível global, hover/pressionado/desabilitado nos botões, piso de 11 px, botão mínimo 24 px, `prefers-reduced-motion`.
+- Ícones SVG no lugar de ✕ e ⋮ do HTML. Barra de etapas cabe em 1024 px (sem rolar). O Palco enquadra o desenho na 1ª entrada (antes abria em zoom ~270%).
+- Falta (Onda B): remover `location.reload()` ao adicionar/editar painel (zera o desfazer); `×` dos módulos JS; 11 px nos textos que ainda vêm de seletores específicos.
+
+## Onda B (estrutura e navegação) — feita
+- Barra com 5 etapas: Projeto, Palco, Sinal (antes Endereçamento), Energia, Entrega (antes Caderno). Gabinetes e Processadores saíram da barra: viraram "Biblioteca" no Projeto e itens da ⚙.
+- ⚙ Configurações (modal `#cfg-modal`: tema, biblioteca, JSON, atalhos) no lugar do menu ⋮. Ctrl+K abre a busca de comandos (`src/modules/config.js`).
+- Entrega: menu único "Exportar ▾" (PDF, PNG, CSVs, imagens do palco, MVR). O menu Exportar do Palco continua como atalho contextual.
+- Desfazer/refazer atravessa o recarregamento (sessionStorage, `historico.js`); adicionar/editar painel ainda recarrega a página, mas não zera mais o histórico.
+- Falta: tirar o reload de vez (mudança grande no `core.js`), `×` nos módulos JS, Onda C.
+
+## Onda C (telas pesadas) — feita
+- Cartão do Palco: à vista só largura, altura, pin X/altura, Screen e Editar/Duplicar/Excluir. "Mais: recuo, giro e pin" e "Mais ações" (recortar, duplicar várias, espelhar, selecionar vários) são recolhíveis; ids intactos.
+- Entrega: alternador "Relatório | Editar e montar PDF" (`.r-rel` esconde os `.r-edit` só na tela; o PDF não muda). Lembra a escolha.
+- Cabeamento sem painéis: guia "Ainda não há painéis" com botão "Ir ao Palco".
+- Não feito: enxugar mais o Cabeamento (abas Sinal/Distribuir seguem como estão) e o cartão da Screen (mesmo padrão "Mais").

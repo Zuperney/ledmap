@@ -3,6 +3,7 @@ import "./styles/themes.css";
 import "./styles/base.css";
 import "./styles/compact.css";
 import "./styles/shell.css";
+import "./styles/polimento.css";
 import { iniciarTemas } from "./themes.js";
 // dentro do Electron a janela não tem moldura (ver electron/main.cjs): a barra de cima vira a barra de título
 if (/Electron/.test(navigator.userAgent)) document.documentElement.classList.add("app-janela");
@@ -25,6 +26,7 @@ import { init as init_historico } from "./modules/historico.js";
 import { init as init_projeto_ui } from "./modules/projeto-ui.js";
 import { init as init_gaveta } from "./modules/gaveta.js";
 import { init as init_ui } from "./modules/ui.js";
+import { init as init_config } from "./modules/config.js";
 import { init as init_eletrica } from "./modules/eletrica.js";
 import { init as init_seletor } from "./modules/seletor.js";
 import { init as init_composicao } from "./modules/composicao.js";
@@ -80,6 +82,7 @@ init_vistas();
 init_campos();
 init_palco();
 init_ui();
+init_config();
 init_palcos_ui(); // depois do ui: o menu já tem o abrir e fechar, e o projeto pendente já foi aplicado
 
 iniciarTemas();

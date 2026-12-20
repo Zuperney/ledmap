@@ -25,18 +25,19 @@ export function showTab(which) {
     var noEnd = MODOS.indexOf(which) >= 0;
     if (noEnd) { modoEnd = which; try { localStorage.setItem("ledmap-modo-end", which); } catch (e) {} }
     document.getElementById("tab-x").setAttribute("aria-selected", String(noEnd));
+    if (which === "g" || which === "o") document.getElementById("tab-p").setAttribute("aria-selected", "true"); // a Biblioteca mora no Projeto
     document.querySelectorAll(".modos button").forEach(function (b) { b.setAttribute("aria-pressed", String(b.getAttribute("data-modo") === which)); });
     document.body.setAttribute("data-aba", which);
     try { localStorage.setItem("ledmap-aba", which); } catch (e) {}
     var tb = document.getElementById(noEnd ? "tab-x" : "tab-" + which);
-    if (tb && tb.scrollIntoView) { try { tb.scrollIntoView({ block: "nearest", inline: "center" }); } catch (e) {} }
+    if (tb && tb.scrollIntoView) { try { tb.scrollIntoView({ block: "nearest", inline: "nearest" }); } catch (e) {} }
     if (which === "p") atualizarResumoProjeto();
     if (which !== "m") viewM.setLock(false);
     if (which !== "c") viewC.setLock(false);
     if (which !== "k") viewK.setLock(false);
     if (which !== "e") viewE.setLock(false);
     document.getElementById("hint").textContent = HINT[which] || "";
-    if (which === "m") { viewM.apply(); renderCabM(); }
+    if (which === "m") { viewM.apply(); renderCabM(); if (!enquadrouM) { enquadrouM = true; requestAnimationFrame(function () { viewM.enquadrar(); }); } } // na 1ª vez enquadra o desenho (antes abria em zoom gigante)
     if (which === "c") viewC.apply();
     if (which === "e") { renderEletrica(); viewE.apply(); }
     if (which === "r") renderCaderno(false);
@@ -44,6 +45,7 @@ export function showTab(which) {
     if (which === "k") { renderCabling(); viewK.apply(); }
   }
 
+var enquadrouM = false;
 export function init() {
   HINT = {
     k: "O cabeamento usa as posições do Canvas e não as altera. Escolha uma porta e toque ou arraste sobre os gabinetes, na ordem em que o cabo passa. Tocar no último gabinete da rota desfaz; tocar em um gabinete anterior corta a rota ali; tocar em um gabinete de outra porta seleciona essa porta. A carga de uma porta é a área do retângulo que envolve os gabinetes dela. O limite de pixels por porta depende dos bits e dos Hz, configurados em Sinal (por Screen ou para o projeto todo). O overclock arredonda para cima o número de gabinetes por porta. Com a traçagem ligada, use dois dedos para mover e dar zoom.",
