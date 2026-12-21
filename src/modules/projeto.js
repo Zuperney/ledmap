@@ -36,7 +36,7 @@ function palcoAberto() {
       vistaAtual: vistaM,
       extras: EXTRAS.map(function (e) { return { id: e.id, nome: e.name, tipo: e.kind, gabinete: e.cab, largura: e.w, altura: e.h, mx: e.mx, my: e.my, cx: e.cx, cy: e.cy, recortes: e.off || [], profundidade: e.z || 0, giroX: e.rx || 0, giroY: e.ry || 0, giroZ: e.rz || 0, pivo: e.pv || "b", oculto: !!e.oc, travado: !!e.tv, blocos: e.bl || null }; }),
       gabinetes: gabsUsados(EXTRAS),
-      screens: groups.map(function (g) { return { id: g.id, nome: g.name }; }),
+      screens: groups.map(function (g) { var o = { id: g.id, nome: g.name }; if (g.processador) o.processador = g.processador; return o; }),
       proximaScreen: nextG,
       eletrica: eletricaState(),
       composicao: compState(),
@@ -132,7 +132,9 @@ export function applyProject(o) {
     (Array.isArray(o.screens) ? o.screens : []).forEach(function (g) {
       if (g && typeof g.id === "string" && /^g\d{1,6}$/.test(g.id) && typeof g.nome === "string" && !gseen[g.id]) {
         gseen[g.id] = 1;
-        ng.push({ id: g.id, name: g.nome.slice(0, 40) });
+        var ng1 = { id: g.id, name: g.nome.slice(0, 40) };
+        if (typeof g.processador === "string" && /^p\d{1,6}$/.test(g.processador)) ng1.processador = g.processador; // processador do projeto (F2), por id
+        ng.push(ng1);
       }
     });
     var nt = {}, count = 0;

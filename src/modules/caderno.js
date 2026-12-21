@@ -3,10 +3,11 @@
    Tudo é calculado dos dados que já existem (Palco, Cabeamento, Elétrica); este módulo não guarda nada. */
 import { tiles, groups, res, nf, fmt, gname, blocosDe, CW, CH } from "./core.js";
 import { cabDe, cabNome, pitchMm } from "./gabinetes.js";
-import { ports, routes, cellEl, portState, limiteRota, pname, pcolor, sinalState, resumoScreens, diagRota, owners } from "./cabeamento.js";
+import { ports, routes, cellEl, portState, limiteRota, pname, pcolor, sinalState, resumoScreens, usoProcessadores, diagRota, owners } from "./cabeamento.js";
 import { calcular } from "./eletrica.js";
 import { checagemPreShow } from "./checagem.js";
 import { projetoAtivo } from "./projetos.js";
+import { palcosState } from "./palcos.js";
 import { saveFile, pmsg, csv } from "./exportar.js";
 
 var NS = "http://www.w3.org/2000/svg";
@@ -48,7 +49,8 @@ function paleta(claro) {
 }
 
 export function desenharDiagrama(claro) {
-  var C = paleta(claro), gs = coletarCadeia(), maxP = sinalState().maxPortas;
+  var C = paleta(claro), gs = coletarCadeia(), maxP = sinalState().maxPortas, rsc = {};
+  resumoScreens(groups).forEach(function (x) { rsc[x.id] = x; });
   var W = 1200, ROW = 30, TOP = 56, svg = s("svg", { xmlns: NS, viewBox: "0 0 " + W + " 100", "font-family": MONO });
   var fundo = s("rect", { x: 0, y: 0, width: W, height: 100, fill: C.fundo }, svg);
   function txt(pai, x, y, str, tam, cor, peso, ancora) {
@@ -80,10 +82,12 @@ export function desenharDiagrama(claro) {
     s("path", { d: "M170," + (fy + 36) + " C210," + (fy + 36) + " 210," + cy + " 250," + cy, fill: "none", stroke: C.linha, "stroke-width": 1.5 }, svg);
     var pr = s("g", {}, svg);
     s("rect", { x: 250, y: b.y, width: 180, height: b.h, rx: 8, fill: C.caixa, stroke: C.acento, "stroke-width": 1.5 }, pr);
-    txt(pr, 340, cy - 12, "Processador", 12, C.texto, 700, "middle");
+    // com processador escolhido (F2): o nome dele, e portas e livres pelo limite dele (livres descontam as outras Screens)
+    var x = rsc[g.id], pn = x && x.proc ? x.proc.nome : "Processador", lim = x ? x.max : maxP, livres = x ? x.livres : Math.max(0, maxP - g.portas.length);
+    txt(pr, 340, cy - 12, pn.length > 22 ? pn.slice(0, 21) + "…" : pn, 12, C.texto, 700, "middle");
     var nome = g.nome.length > 22 ? g.nome.slice(0, 21) + "…" : g.nome;
     txt(pr, 340, cy + 5, nome, 11, C.acento, 600, "middle");
-    txt(pr, 340, cy + 21, g.portas.length + " de " + maxP + " portas · " + Math.max(0, maxP - g.portas.length) + " livres", 10, C.mudo, 400, "middle");
+    txt(pr, 340, cy + 21, g.portas.length + " de " + lim + " portas · " + livres + " livres", 10, C.mudo, 400, "middle");
     var y0 = b.y + (b.h - g.portas.length * ROW) / 2;
     g.portas.forEach(function (p, i) {
       var py = y0 + i * ROW + ROW / 2, estado = p.cls === "ok" ? C.ok : p.cls === "oc" || p.cls === "alerta" ? C.aviso : p.cls === "bad" ? C.ruim : C.mudo;
@@ -131,7 +135,9 @@ export function dadosChecagem() {
     d.portas.push({ nome: pname(p), estado: s.cls, pct: lim ? Math.round(s.load / lim * 100) : 0, saltos: diagRota(r).saltos });
   });
   d.semPorta = Object.keys(cellEl).length - Object.keys(owners()).length;
-  d.screens = resumoScreens(groups).map(function (x) { return { nome: x.nome, usadas: x.usadas, min: x.min, max: st.maxPortas }; });
+  // Screens com processador são conferidas pelo processador (portas somadas, capacidade, largura e altura); as outras, pelo máximo manual
+  d.screens = resumoScreens(groups).filter(function (x) { return !x.processador; }).map(function (x) { return { nome: x.nome, usadas: x.usadas, min: x.min, max: x.max }; });
+  d.processadores = usoProcessadores();
   // canvas: blocos de cada painel fora de 0..CW × 0..CH, ou cruzando o bloco de outro painel (como o aviso da aba Screen)
   var rets = [], fora = {}, sob = {};
   tiles.forEach(function (t) {
@@ -185,6 +191,9 @@ export function renderCaderno(claro) {
 
   var capa = h("section", "r-capa");
   capa.appendChild(h("h2", "", pj.nome || "Projeto"));
+  // projeto com vários palcos (F1): o caderno é do palco aberto, e a capa diz qual
+  var ps = palcosState();
+  if (ps.outros.length) capa.appendChild(h("p", "r-meta", "Palco: " + ps.ativo.nome + " (" + (ps.ordem.indexOf(ps.ativo.id) + 1 || 1) + " de " + (ps.outros.length + 1) + "). Abra cada palco pelo seletor da barra de cima para o caderno dele."));
   var meta = [pj.cliente && "Cliente: " + pj.cliente, pj.local && "Local: " + pj.local, pj.data && "Data: " + pj.data].filter(Boolean);
   capa.appendChild(h("p", "r-meta", meta.length ? meta.join("  ·  ") : "Preencha cliente, local e data na etapa 1 (Projeto)."));
   if (pj.obs) capa.appendChild(h("p", "r-obs", pj.obs));
@@ -195,13 +204,20 @@ export function renderCaderno(claro) {
   raiz.appendChild(capa);
   raiz.appendChild(secaoChecagem());
 
-  raiz.appendChild(secao("Gabinetes", tabela(["Modelo", "Qtd", "Pitch (mm)", "Pixels", "Tamanho (m)", "Peso", "Potência máx."],
-    gabs.map(function (o) { var g = o.g; return [(g.marca && g.nome.indexOf(g.marca) !== 0 ? g.marca + " " : "") + g.nome, nf(o.n), fmt(pitchMm(g)), g.rx + " × " + g.ry, fmt(g.mw) + " × " + fmt(g.mh), fmt(Math.round(o.n * g.peso * 10) / 10) + " kg", nf(o.n * g.pw) + " W"]; }),
-    ["", "num", "num", "num", "num", "num", "num"])));
+  // placa receptora (quando a biblioteca tem): modelo e o total de placas do palco, para a lista de material e reservas
+  var comPlaca = gabs.some(function (o) { return o.g.placa; });
+  raiz.appendChild(secao("Gabinetes", tabela(["Modelo", "Qtd", "Pitch (mm)", "Pixels", "Tamanho (m)", "Peso", "Potência máx."].concat(comPlaca ? ["Placa receptora"] : []),
+    gabs.map(function (o) { var g = o.g; return [(g.marca && g.nome.indexOf(g.marca) !== 0 ? g.marca + " " : "") + g.nome, nf(o.n), fmt(pitchMm(g)), g.rx + " × " + g.ry, fmt(g.mw) + " × " + fmt(g.mh), fmt(Math.round(o.n * g.peso * 10) / 10) + " kg", nf(o.n * g.pw) + " W"].concat(comPlaca ? [g.placa ? nf(o.n * g.placas) + "× " + g.placa + (g.placas > 1 ? " (" + g.placas + " por gabinete)" : "") : "—"] : []); }),
+    ["", "num", "num", "num", "num", "num", "num"].concat(comPlaca ? [""] : []))));
 
   var rs = resumoScreens(groups);
   raiz.appendChild(secao("Screens", tabela(["Screen", "Painéis", "Pixels", "Limite/porta", "Portas mín.", "Portas usadas"],
     rs.map(function (r) { return [r.nome, nf(r.telas), nf(r.px), nf(r.limite), String(r.min), String(r.usadas)]; }), ["", "num", "num", "num", "num", "num"])));
+
+  var up = usoProcessadores();
+  if (up.length) raiz.appendChild(secao("Processadores", tabela(["Processador", "Modelo", "Screens", "Portas", "Retângulo / capacidade (px)", "Ficha"],
+    up.map(function (u) { var r = rs.filter(function (x) { return x.processador === u.id; })[0], m = r && r.proc ? r.proc.modelo : null; return [u.nome, u.descricao, u.screens.join(", "), u.usadas + " de " + u.uteis + (u.reserva ? " (+" + u.reserva + " reserva)" : ""), nf(u.area) + " / " + nf(u.capacidade), m ? m.fonte : ""]; }),
+    ["", "", "", "num", "num", ""])));
 
   var cx = h("div", "r-diagrama");
   var svg = desenharDiagrama(!!claro);

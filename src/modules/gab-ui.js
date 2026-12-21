@@ -8,7 +8,7 @@ import { preencherCabs, commitAndReload } from "./telas.js";
 import { curTab } from "./abas.js";
 
 var modal, atual = null, doAdd = false;
-var CAMPOS = { marca: "g-marca", nome: "g-nome", rx: "g-rx", ry: "g-ry", mw: "g-mw", mh: "g-mh", peso: "g-peso", pw: "g-pw", pb: "g-pb", fp: "g-fp", conector: "g-con", amp: "g-amp", fonte: "g-fonte" };
+var CAMPOS = { marca: "g-marca", nome: "g-nome", rx: "g-rx", ry: "g-ry", mw: "g-mw", mh: "g-mh", peso: "g-peso", pw: "g-pw", pb: "g-pb", fp: "g-fp", conector: "g-con", amp: "g-amp", fonte: "g-fonte", placa: "g-placa", placas: "g-placas" };
 
 // relatório da importação, dentro da janela (some ao fechar ou ao exportar)
 function relatorio(linhas) {
@@ -61,7 +61,7 @@ function lista() {
     var dot = document.createElement("i"); dot.style.background = corGab(g.id);
     var nm = document.createElement("span"); nm.className = "nm"; nm.textContent = g.nome;
     var sb = document.createElement("span"); sb.className = "sb";
-    sb.textContent = g.rx + " × " + g.ry + " px · " + fmt(g.mw * 100) + " × " + fmt(g.mh * 100) + " cm · pitch " + fmt(pitchMm(g)) + " mm · " + nf(g.pw) + " W";
+    sb.textContent = g.rx + " × " + g.ry + " px · " + fmt(g.mw * 100) + " × " + fmt(g.mh * 100) + " cm · pitch " + fmt(pitchMm(g)) + " mm · " + nf(g.pw) + " W" + (g.placa ? " · " + (g.placas > 1 ? g.placas + "× " : "") + g.placa : "");
     nm.appendChild(sb);
     b.appendChild(dot); b.appendChild(nm);
     if (emUso(g.id)) { var u = document.createElement("span"); u.className = "pill"; u.textContent = "neste projeto"; b.appendChild(u); }
@@ -94,6 +94,7 @@ function editar(g, copia) {
     var v = base[k];
     if (k === "mw" || k === "mh") v = Math.round(v * 10000) / 10;
     if (k === "nome" && copia) v = (v + " (cópia)").slice(0, 60);
+    if (k === "placas" && !(v > 0)) v = 1;
     $(CAMPOS[k]).value = v == null ? "" : v;
   });
   $("gab-tit").textContent = atual ? "Editar gabinete" : "Novo gabinete";

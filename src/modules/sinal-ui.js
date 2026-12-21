@@ -1,5 +1,7 @@
 import { groups, gname } from "./core.js";
-import { sinalState, setSinal, setMaxPortas, resumoScreens, limiteTxt, onSinal, autoState, setAuto, distribuirAuto, compararEstrategias, kmsg, twoStep } from "./cabeamento.js";
+import { sinalState, setSinal, setMaxPortas, resumoScreens, usoProcessadores, limiteTxt, onSinal, autoState, setAuto, distribuirAuto, compararEstrategias, kmsg, twoStep } from "./cabeamento.js";
+import { sugerirProcessador } from "./processadores.js";
+import { preencherSelectProc, ligarSelectProc, abrirProcessadores } from "./proc-ui.js";
 import { tiles } from "./core.js";
 import { capSugerida, limitePx, limpaSinal } from "./sinal.js";
 import { nf } from "./core.js";
@@ -93,14 +95,37 @@ export function atualizarSinal() {
     $("ks-info").textContent = (escopo && !tem ? "Esta Screen usa o padrão do projeto. " : "") + "Capacidade: " + nf(limitePx(c)) + " px por porta a " + c.hz + " Hz, " + c.bits + " bits." + folga + aviso;
     $("ks-max").value = st.maxPortas;
     $("ks-res").textContent = limiteTxt() + " px/porta";
-    var box = $("ks-lista"); box.textContent = "";
+    // uma linha por Screen: portas pelo limite dela (o do processador ou o máximo manual), a escolha do processador e,
+    // sem processador, a sugestão do catálogo (pelo maior entre o mínimo de área e as portas em uso)
+    var box = $("ks-lista"), uso = {};
+    box.textContent = "";
+    usoProcessadores().forEach(function (u) { uso[u.id] = u; });
     resumoScreens(groups).forEach(function (x) {
-      var d = document.createElement("div"), ruim = x.min > st.maxPortas || x.usadas > st.maxPortas;
+      var u = x.processador ? uso[x.processador] : null, ruim = u ? u.problemas.length > 0 : x.min > x.max || x.usadas > x.max;
+      var d = document.createElement("div");
       d.className = "srow" + (ruim ? " bad" : "");
       var a = document.createElement("span"); a.textContent = x.nome + " · " + nf(x.px) + " px";
-      var b = document.createElement("b"); b.textContent = x.usadas + " em uso · mín. " + x.min + " de " + st.maxPortas + " · " + x.livres + (x.livres === 1 ? " livre" : " livres") + (ruim ? " ⚠" : "");
-      b.title = "Portas livres ficam de reserva (backup de porta, gabinete extra, troca de última hora).";
-      d.appendChild(a); d.appendChild(b); box.appendChild(d);
+      var b = document.createElement("b"); b.textContent = x.usadas + " em uso · mín. " + x.min + " de " + x.max + " · " + x.livres + (x.livres === 1 ? " livre" : " livres") + (ruim ? " ⚠" : "");
+      b.title = "Portas livres ficam de reserva (backup de porta, gabinete extra, troca de última hora)." + (x.proc ? " Limite do " + x.proc.nome + (x.proc.reserva ? ", sem as " + x.proc.reserva + " de reserva" : "") + "." : " Limite: o máximo manual.");
+      d.appendChild(a); d.appendChild(b);
+      if (x.id) {
+        var linha = document.createElement("div"); linha.className = "sproc";
+        var sel = document.createElement("select"); sel.setAttribute("aria-label", "Processador da Screen " + x.nome);
+        var sug = x.processador ? null : sugerirProcessador({ portas: Math.max(x.min, x.usadas), w: x.w, h: x.h });
+        preencherSelectProc(sel, x.processador);
+        ligarSelectProc(sel, x.id, function () { return sug; });
+        linha.appendChild(sel);
+        if (sug) {
+          var bs = document.createElement("button"); bs.type = "button"; bs.className = "lnk";
+          bs.textContent = "Sugestão: " + sug.descricao;
+          bs.title = "O menor do catálogo para " + Math.max(x.min, x.usadas) + " portas e o retângulo de " + x.w + " × " + x.h + " px. Clique para criar e ligar à Screen.";
+          bs.addEventListener("click", function () { abrirProcessadores({ paraScreen: x.id, sugestao: sug }); });
+          linha.appendChild(bs);
+        }
+        d.appendChild(linha);
+        if (u && u.problemas.length) { var pr = document.createElement("p"); pr.className = "sprob"; pr.textContent = u.problemas.map(function (p) { return p.texto; }).join(" "); d.appendChild(pr); }
+      }
+      box.appendChild(d);
     });
   }
 
@@ -121,6 +146,7 @@ export function init() {
       });
     });
   $("ks-max").addEventListener("change", function (e) { setMaxPortas(e.target.value); });
+  $("ks-procs").addEventListener("click", function () { abrirProcessadores(); });
   $("ks-padrao").addEventListener("click", function () { setSinal(escopo, null); });
   ["ka-canto", "ka-sentido", "ka-estrategia", "ka-ordem", "ka-salto"].forEach(function (id) { $(id).addEventListener("change", function () { setAuto({ corner: $("ka-canto").value, routing: $("ka-sentido").value, estrategia: $("ka-estrategia").value, ordem: $("ka-ordem").value, salto: $("ka-salto").value }); }); });
   // a comparação vale para o escopo e a configuração de quando foi feita: mudou, some (a estratégia não conta, a comparação cobre as quatro)

@@ -6,7 +6,8 @@
 //   margem,                                   margem de carga (%) do projeto, para o texto
 //   portas: [{ nome, screen, estado, pct, saltos }],   estado: "ok" | "alerta" | "oc" | "bad"
 //   semPorta,                                 gabinetes sem porta de sinal
-//   screens: [{ nome, usadas, min, max }],    portas por Screen e o máximo do processador
+//   screens: [{ nome, usadas, min, max }],    portas das Screens sem processador e o máximo manual
+//   processadores: [{ nome, screens, problemas: [{ nivel, texto }] }],   uso de cada processador (processadores.js)
 //   telas: [{ nome, fora, sobreposta }],      painel fora do canvas do processador / sobreposto a outro
 //   fases: [{ screen, fases: [{ fase, A }] }],
 //   cabosEnergia: [{ nome, screen, pct }]     corrente do cabo ÷ corrente do conector (%)
@@ -29,6 +30,9 @@ export function checagemPreShow(d) {
   if (d.semPorta > 0) add("erro", "Sinal", plural(d.semPorta, "gabinete está", "gabinetes estão") + " sem porta de sinal.");
   var estouro = (d.screens || []).filter(function (s) { return s.usadas > s.max; });
   if (estouro.length) add("erro", "Sinal", "Mais portas que o processador tem: " + lista(estouro.map(function (s) { return s.nome + " (" + s.usadas + " de " + s.max + ")"; })) + ".");
+  (d.processadores || []).forEach(function (u) {
+    u.problemas.forEach(function (p) { add(p.nivel, "Processador", u.nome + " (" + lista(u.screens) + "): " + p.texto); });
+  });
   var oc = portas.filter(function (p) { return p.estado === "oc"; });
   if (oc.length) add("alerta", "Sinal", plural(oc.length, "porta depende", "portas dependem") + " de overclock: " + lista(oc.map(function (p) { return p.nome + " (" + p.pct + "%)"; })) + ".", oc.map(function (p) { return p.nome; }));
   var alerta = portas.filter(function (p) { return p.estado === "alerta"; });

@@ -32,6 +32,14 @@ b.ok(/P5 \(2 saltos\)/.test(r.itens.find(i => /vão/.test(i.texto)).texto), "sal
 b.ok(/diferença de 67%/.test(r.itens.find(i => /fases/.test(i.texto)).texto), "desequilíbrio de fases medido sobre a fase mais carregada");
 b.ok(/22 de 20/.test(r.itens.find(i => /processador tem/.test(i.texto)).texto), "Screen com mais portas que o máximo");
 
+// processador escolhido (F2): cada problema do processador vira um erro, com as Screens que ele leva
+const pr = checagemPreShow({ processadores: [
+  { nome: "VX1000", screens: ["A", "B"], problemas: [{ nivel: "erro", texto: "11 portas em uso, o processador tem 10." }, { nivel: "erro", texto: "Largura de 11000 px, acima do máximo de 10240 px." }] },
+  { nome: "H9", screens: ["Arena"], problemas: [] }
+] });
+b.igual([pr.erros, pr.alertas], [2, 0], "dois problemas no VX1000, nenhum no H9");
+b.ok(/^VX1000 \(A, B\): 11 portas em uso/.test(pr.itens[0].texto) && pr.itens[0].area === "Processador", "o item diz o processador e as Screens");
+
 // limiar das fases
 b.igual(FASES_LIMITE, 20, "limiar de desequilíbrio de fases");
 const f20 = checagemPreShow({ fases: [{ screen: "S", fases: [{ fase: "R", A: 10 }, { fase: "S", A: 8 }] }] });
