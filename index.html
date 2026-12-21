@@ -912,8 +912,9 @@
         <details class="sinal kcard" id="k-avanc">
           <summary class="kh">Avançado</summary>
           <div class="sinal-box">
+          <label class="chk"><input type="checkbox" id="ka-paineis"> Respeitar painéis: nenhuma porta atravessa a emenda entre dois painéis</label>
           <label class="fld">Cabo pode pular vão de até (m) <input type="number" id="ka-salto" min="0" max="3" step="0.05" inputmode="decimal" placeholder="0 = só gabinetes que se encostam"></label>
-          <p class="hint">A carga de cada porta é a área do retângulo que envolve os gabinetes dela (o processador reserva o retângulo inteiro), e nenhuma estratégia passa do limite de px por porta (ou do overclock, se ligado). Em bloco, painéis encostados contam como uma área só. Substitui as rotas do escopo escolhido.</p>
+          <p class="hint">A carga de cada porta é a área do retângulo que envolve os gabinetes dela (o processador reserva o retângulo inteiro), e o plano já sai dentro da margem de carga (90% por padrão), sem passar do limite de px por porta (ou do overclock, se ligado). Em bloco, painéis encostados contam como uma área só. Substitui as rotas do escopo escolhido.</p>
           </div>
         </details>
         <div class="ka-comp" id="ka-comp-res" hidden></div>

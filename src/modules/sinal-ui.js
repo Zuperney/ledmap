@@ -75,6 +75,7 @@ function preencherAuto() {
     marcarEstrategia();
     $("ka-ordem").value = autoState().ordem;
     if (document.activeElement !== $("ka-salto")) $("ka-salto").value = autoState().salto;
+    $("ka-paineis").checked = autoState().paineis;
   }
 
 // cartões da estratégia (aba Distribuir): espelham o select escondido #ka-estrategia, que continua sendo a fonte do valor
@@ -381,9 +382,9 @@ export function init() {
   $("ks-genlock").addEventListener("change", function (e) { setGenlock(e.target.checked); });
   $("ks-vj").addEventListener("change", function (e) { setVJ(e.target.checked); kmsg(e.target.checked ? "Palco com VJ: cada processador precisa de programa, load-in e preview (Processadores e entradas…)." : ""); });
   $("ks-padrao").addEventListener("click", function () { setSinal(escopo, null); });
-  ["ka-canto", "ka-sentido", "ka-estrategia", "ka-ordem", "ka-salto"].forEach(function (id) { $(id).addEventListener("change", function () { setAuto({ corner: $("ka-canto").value, routing: $("ka-sentido").value, estrategia: $("ka-estrategia").value, ordem: $("ka-ordem").value, salto: $("ka-salto").value }); }); });
+  ["ka-canto", "ka-sentido", "ka-estrategia", "ka-ordem", "ka-salto", "ka-paineis"].forEach(function (id) { $(id).addEventListener("change", function () { setAuto({ corner: $("ka-canto").value, routing: $("ka-sentido").value, estrategia: $("ka-estrategia").value, ordem: $("ka-ordem").value, salto: $("ka-salto").value, paineis: $("ka-paineis").checked }); }); });
   // a comparação vale para o escopo e a configuração de quando foi feita: mudou, some (a estratégia não conta, a comparação cobre as quatro)
-  ["ka-escopo", "ka-canto", "ka-sentido", "ka-ordem", "ka-salto"].forEach(function (id) { $(id).addEventListener("change", function () { $("ka-comp-res").hidden = true; }); });
+  ["ka-escopo", "ka-canto", "ka-sentido", "ka-ordem", "ka-salto", "ka-paineis"].forEach(function (id) { $(id).addEventListener("change", function () { $("ka-comp-res").hidden = true; }); });
   $("ka-comp").addEventListener("click", function () { mostrarComparacao(compararEstrategias($("ka-escopo").value)); });
   // sem rota nenhuma não há o que substituir: roda direto. Com rotas, pede o segundo clique (6 s) e o texto curto não muda a largura
   twoStep($("k-fit"), "Recabear para caber", "Confirmar?", cabear, { ms: 6000 });

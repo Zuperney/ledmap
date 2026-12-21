@@ -214,7 +214,9 @@ function limpaAuto(c) {
       estrategia: ["continuo", "linha", "coluna", "bloco"].indexOf(c.estrategia) >= 0 ? c.estrategia : "continuo",
       ordem: ["row", "row-serp", "col", "col-serp"].indexOf(c.ordem) >= 0 ? c.ordem : "row",
       // vão máximo (m) que um cabo pode atravessar na mesma linha ou coluna; 0 = só gabinetes que se encostam
-      salto: (function (v) { v = Number(v); return isFinite(v) && v > 0 ? Math.min(3, Math.round(v * 20) / 20) : 0; })(c.salto)
+      salto: (function (v) { v = Number(v); return isFinite(v) && v > 0 ? Math.min(3, Math.round(v * 20) / 20) : 0; })(c.salto),
+      // true = nenhuma porta atravessa a emenda entre dois painéis (cada painel é cabeado sozinho)
+      paineis: c.paineis === true
     };
   }
 
@@ -250,7 +252,7 @@ function planoAuto(escopo, cfg) {
         var q = res(c.t), f = qd[c.t.id], b = bbox([c.t]);
         telasG.push({ id: c.t.id, x: m4(f.x), y: m4(f.y), z: f.z, w: q.mw * q.cols, h: q.mh * q.rows, k: { x: b.x, y: b.y, w: b.w, h: b.h } });
       });
-      distribuirGrupo(g, telasG, limiteTela(t0), oc, cfg).forEach(function (ch) { (porScreen[t0.grp || ""] = porScreen[t0.grp || ""] || []).push(ch); });
+      distribuirGrupo(g, telasG, limiteTela(t0), oc, Object.assign({}, cfg, { margem: cfgDe(t0).margem })).forEach(function (ch) { (porScreen[t0.grp || ""] = porScreen[t0.grp || ""] || []).push(ch); });
     });
     var gi = {}, final = [];
     groups.forEach(function (g, i) { gi[g.id] = i; });
@@ -293,7 +295,7 @@ export function compararEstrategias(escopo) {
     });
     if (!cels.length) return { gabinetes: 0, minimo: 0, resultados: [], recomendada: "", motivo: "" };
     var rec = recomendar(resultados);
-    return { gabinetes: cels.length, minimo: minimoTeorico(cels, limDe), resultados: resultados, recomendada: rec.estrategia, motivo: rec.motivo, oc: !!oc };
+    return { gabinetes: cels.length, minimo: minimoTeorico(cels, limDe, autoCfg.paineis), resultados: resultados, recomendada: rec.estrategia, motivo: rec.motivo, oc: !!oc };
   }
 
 export function sinalState() { return { sinal: sinal, sinalScreens: sinalScreens, maxPortas: maxPortas }; }

@@ -486,8 +486,18 @@ export const ESTRATEGIAS = ["continuo", "linha", "coluna", "bloco"];
 // células). telas = caixas dos painéis do grupo (montagem em m e, em k, o canvas) para juntar os que se encostam.
 // Em bloco, se o retângulo de uma porta passar do limite no canvas, o aglomerado volta para o contínuo.
 export function distribuirGrupo(g, telas, lim, oc, cfg) {
-  var opts = { routing: cfg.routing, corner: cfg.corner, salto: cfg.salto };
   if (!g.length) return [];
+  // respeitar painéis: cada painel é cabeado sozinho, nenhuma porta atravessa a emenda entre dois
+  if (cfg.paineis) {
+    var porT = {}, ids = [], semOpcao = Object.assign({}, cfg, { paineis: false }), lista0 = [];
+    g.forEach(function (c) { if (!porT[c.t.id]) { porT[c.t.id] = []; ids.push(c.t.id); } porT[c.t.id].push(c); });
+    ids.forEach(function (id) { lista0 = lista0.concat(distribuirGrupo(porT[id], telas.filter(function (t) { return t.id === id; }), lim, oc, semOpcao)); });
+    return lista0;
+  }
+  // margem de carga (%): planeja para a porta ficar no máximo nela, em vez de empacotar até o limite e cair em Alerta
+  var mg = Number(cfg.margem);
+  if (mg > 0 && mg < 100) lim = lim * mg / 100;
+  var opts = { routing: cfg.routing, corner: cfg.corner, salto: cfg.salto };
   if (cfg.estrategia !== "linha" && cfg.estrategia !== "coluna" && cfg.estrategia !== "bloco") return planejar(g, lim, oc, opts);
   var c0 = g[0], px = c0.aw * c0.ah, budget = Math.max(1, oc ? Math.ceil(lim / px) : Math.floor(lim / px)), lista = [];
   aglomerados(telas).forEach(function (ag) {
@@ -503,9 +513,10 @@ export function distribuirGrupo(g, telas, lim, oc, cfg) {
 }
 
 // mínimo de portas pela área: por Screen, pixels do escopo ÷ limite (arredondado para cima)
-export function minimoTeorico(cells, limDe) {
+// porPainel: cada painel conta à parte (opção "respeitar painéis")
+export function minimoTeorico(cells, limDe, porPainel) {
   var px = {}, lim = {};
-  cells.forEach(function (c) { var g = c.t.grp || ""; px[g] = (px[g] || 0) + c.aw * c.ah; lim[g] = Math.min(lim[g] || Infinity, limDe(c.t)); });
+  cells.forEach(function (c) { var g = (c.t.grp || "") + (porPainel ? "|" + c.t.id : ""); px[g] = (px[g] || 0) + c.aw * c.ah; lim[g] = Math.min(lim[g] || Infinity, limDe(c.t)); });
   return Object.keys(px).reduce(function (a, g) { return a + Math.ceil(px[g] / lim[g]); }, 0);
 }
 
@@ -526,11 +537,11 @@ export function avaliarPlano(portas, limDe, margemDe) {
   return r;
 }
 
-// estratégia recomendada: nenhuma porta acima do limite, depois menos portas, menos saltos, menos portas abaixo de
+// estratégia recomendada: nenhuma porta acima do limite, depois menos portas em Alerta, depois menos portas, menos saltos, menos portas abaixo de
 // 50% e carga mais parelha; no empate, a ordem de ESTRATEGIAS (o Contínuo é a referência).
 // avals = [{ estrategia, ...avaliarPlano }]. Devolve { estrategia, motivo }.
 export function recomendar(avals) {
-  var chave = function (a) { return [a.excede, a.portas, a.saltos, a.abaixo50, Math.round((a.cargaMax - a.cargaMin) * 1000), ESTRATEGIAS.indexOf(a.estrategia)]; };
+  var chave = function (a) { return [a.excede, a.alerta || 0, a.portas, a.saltos, a.abaixo50, Math.round((a.cargaMax - a.cargaMin) * 1000), ESTRATEGIAS.indexOf(a.estrategia)]; };
   var ord = avals.filter(function (a) { return a.portas > 0; }).sort(function (a, b) {
     var x = chave(a), y = chave(b);
     for (var i = 0; i < x.length; i++) if (x[i] !== y[i]) return x[i] - y[i];
@@ -540,10 +551,11 @@ export function recomendar(avals) {
   var m = ord[0], s = ord[1], motivo = "";
   if (!s) motivo = "única estratégia com portas";
   else if (m.excede < s.excede) motivo = "a única sem porta acima do limite";
+  else if (m.alerta < s.alerta) motivo = "menos portas em Alerta (carga acima da margem)";
   else if (m.portas < s.portas) motivo = (s.portas - m.portas) + (s.portas - m.portas === 1 ? " porta a menos" : " portas a menos") + " que a próxima";
   else if (m.saltos < s.saltos) motivo = "mesmo número de portas, menos saltos de vão";
   else if (m.abaixo50 < s.abaixo50) motivo = "mesmo número de portas, menos portas abaixo de 50%";
-  else if (chave(m)[4] < chave(s)[4]) motivo = "mesmo número de portas, carga mais parelha";
+  else if (chave(m)[5] < chave(s)[5]) motivo = "mesmo número de portas, carga mais parelha";
   else motivo = m.estrategia === "continuo" ? "empate nos números: o Contínuo é a referência" : "empate nos números: fica a primeira da lista";
   return { estrategia: m.estrategia, motivo: motivo };
 }

@@ -199,3 +199,9 @@ A ordem agora é a do roadmap ("Led Map — Roadmap de implementação"): Fases 
 - Entrega: alternador "Relatório | Editar e montar PDF" (`.r-rel` esconde os `.r-edit` só na tela; o PDF não muda). Lembra a escolha.
 - Cabeamento sem painéis: guia "Ainda não há painéis" com botão "Ir ao Palco".
 - Não feito: enxugar mais o Cabeamento (abas Sinal/Distribuir seguem como estão) e o cartão da Screen (mesmo padrão "Mais").
+
+## Cabeamento automático: margem, alertas e painéis
+- O planejador (`distribuirGrupo`) agora planeja com `limite × margem` (90% por padrão), então o plano sai sem porta em Alerta; antes empacotava até 100%.
+- `recomendar` conta as portas em Alerta logo depois das que passam do limite, antes do número de portas.
+- Nova opção em Distribuir > Avançado: "Respeitar painéis" (desligada por padrão): nenhuma porta atravessa a emenda entre dois painéis; o mínimo teórico passa a ser a soma por painel. Fica salva no projeto (`distribuicao.paineis`).
+- Testes novos em `testes/assistente.mjs`.
