@@ -221,3 +221,8 @@ A ordem agora é a do roadmap ("Led Map — Roadmap de implementação"): Fases 
 - Exportar só na Entrega (e Ctrl+K): os menus Exportar de Palco, Screen, Cabeamento e Composição ficam escondidos; a Entrega ganhou o grupo "Sinal e composição". O ouvinte dos itens da Entrega passou a ser na captura (o menu parava o clique e esses itens nunca funcionaram).
 - Biblioteca só em Projeto (e Ctrl+K); a seção das configurações ficou escondida.
 - Não feito: unir "P" (desenhar) e "+ Novo painel" (janela), porque fazem coisas diferentes.
+
+## Navegação, Onda 3 (branch ui/onda3-sinal)
+- Sinal tem duas partes visíveis: Screens e Cabeamento. A Composição virou uma vista dentro de Screens: "Mapa de pixels | Entrada | Saída" (antes Montagem/Composição).
+- A aba interna "Distribuir" do Cabeamento chama-se "Cabear automático".
+- Palco: as vistas (Frente, Atrás, Esquerda, Direita, Topo, 3D) mostram o nome embaixo do ícone; a barra do 3D no Palco já mostrava só "Foto".

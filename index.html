@@ -165,7 +165,7 @@
     <div class="tabs" role="tablist" aria-label="Áreas" id="tabs">
       <button class="tab" id="tab-p" role="tab" aria-selected="false" aria-controls="view-p"><span class="st-n">1</span><svg class="st-i" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 6a2 2 0 0 1 2-2h4l2 2h6a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2z"/></svg><span class="st-t">Projeto</span></button>
       <button class="tab" id="tab-m" role="tab" aria-selected="true" aria-controls="view-m"><span class="st-n">2</span><svg class="st-i" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3l9 5-9 5-9-5z"/><path d="M3 13l9 5 9-5"/></svg><span class="st-t">Palco</span></button>
-      <button class="tab" id="tab-x" role="tab" aria-selected="false" title="Sinal: Screen (mapa de pixels), Cabeamento e Composição"><span class="st-n">3</span><svg class="st-i" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="5" cy="6" r="2"/><circle cx="19" cy="6" r="2"/><circle cx="12" cy="18" r="2"/><path d="M7 6h10M6 8l5 8M18 8l-5 8"/></svg><span class="st-t">Sinal</span></button>
+      <button class="tab" id="tab-x" role="tab" aria-selected="false" title="Sinal: Screens (mapa de pixels, entrada e saída) e Cabeamento"><span class="st-n">3</span><svg class="st-i" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="5" cy="6" r="2"/><circle cx="19" cy="6" r="2"/><circle cx="12" cy="18" r="2"/><path d="M7 6h10M6 8l5 8M18 8l-5 8"/></svg><span class="st-t">Sinal</span></button>
       <!-- os modos do Endereçamento: continuam como vistas próprias, escolhidas pela barra de modos de cada uma -->
       <button class="tab" id="tab-c" role="tab" aria-selected="false" aria-controls="view-c" hidden>Screen</button>
       <button class="tab" id="tab-k" role="tab" aria-selected="false" aria-controls="view-k" hidden>Cabeamento</button>
@@ -252,8 +252,8 @@
     <div class="of-topo">
     <div class="bar">
       <div class="seg" role="group" aria-label="Modo">
-        <button class="btn" id="n-m-mont" aria-pressed="false" title="Entrada: os painéis como o público vê, onde o conteúdo é feito">Montagem</button>
-        <button class="btn" id="n-m-comp" aria-pressed="true" title="Saída: o canvas que vai para o processador">Composição</button>
+        <button class="btn" id="n-m-mont" aria-pressed="false" title="Entrada: os painéis como o público vê, onde o conteúdo é feito">Entrada</button>
+        <button class="btn" id="n-m-comp" aria-pressed="true" title="Saída: o canvas que vai para o processador">Saída</button>
       </div>
       <select id="n-preset" aria-label="Test card"></select>
       <select id="n-escopo" aria-label="Painéis na composição"></select>
@@ -806,7 +806,7 @@
       <div class="ktabs" role="tablist" aria-label="Seções do cabeamento">
         <button type="button" class="ktab" role="tab" id="kt-portas" data-kt="portas" aria-selected="true">Portas</button>
         <button type="button" class="ktab" role="tab" id="kt-sinal" data-kt="sinal" aria-selected="false">Processadores</button>
-        <button type="button" class="ktab" role="tab" id="kt-dist" data-kt="dist" aria-selected="false">Distribuir</button>
+        <button type="button" class="ktab" role="tab" id="kt-dist" data-kt="dist" aria-selected="false">Cabear automático</button>
         <div class="dd" hidden>
           <button class="btn dd-b">Exportar ▾</button>
           <div class="dd-m right" hidden>

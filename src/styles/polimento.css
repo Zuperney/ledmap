@@ -103,3 +103,11 @@ body.fs .passo-bar { display: none !important; }
 /* Onda 2: premissas em Projeto, em colunas */
 #pp-corpo { display: grid; grid-template-columns: repeat(auto-fit, minmax(340px, 1fr)); gap: 10px; align-items: start; }
 #pp-corpo > .kcard { margin: 0; }
+
+/* Onda 3: vistas do Palco com texto embaixo do ícone */
+.p-vistas .vbtn { width: 52px; height: 46px; grid-template-rows: 1fr auto; gap: 0; padding: 3px 0 2px; }
+.p-vistas .vbtn svg { width: 22px; height: 22px; }
+.p-vistas .vbtn .vt { font: 600 9px var(--font-data); letter-spacing: .02em; line-height: 1.1; }
+.p-vistas .vbtn .k { top: 2px; bottom: auto; right: 4px; }
+.p-vistas .vb3d { font-size: 11px; }
+.p-vistas .vb3d .vt { font-size: 9px; }

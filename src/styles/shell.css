@@ -464,7 +464,7 @@ body[data-aba="m"].p-ajuda #hint { display: block; position: fixed; right: 16px;
 /* tela larga: grade que ocupa a altura da janela; o desenho fica com o resto */
 @media (min-width: 900px) {
   #view-m.palco { display: grid; gap: 0; height: var(--palco-alto, calc(100dvh - 60px));
-    grid-template-columns: 48px minmax(0, 1fr) 46px var(--col-card); grid-template-rows: auto minmax(0, 1fr) auto;
+    grid-template-columns: 48px minmax(0, 1fr) 58px var(--col-card); grid-template-rows: auto minmax(0, 1fr) auto;
     grid-template-areas: "ctx ctx ctx ctx" "tools main vistas estudio" "tools estado vistas estudio";
     border: 1px solid var(--line); border-radius: 6px; overflow: hidden; background: var(--panel); }
   #view-m.palco[hidden] { display: none; }

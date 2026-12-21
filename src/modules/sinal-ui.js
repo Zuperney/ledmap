@@ -247,7 +247,7 @@ function marcarTopo() {
   $("ka-topo-desc").textContent = descTopo(c, r);
 }
 
-// abas internas do painel (Portas, Sinal, Distribuir)
+// abas internas do painel (Portas, Processadores, Cabear automático)
 export function abrirSecaoCabeamento(nome) {
   Array.prototype.forEach.call(document.querySelectorAll("#view-k .ktab"), function (b) { b.setAttribute("aria-selected", String(b.getAttribute("data-kt") === nome)); });
   Array.prototype.forEach.call(document.querySelectorAll("#view-k .kpane"), function (p) { p.hidden = p.id !== "kp-" + nome; });
@@ -389,7 +389,7 @@ export function init() {
   // sem rota nenhuma não há o que substituir: roda direto. Com rotas, pede o segundo clique (6 s) e o texto curto não muda a largura
   twoStep($("k-fit"), "Recabear para caber", "Confirmar?", cabear, { ms: 6000 });
   twoStep($("ka-go"), "Cabear", "Confirmar?", cabear, { skip: function () { return !temRotas(); }, ms: 6000 });
-  $("ka-go").title = "Cabeia sozinho todos os painéis do escopo escolhido em Distribuir, com a estratégia e o tipo de cabeamento escolhidos. Com rotas já feitas, pede para clicar de novo (\"Confirmar?\") e substitui as rotas; Ctrl+Z desfaz.";
+  $("ka-go").title = "Cabeia sozinho todos os painéis do escopo escolhido em Cabear automático, com a estratégia e o tipo de cabeamento escolhidos. Com rotas já feitas, pede para clicar de novo (\"Confirmar?\") e substitui as rotas; Ctrl+Z desfaz.";
   try { $("ka-live").checked = localStorage.getItem("ledmap-cabear-vivo") !== "0"; } catch (e) {}
   $("ka-live").addEventListener("change", function () { try { localStorage.setItem("ledmap-cabear-vivo", $("ka-live").checked ? "1" : "0"); } catch (e) {} });
   Array.prototype.forEach.call(document.querySelectorAll("#view-k .ktab"), function (b) { b.addEventListener("click", function () { abrirSecaoCabeamento(b.getAttribute("data-kt")); }); });

@@ -10,7 +10,7 @@ import { renderCaderno } from "./caderno.js";
 const TABS = ["p", "m", "c", "k", "n", "e", "r", "g", "o"];
 // Endereçamento: uma aba com três modos (Screen = mapa de pixels, Cabeamento, Composição); cada modo é uma das vistas
 // de antes, escolhido pela barra de modos no topo dela. A aba abre no último modo usado.
-const MODOS = ["c", "k", "n"], NOME_MODO = { c: "Screen", k: "Cabeamento", n: "Composição" };
+const MODOS = ["c", "k", "n"], NOME_MODO = { c: "Screens", k: "Cabeamento" }; // Composição virou uma vista dentro de Screens (Entrada e Saída)
 var modoEnd = "c";
 let HINT, curTab;
 
@@ -29,7 +29,8 @@ export function showTab(which) {
     if (noEnd) { modoEnd = which; try { localStorage.setItem("ledmap-modo-end", which); } catch (e) {} }
     document.getElementById("tab-x").setAttribute("aria-selected", String(noEnd));
     if (which === "g" || which === "o") document.getElementById("tab-p").setAttribute("aria-selected", "true"); // a Biblioteca mora no Projeto
-    document.querySelectorAll(".modos button").forEach(function (b) { b.setAttribute("aria-pressed", String(b.getAttribute("data-modo") === which)); });
+    document.querySelectorAll(".modos button").forEach(function (b) { var m = b.getAttribute("data-modo"); b.setAttribute("aria-pressed", String(m === which || (m === "c" && which === "n"))); });
+    var mp = document.getElementById("c-vista-mapa"); if (mp) mp.setAttribute("aria-pressed", "true");
     document.body.setAttribute("data-aba", which);
     try { localStorage.setItem("ledmap-aba", which); } catch (e) {}
     var tb = document.getElementById(noEnd ? "tab-x" : "tab-" + which);
@@ -71,13 +72,24 @@ export function init() {
     var topo = document.querySelector("#view-" + w + " .of-topo");
     if (!topo) return;
     var seg = document.createElement("div"); seg.className = "seg modos"; seg.setAttribute("role", "group"); seg.setAttribute("aria-label", "Modo do Endereçamento");
-    MODOS.forEach(function (m) {
+    ["c", "k"].forEach(function (m) {
       var b = document.createElement("button"); b.type = "button"; b.className = "btn"; b.textContent = NOME_MODO[m]; b.setAttribute("data-modo", m);
       b.addEventListener("click", function () { showTab(m); });
       seg.appendChild(b);
     });
     topo.insertBefore(seg, topo.firstChild);
   });
+  // dentro de Screens: o mapa de pixels (Screen) e a Composição, que agora se chama Entrada e Saída
+  function vistaBtn(txt, tip, fn, id) { var b = document.createElement("button"); b.type = "button"; b.className = "btn"; b.textContent = txt; b.title = tip; if (id) b.id = id; b.setAttribute("aria-pressed", "false"); b.addEventListener("click", fn); return b; }
+  function irN(modo) { showTab("n"); var b = document.getElementById(modo === "mont" ? "n-m-mont" : "n-m-comp"); if (b && b.getAttribute("aria-pressed") !== "true") b.click(); }
+  var segC = document.createElement("div"); segC.className = "seg"; segC.setAttribute("role", "group"); segC.setAttribute("aria-label", "Vista de Screens");
+  segC.appendChild(vistaBtn("Mapa de pixels", "O canvas de conteúdo: cada painel na Screen que o alimenta", function () { showTab("c"); }, "c-vista-mapa"));
+  segC.appendChild(vistaBtn("Entrada", "Os painéis como o público vê, onde o conteúdo é feito", function () { irN("mont"); }));
+  segC.appendChild(vistaBtn("Saída", "O canvas que vai para o processador", function () { irN("comp"); }));
+  var topoC = document.querySelector("#view-c .of-topo .bar") || document.querySelector("#view-c .of-topo");
+  if (topoC) { var mdC = topoC.querySelector(".modos"); if (mdC && mdC.parentNode === topoC) topoC.insertBefore(segC, mdC.nextSibling); else topoC.insertBefore(segC, topoC.firstChild); }
+  var segN = document.getElementById("n-m-mont") && document.getElementById("n-m-mont").parentNode;
+  if (segN) segN.insertBefore(vistaBtn("Mapa de pixels", "Voltar ao mapa de pixels da Screen", function () { showTab("c"); }), segN.firstChild);
 }
 
 export { curTab };
