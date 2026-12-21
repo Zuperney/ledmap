@@ -34,7 +34,7 @@ export function showTab(which) {
     try { localStorage.setItem("ledmap-aba", which); } catch (e) {}
     var tb = document.getElementById(noEnd ? "tab-x" : "tab-" + which);
     if (tb && tb.scrollIntoView) { try { tb.scrollIntoView({ block: "nearest", inline: "nearest" }); } catch (e) {} }
-    if (which === "p") atualizarResumoProjeto();
+    if (which === "p") { atualizarResumoProjeto(); renderEletrica(); } // renderEletrica preenche os campos de energia que agora moram em Projeto
     if (which !== "m") viewM.setLock(false);
     if (which !== "c") viewC.setLock(false);
     if (which !== "k") viewK.setLock(false);

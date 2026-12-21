@@ -52,6 +52,14 @@ function comandos() {
     { t: "Exportar: Pixel map (PNG)", k: "imagem", f: function () { clicar("m-export"); } },
     { t: "Exportar: Layout (PNG)", k: "imagem", f: function () { clicar("m-lay-png"); } },
     { t: "Exportar: Cabos (CSV)", k: "lista", f: function () { clicar("r-cabos"); } },
+    { t: "Exportar: Cabeamento (CSV)", k: "portas", f: function () { clicar("k-csv"); } },
+    { t: "Exportar: Cabeamento (PNG)", k: "imagem", f: function () { clicar("k-png"); } },
+    { t: "Exportar: Screens (CSV)", k: "lista", f: function () { clicar("scr-csv"); } },
+    { t: "Exportar: Screens (PNG)", k: "imagem", f: function () { clicar("scr-png"); } },
+    { t: "Exportar: Composição (PNG)", k: "imagem", f: function () { clicar("n-png"); } },
+    { t: "Exportar: Cabos de energia (CSV)", k: "elétrica lista", f: function () { clicar("e-csv"); } },
+    { t: "Premissas do projeto (bits, Hz, genlock, tensão)", k: "sinal energia brilho margem", f: function () { showTab("p"); var c = $("p-premissas"); if (c && c.scrollIntoView) c.scrollIntoView({ block: "start" }); } },
+    { t: "Novo painel", k: "adicionar", f: function () { showTab("m"); setTimeout(function () { clicar("m-novo"); }, 50); } },
     { t: "Exportar: Materiais (CSV)", k: "lista", f: function () { clicar("r-mat"); } }
   ];
 }
@@ -91,7 +99,7 @@ export function init() {
   document.addEventListener("click", function (e) {
     var b = e.target.closest && e.target.closest("[data-clica]");
     if (b) clicar(b.getAttribute("data-clica"));
-  });
+  }, true); // na captura: o menu do Exportar (ui.js) para a propagação do clique e o ouvinte do document nunca o receberia
   // Entrega: Relatório (limpo) ou Editar (mostra os editores)
   var rv = $("view-r"), mRel = $("r-m-rel"), mEd = $("r-m-ed");
   function modoEntrega(ed) {
@@ -104,6 +112,13 @@ export function init() {
   try { if (localStorage.getItem("ledmap-entrega-modo") === "ed") modoEntrega(true); } catch (e) {}
   $("k-vazio-ir").addEventListener("click", function () { showTab("m"); });
   $("busca-btn").addEventListener("click", function () { abrirPal(); });
+  // premissas: os blocos de Sinal (bits, Hz, margem), do palco (VJ, genlock) e da energia vão para Projeto, com os mesmos
+  // campos e ligações (só mudam de lugar na página)
+  var pp = $("pp-corpo");
+  [["k-sinal", "Sinal de vídeo"], ["k-palco", "Palco"]].forEach(function (x) { var s = $(x[0]); if (s) pp.appendChild(s); });
+  var en = document.querySelector("#ep-prem > section");
+  if (en) pp.appendChild(en);
+  $("e-prem-ir").addEventListener("click", function () { showTab("p"); var c = $("p-premissas"); if (c && c.scrollIntoView) c.scrollIntoView({ block: "start" }); });
   // busca de comandos
   pal = document.createElement("div"); pal.className = "modal"; pal.id = "cmd-modal"; pal.hidden = true;
   pal.setAttribute("role", "dialog"); pal.setAttribute("aria-modal", "true"); pal.setAttribute("aria-label", "Buscar comando");

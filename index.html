@@ -22,10 +22,10 @@
 <div class="modal" id="cfg-modal" role="dialog" aria-modal="true" aria-labelledby="cfg-title" hidden>
   <div class="box cfg-box">
     <h2 id="cfg-title">Configurações</h2>
-    <p class="hint">Preferências do app. As do projeto ficam em Sinal (bits, Hz) e Energia (premissas).</p>
+    <p class="hint">Preferências do app. As do projeto (bits, Hz, genlock, tensão…) ficam em Projeto, em Premissas.</p>
     <section class="cfg-sec"><h3 class="cap">Aparência</h3>
       <label class="fld">Tema de cores <select id="theme-sel" aria-label="Tema de cores"></select></label></section>
-    <section class="cfg-sec"><h3 class="cap">Biblioteca</h3>
+    <section class="cfg-sec" hidden><h3 class="cap">Biblioteca</h3>
       <div class="acts"><button class="btn" id="gab-open">Gabinetes…</button><button class="btn" id="proc-open">Processadores e entradas…</button></div></section>
     <section class="cfg-sec"><h3 class="cap">Dados</h3>
       <div class="acts"><button class="btn" id="paste-open">Colar / copiar JSON…</button></div></section>
@@ -227,6 +227,11 @@
       <label class="fld">Observações <textarea id="p-obs" rows="4" maxlength="2000"></textarea></label>
       <div class="egrid" id="p-resumo"></div>
     </div>
+    <div class="card" id="p-premissas">
+      <h3 class="cap">Premissas do projeto</h3>
+      <p class="note">Valem para o cálculo de Sinal e de Energia. As telas seguintes só mostram o resultado.</p>
+      <div id="pp-corpo"></div>
+    </div>
     <div class="card" id="p-biblioteca">
       <h3 class="cap">Biblioteca</h3>
       <p class="note">Gabinetes e processadores: os nativos vêm com o app e você cadastra os seus. Valem para todos os projetos.</p>
@@ -253,7 +258,7 @@
       <select id="n-preset" aria-label="Test card"></select>
       <select id="n-escopo" aria-label="Painéis na composição"></select>
       <button class="btn" id="n-copy">Copiar regiões</button>
-      <div class="dd">
+      <div class="dd" hidden>
         <button class="btn dd-b">Exportar ▾</button>
         <div class="dd-m right" hidden>
           <button class="mi" id="n-png">Composição (PNG)</button>
@@ -277,6 +282,7 @@
       <span class="everd" id="e-veredito" role="status"></span>
       <span class="kbar-sep" aria-hidden="true"></span>
       <span class="eger" id="e-ger"></span>
+      <button class="btn" id="e-prem-ir" type="button" title="Tensão, brilho, conteúdo e margem do cabo ficam em Projeto">Premissas em Projeto</button>
     </div>
     </div>
     <div class="mwrap">
@@ -297,7 +303,7 @@
       <div class="ktabs" role="tablist" aria-label="Seções da energia">
         <button type="button" class="ktab" role="tab" id="et-resumo" data-kt="resumo" aria-selected="true" aria-controls="ep-resumo">Resumo</button>
         <button type="button" class="ktab" role="tab" id="et-cabos" data-kt="cabos" aria-selected="false" aria-controls="ep-cabos">Cabos</button>
-        <button type="button" class="ktab" role="tab" id="et-prem" data-kt="prem" aria-selected="false" aria-controls="ep-prem">Premissas</button>
+        <button type="button" class="ktab" role="tab" id="et-prem" data-kt="prem" aria-selected="false" aria-controls="ep-prem" hidden>Premissas</button>
       </div>
       <div class="kpane" id="ep-resumo" role="tabpanel" aria-labelledby="et-resumo"><div id="e-root" class="e-root"></div></div>
       <div class="kpane" id="ep-cabos" role="tabpanel" aria-labelledby="et-cabos" hidden><div id="e-cabos" class="e-root"></div></div>
@@ -313,7 +319,7 @@
             <label class="fld">Margem do cabo (%) <input type="number" id="e-mar" min="50" max="100" step="1" inputmode="numeric"></label>
             <p class="hint">Parte da corrente do conector que o cabo pode usar. 80% é a regra para carga contínua.</p>
             <p class="note">Cabos e gerador usam sempre o consumo máximo. O app entrega corrente e kVA e não sugere disjuntor: a proteção é do eletricista do quadro.</p>
-            <button class="btn" id="e-csv">Exportar cabos de energia (CSV)</button>
+            <button class="btn" id="e-csv" hidden>Exportar cabos de energia (CSV)</button>
           </div>
         </section>
       </div>
@@ -464,6 +470,13 @@
           <button class="mi" id="r-mat" title="Lista de materiais com a reserva">Materiais (CSV)</button>
           <button class="mi" id="r-cabos" title="Lista de cabos numerada, com De, Para e comprimento">Cabos (CSV)</button>
           <button class="mi" data-clica="m-lay-csv">Layout dos painéis (CSV)</button>
+          <div class="cap">Sinal e composição</div>
+          <button class="mi" data-clica="k-csv">Cabeamento (CSV)</button>
+          <button class="mi" data-clica="k-png">Cabeamento (PNG)</button>
+          <button class="mi" data-clica="scr-csv">Screens (CSV)</button>
+          <button class="mi" data-clica="scr-png">Screens (PNG)</button>
+          <button class="mi" data-clica="n-png">Composição (PNG)</button>
+          <button class="mi" data-clica="n-csv">Regiões da composição (CSV)</button>
           <div class="cap">Imagens do palco</div>
           <button class="mi" data-clica="m-export">Pixel map (PNG)</button>
           <button class="mi" data-clica="m-lay-png">Layout (PNG)</button>
@@ -508,7 +521,7 @@
       <span class="p-grp" data-ctx="3d"><span id="m-ctx3d"></span><span class="p-dica" title="toque num painel e arraste uma seta para mover só naquele eixo (X vermelho, Y verde, Z azul) ou o miolo para mover livre · arraste no vazio para girar a câmera">toque num painel e arraste uma seta (X vermelho, Y verde, Z azul) · arraste no vazio para girar a câmera</span></span>
       <span class="sp"></span>
       <button class="btn" id="m-ajuda" type="button" aria-pressed="false" title="Como usar o Palco">?</button>
-      <div class="dd">
+      <div class="dd" hidden>
         <button class="btn dd-b">Exportar ▾</button>
         <div class="dd-m right" hidden>
           <button class="mi" id="m-export">Pixel map (PNG)</button>
@@ -652,7 +665,7 @@
           <button class="mi" id="btn-grid-c" aria-pressed="true">Grade 256</button>
         </div>
       </div>
-      <div class="dd">
+      <div class="dd" hidden>
         <button class="btn dd-b">Exportar ▾</button>
         <div class="dd-m" hidden>
           <button class="mi" id="scr-csv">Screens (CSV)</button>
@@ -792,9 +805,9 @@
     <div class="screens kpanel">
       <div class="ktabs" role="tablist" aria-label="Seções do cabeamento">
         <button type="button" class="ktab" role="tab" id="kt-portas" data-kt="portas" aria-selected="true">Portas</button>
-        <button type="button" class="ktab" role="tab" id="kt-sinal" data-kt="sinal" aria-selected="false">Sinal</button>
+        <button type="button" class="ktab" role="tab" id="kt-sinal" data-kt="sinal" aria-selected="false">Processadores</button>
         <button type="button" class="ktab" role="tab" id="kt-dist" data-kt="dist" aria-selected="false">Distribuir</button>
-        <div class="dd">
+        <div class="dd" hidden>
           <button class="btn dd-b">Exportar ▾</button>
           <div class="dd-m right" hidden>
             <button class="mi" id="k-csv">Cabeamento (CSV)</button>

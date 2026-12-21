@@ -214,3 +214,10 @@ A ordem agora é a do roadmap ("Led Map — Roadmap de implementação"): Fases 
 - Botão "Buscar Ctrl K" no cabeçalho.
 - Correção: as abas laterais do Sinal e as da Energia usam a mesma classe e o Sinal apagava os painéis da Energia (abria em branco); agora o Sinal só mexe no próprio painel.
 - Protótipo e pesquisa em docs/pesquisa-ui/.
+
+## Navegação, Onda 2 (branch ui/onda2-premissas)
+- Projeto ganhou o cartão "Premissas do projeto": bits, Hz, margem, VJ, genlock, máximo de portas (antes em Sinal) e tipo de energia, brilho, conteúdo e margem do cabo (antes na aba Premissas da Energia). Os blocos só mudaram de lugar, com os mesmos campos.
+- Energia perdeu a aba Premissas e a faixa de cima ganhou "Premissas em Projeto". A aba lateral "Sinal" do cabeamento virou "Processadores".
+- Exportar só na Entrega (e Ctrl+K): os menus Exportar de Palco, Screen, Cabeamento e Composição ficam escondidos; a Entrega ganhou o grupo "Sinal e composição". O ouvinte dos itens da Entrega passou a ser na captura (o menu parava o clique e esses itens nunca funcionaram).
+- Biblioteca só em Projeto (e Ctrl+K); a seção das configurações ficou escondida.
+- Não feito: unir "P" (desenhar) e "+ Novo painel" (janela), porque fazem coisas diferentes.
