@@ -38,6 +38,8 @@ import { init as init_desenhar } from "./modules/desenhar.js";
 import { init as init_multivista } from "./modules/multivista.js";
 import { init as init_blocos_ui } from "./modules/blocos-ui.js";
 import { init as init_caderno } from "./modules/caderno.js";
+import { init as init_canvas_ui } from "./modules/canvas-ui.js";
+import { init as init_arquivo } from "./modules/arquivo.js";
 
 init_core();
 init_rig();
@@ -45,6 +47,8 @@ init_canvas();
 init_tabela();
 init_screens();
 init_canvas_edicao();
+init_canvas_ui();
+init_arquivo();
 init_visor();
 init_cabeamento();
 init_rig_cabos();

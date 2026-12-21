@@ -2,12 +2,17 @@
 // Só para painéis sem giro, sem recortes e sem blocos (o caso dos exemplos): x, y = montagem em metros
 // (y de cima para baixo, como o quadro do painel no app); ax, ay = canvas do processador em px.
 import { readFileSync } from "node:fs";
+import { paraV3, palcoPlano } from "../src/modules/modelo.js";
 
 export function lerProjeto(caminho) {
   return JSON.parse(readFileSync(new URL(caminho, import.meta.url), "utf8"));
 }
 
+// projeto v3: as bancadas trabalham no palco ativo, no formato plano (o do v2)
+function plano(o) { return Number(o.versao) >= 3 ? palcoPlano(paraV3(o)) : o; }
+
 export function celulasDoProjeto(o) {
+  o = plano(o);
   const gabs = {};
   (o.gabinetes || []).forEach(g => { gabs[g.id] = g; });
   const out = [];
@@ -31,6 +36,7 @@ export function celulasDoProjeto(o) {
 
 // caixas dos painéis como o cabeamento monta para os aglomerados: montagem (m) e, em k, o canvas (px)
 export function telasDoProjeto(o) {
+  o = plano(o);
   const gabs = {};
   (o.gabinetes || []).forEach(g => { gabs[g.id] = g; });
   return o.extras.map(e => {
@@ -42,6 +48,7 @@ export function telasDoProjeto(o) {
 
 // o que a distribuição automática recebe, como no app: células, grupos (mesma Screen e mesmo gabinete) e telas
 export function gruposDoProjeto(o) {
+  o = plano(o);
   const cells = celulasDoProjeto(o), telas = telasDoProjeto(o), gabDe = {};
   o.extras.forEach(e => { gabDe[e.id] = e.gabinete; });
   const grupos = new Map();

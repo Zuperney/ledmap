@@ -493,3 +493,12 @@ body.rig-3d #view-m .mwrap.mv-2, body.rig-3d #view-m .mwrap.mv-4 { grid-template
   .r-diagrama svg { min-width: 0; }
   body { background: #fff !important; }
 }
+
+/* menu Canvas (aba Screen): tamanho do canvas do processador do palco */
+.cv-m { min-width: 260px; padding: 8px; gap: 8px; }
+.cv-f { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
+.cv-m .fld { display: flex; flex-direction: column; gap: 2px; font-size: 10px; color: var(--muted); }
+.cv-m .fld input { font: 500 13px var(--font-data); color: var(--fg); background: var(--bg); border: 1px solid var(--line); border-radius: 4px; padding: 6px; min-width: 0; }
+.cv-pre { display: flex; flex-wrap: wrap; gap: 4px; }
+.cv-pre .btn { padding: 3px 6px; font-size: 11px; }
+.cv-m .hint { font-size: 11px; color: var(--muted); margin: 0; max-width: 240px; }

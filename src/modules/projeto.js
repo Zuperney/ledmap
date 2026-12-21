@@ -1,5 +1,7 @@
 import { ID_V1, TELAS_V1, projetoAtivo } from "./projetos.js";
-import { tiles, EXTRAS, groups, nextG, cleanExtras, mnum, save, set_EXTRAS, set_groups, set_nextG, paineis, set_paineis, limpaPaineis, painelById, podarPaineis, gabsUsados, vistaM, set_vistaM, migrarVistasAntigas, migrarTransformacoes, marcarInicio, PIN_V } from "./core.js";
+import { tiles, EXTRAS, groups, nextG, cleanExtras, mnum, save, set_EXTRAS, set_groups, set_nextG, paineis, set_paineis, limpaPaineis, painelById, podarPaineis, gabsUsados, vistaM, set_vistaM, migrarVistasAntigas, migrarTransformacoes, marcarInicio, PIN_V, CW, CH, set_canvas } from "./core.js";
+import { paraV3, palcoPlano, outrosPalcos, montarV3, limpaCanvas } from "./modelo.js";
+import { palcosState, guardarPalcos } from "./palcos.js";
 import { garantirGabs } from "./gabinetes.js";
 import { eletricaState, loadEletrica } from "./eletrica.js";
 import { compState, loadComp } from "./composicao.js";
@@ -14,10 +16,18 @@ import { renderCabM } from "./rig-cabos.js";
 
 let fileIn;
 
+// Projeto no formato v3 (modelo.js): o palco aberto, montado aqui no formato plano, mais os palcos guardados (palcos.js)
 export function buildProject() {
+    var ps = palcosState();
+    return montarV3(palcoAberto(), { outros: ps.outros, ordem: ps.ordem, gabinetesOutros: ps.gabinetes, processadores: ps.processadores });
+  }
+
+function palcoAberto() {
     return {
       tipo: "ledmap",
       versao: 2,
+      palco: palcosState().ativo,
+      canvas: { w: CW, h: CH },
       pinV: PIN_V, // regras de transformação: pin padrão embaixo no meio, grupos com pin próprio e membros relativos
       exportadoEm: new Date().toISOString(),
       projeto: (function () { var a = projetoAtivo() || {}; return { nome: a.nome || "", cliente: a.cliente || "", local: a.local || "", data: a.data || "", obs: a.obs || "" }; })(),
@@ -73,9 +83,15 @@ function converterV1(o) {
     return Object.assign({}, o, { tipo: "ledmap", versao: 2, extras: extras, telas: telas, cabeamento: Object.assign({}, cab, { rotas: rotas }) });
   }
 
+// Aplica um projeto v1, v2 ou v3. Tudo vira v3 (paraV3) e o app abre o palco ativo no formato plano; os outros palcos
+// ficam guardados (palcos.js). Painéis ou canvas diferentes exigem recriar o desenho: grava, recarrega e aplica de novo.
 export function applyProject(o) {
     if (o && typeof o === "object" && o.tipo === "mapa-telas-led") o = converterV1(o);
-    if (!o || typeof o !== "object" || o.tipo !== "ledmap") throw new Error("Este arquivo não é um projeto do Led Map.");
+    var o3 = paraV3(o); // lança erro se não for projeto do Led Map ou se for de versão mais nova
+    o = palcoPlano(o3);
+    var pend = JSON.stringify(o3), cv = limpaCanvas(o.canvas);
+    // os outros palcos só são gravados quando o arquivo é aceito (antes de recarregar ou ao terminar de aplicar)
+    var guardar = function () { guardarPalcos({ ativo: o.palco, ordem: o3.palcos.map(function (p) { return p.id; }), outros: outrosPalcos(o3), gabinetes: o3.gabinetes, processadores: o3.processadores }); };
     garantirGabs(o.gabinetes);
     set_vistaM(o.vistaAtual);
     // projetos de antes do giro: painéis em vistas de montagem (paredes, teto...) viram painéis girados no mesmo lugar.
@@ -100,11 +116,17 @@ export function applyProject(o) {
         ne.forEach(function (x) { vivos[x.id] = x; });
         EXTRAS.concat(tiles).forEach(function (t) { var x = vivos[t.id]; if (x) ["z", "rx", "ry", "rz", "pv", "oc", "tv"].forEach(function (k) { t[k] = x[k]; }); });
       } else {
-        var prevEx = EXTRAS;
-        set_EXTRAS(ne);
-        if (!commitAndReload("c", JSON.stringify(o))) { set_EXTRAS(prevEx); throw new Error("Não consegui criar os painéis neste navegador."); }
+        var prevEx = EXTRAS, prevCv = { w: CW, h: CH };
+        set_EXTRAS(ne); set_canvas(cv); guardar();
+        if (!commitAndReload("c", pend)) { set_EXTRAS(prevEx); set_canvas(prevCv); throw new Error("Não consegui criar os painéis neste navegador."); }
         return "recarregando para criar os painéis…";
       }
+    }
+    if (cv.w !== CW || cv.h !== CH) {
+      var antes = { w: CW, h: CH };
+      set_canvas(cv); guardar();
+      if (!commitAndReload("c", pend)) { set_canvas(antes); throw new Error("Não consegui mudar o canvas neste navegador."); }
+      return "recarregando para mudar o canvas…";
     }
     var ng = [], gseen = {};
     (Array.isArray(o.screens) ? o.screens : []).forEach(function (g) {
@@ -123,6 +145,7 @@ export function applyProject(o) {
       count++;
     });
     if (!count && tiles.length) throw new Error("Nenhum painel reconhecido no arquivo.");
+    guardar();
     var cab = (o.cabeamento && typeof o.cabeamento === "object") ? o.cabeamento : {};
     var np = [], pseen = {};
     (Array.isArray(cab.portas) ? cab.portas : []).forEach(function (pt) {
