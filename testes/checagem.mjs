@@ -40,6 +40,15 @@ const pr = checagemPreShow({ processadores: [
 b.igual([pr.erros, pr.alertas], [2, 0], "dois problemas no VX1000, nenhum no H9");
 b.ok(/^VX1000 \(A, B\): 11 portas em uso/.test(pr.itens[0].texto) && pr.itens[0].area === "Processador", "o item diz o processador e as Screens");
 
+// meio físico (F3): cada problema do trecho vira um item, com a Screen
+const mf = checagemPreShow({ trechos: [{ nome: "Igloo", problemas: [{ nivel: "erro", texto: "140 m passa do limite de 100 m do cabo de rede. Use fibra com conversor." }] }, { nome: "Arena", problemas: [] }] });
+b.igual([mf.erros, mf.alertas], [1, 0], "um erro de meio físico");
+b.ok(mf.itens[0].area === "Meio físico" && /^Igloo, processador até o LED: 140 m/.test(mf.itens[0].texto), "o item diz a Screen e o trecho");
+
+// fluxo do palco (genlock): vira item da área Fluxo
+const fx = checagemPreShow({ fluxo: [{ nivel: "alerta", texto: "2 processadores no palco sem genlock: as telas trocam de quadro em momentos diferentes e saem de fase entre si." }] });
+b.igual([fx.erros, fx.alertas, fx.itens[0].area], [0, 1, "Fluxo"], "genlock: alerta na área Fluxo");
+
 // limiar das fases
 b.igual(FASES_LIMITE, 20, "limiar de desequilíbrio de fases");
 const f20 = checagemPreShow({ fases: [{ screen: "S", fases: [{ fase: "R", A: 10 }, { fase: "S", A: 8 }] }] });

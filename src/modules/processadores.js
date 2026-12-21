@@ -11,6 +11,9 @@
 // A capacidade por porta continua sendo a do painel Sinal (655.360 px a 8 bits e 60 Hz, regra do app); a da ficha
 // (650.000 px na série H) aparece só como informação.
 
+import { limpaEntradas, verificarEntradas } from "./entradas.js";
+import { fluxoDasEntradas } from "./fluxo.js";
+
 // Cartões de saída da série H (fichas H9 V1.12.0, H2 V1.14.0, H20 V1.3.0, H15 V1.6.0, H5 V1.6.0: mesmos números)
 export const CARTOES = [
   {
@@ -32,10 +35,22 @@ export const CARTOES = [
 ];
 
 // grupo: "vx" (tudo-em-um) ou "h" (modular). Para a série H: entradas = cartões de entrada; cartoesMax = cartões de saída LED.
+// portasEntrada (só VX): cada conector de entrada da ficha, com a resolução padrão (w × h @ hz), a largura e a altura
+// máximas em resolução personalizada (maxW, maxH), os exemplos da ficha (de onde sai a banda: o maior w × h × hz) e as
+// taxas de quadro aceitas, quando a ficha lista. Sem número na ficha (OPT como entrada), o conector entra só na contagem.
+// conectores: quantas entradas de cada tipo (entradas.js), somando portasEntrada (calculado abaixo do catálogo).
+var TAXAS_HDMI_VX = [23.98, 24, 25, 29.97, 30, 47.95, 48, 50, 56, 59.94, 60, 70, 71.93, 72, 75, 85, 100, 119.88, 120, 144];
 export const CATALOGO = [
   {
     id: "vx600pro", grupo: "vx", fabricante: "NovaStar", modelo: "VX600 Pro", portas: 6, capacidade: 3900000, maxW: 10240, maxH: 8192,
     entradas: ["1× HDMI 2.0", "2× HDMI 1.3", "1× 3G-SDI", "1× USB 3.0 (mídia)", "OPT 1 (10G) como entrada ou saída"],
+    portasEntrada: [
+      { tipo: "hdmi", nome: "HDMI 2.0", qtd: 1, w: 4096, h: 2160, hz: 60, maxW: 8192, maxH: 8188, exemplos: [[4096, 2160, 60], [8192, 1080, 60], [1080, 8188, 60]], taxas: TAXAS_HDMI_VX.concat([240]) },
+      { tipo: "hdmi", nome: "HDMI 1.3", qtd: 2, w: 1920, h: 1080, hz: 60, maxW: 2048, maxH: 2048, exemplos: [[1920, 1080, 60], [2048, 1080, 60], [1080, 2048, 60]], taxas: TAXAS_HDMI_VX.concat([240]) },
+      { tipo: "sdi", nome: "3G-SDI", qtd: 1, w: 1920, h: 1080, hz: 60, maxW: 1920, maxH: 1080, exemplos: [[1920, 1080, 60]] },
+      { tipo: "usb", nome: "USB 3.0 (mídia, 1920×1080@60 fixo)", qtd: 1 },
+      { tipo: "opt", nome: "OPT 1", qtd: 1 }
+    ],
     fibra: "2 OPT: OPT 1 envia as portas 1–6 (ou é entrada); OPT 2 copia ou faz backup das 6 portas.",
     redundancia: "Backup entre portas de rede, entre OPT e portas, entre fontes e entre aparelhos.",
     fonte: "NovaStar VX600 Pro All-in-One Controller Specifications V1.3.0 (11/02/2026)"
@@ -43,6 +58,12 @@ export const CATALOGO = [
   {
     id: "vx600", grupo: "vx", fabricante: "NovaStar", modelo: "VX600", portas: 6, capacidade: 3900000, maxW: 10240, maxH: 8192,
     entradas: ["2× HDMI 1.3", "1× DVI", "1× 3G-SDI", "OPT 1 (10G) como entrada ou saída"],
+    portasEntrada: [
+      { tipo: "hdmi", nome: "HDMI 1.3", qtd: 2, w: 1920, h: 1200, hz: 60, maxW: 3840, maxH: 3840, exemplos: [[1920, 1200, 60], [3840, 648, 60], [800, 2784, 60], [600, 3840, 60]] },
+      { tipo: "dvi", nome: "DVI", qtd: 1, w: 1920, h: 1200, hz: 60, maxW: 3840, maxH: 3840, exemplos: [[1920, 1200, 60], [3840, 648, 60], [800, 2784, 60], [600, 3840, 60]] },
+      { tipo: "sdi", nome: "3G-SDI", qtd: 1, w: 1920, h: 1080, hz: 60, maxW: 1920, maxH: 1080, exemplos: [[1920, 1080, 60]] },
+      { tipo: "opt", nome: "OPT 1", qtd: 1 }
+    ],
     fibra: "2 OPT: OPT 1 copia as 6 portas (ou é entrada); OPT 2 copia ou faz backup das 6 portas.",
     redundancia: "Backup entre portas de rede, entre fontes e entre aparelhos.",
     fonte: "NovaStar VX600 All-in-One Controller Specifications V1.7.1 (28/04/2025)"
@@ -50,6 +71,12 @@ export const CATALOGO = [
   {
     id: "vx1000", grupo: "vx", fabricante: "NovaStar", modelo: "VX1000", portas: 10, capacidade: 6500000, maxW: 10240, maxH: 8192,
     entradas: ["2× HDMI 1.4", "2× DVI", "1× 3G-SDI", "OPT 1 (10G) como entrada ou saída"],
+    portasEntrada: [
+      { tipo: "hdmi", nome: "HDMI 1.4", qtd: 2, w: 3840, h: 1080, hz: 60, maxW: 4092, maxH: 3981, exemplos: [[3840, 1080, 60], [3840, 2160, 30], [4092, 1136, 60], [1060, 3981, 60]] },
+      { tipo: "dvi", nome: "DVI (HDMI 1.4)", qtd: 2, w: 3840, h: 1080, hz: 60, maxW: 4092, maxH: 3981, exemplos: [[3840, 1080, 60], [3840, 2160, 30], [4092, 1136, 60], [1060, 3981, 60]] },
+      { tipo: "sdi", nome: "3G-SDI", qtd: 1, w: 1920, h: 1080, hz: 60, maxW: 1920, maxH: 1080, exemplos: [[1920, 1080, 60]] },
+      { tipo: "opt", nome: "OPT 1", qtd: 1 }
+    ],
     fibra: "2 OPT: OPT 1 copia as 10 portas (ou é entrada); OPT 2 copia ou faz backup das 10 portas.",
     redundancia: "Backup entre portas de rede, entre fontes e entre aparelhos.",
     fonte: "NovaStar VX1000 All-in-One Controller Specifications V1.6.0 (08/07/2024)"
@@ -57,6 +84,13 @@ export const CATALOGO = [
   {
     id: "vx2000pro", grupo: "vx", fabricante: "NovaStar", modelo: "VX2000 Pro", portas: 20, capacidade: 13000000, maxW: 16384, maxH: 8192,
     entradas: ["1× DP 1.2", "2× HDMI 2.0", "4× HDMI 1.3", "1× 12G-SDI", "OPT 1 e 2 (10G) como entrada ou saída"],
+    portasEntrada: [
+      { tipo: "dp", nome: "DP 1.2", qtd: 1, w: 4096, h: 2160, hz: 60, maxW: 8192, maxH: 8188, exemplos: [[4096, 2160, 60], [8192, 1080, 60], [1080, 8188, 60]], taxas: TAXAS_HDMI_VX },
+      { tipo: "hdmi", nome: "HDMI 2.0", qtd: 2, w: 4096, h: 2160, hz: 60, maxW: 8192, maxH: 8188, exemplos: [[4096, 2160, 60], [8192, 1080, 60], [1080, 8188, 60]], taxas: TAXAS_HDMI_VX },
+      { tipo: "hdmi", nome: "HDMI 1.3", qtd: 4, w: 1920, h: 1080, hz: 60, maxW: 2048, maxH: 2048, exemplos: [[1920, 1080, 60], [2048, 1080, 60], [1080, 2048, 60]], taxas: TAXAS_HDMI_VX.slice(0, -1) },
+      { tipo: "sdi", nome: "12G-SDI", qtd: 1, w: 4096, h: 2160, hz: 60, maxW: 4096, maxH: 2160, exemplos: [[4096, 2160, 60]] },
+      { tipo: "opt", nome: "OPT 1/2", qtd: 2 }
+    ],
     fibra: "4 OPT 10G: OPT 1/2 entrada ou saída (portas 1–10 e 11–20); OPT 3/4 copiam ou fazem backup das portas 1–10 e 11–20.",
     redundancia: "Backup entre portas de rede, entre OPT e portas, entre fontes e entre aparelhos.",
     fonte: "NovaStar VX2000 Pro All-in-One Controller Specifications V1.0.3 (19/06/2025)"
@@ -93,6 +127,13 @@ export const CATALOGO = [
   }
 ];
 
+// conectores por tipo, somados dos conectores de entrada de cada VX
+CATALOGO.forEach(function (m) {
+  if (!m.portasEntrada) return;
+  m.conectores = {};
+  m.portasEntrada.forEach(function (c) { m.conectores[c.tipo] = (m.conectores[c.tipo] || 0) + c.qtd; });
+});
+
 export function modeloPorId(id) { for (var i = 0; i < CATALOGO.length; i++) if (CATALOGO[i].id === id) return CATALOGO[i]; return null; }
 export function cartaoPorId(id) { for (var i = 0; i < CARTOES.length; i++) if (CARTOES[i].id === id) return CARTOES[i]; return null; }
 
@@ -112,6 +153,12 @@ export function limpaProcessador(p) {
     if (p.cartoes !== undefined) out.cartoes = inteiro(p.cartoes, 1, 256, 1);
   }
   out.reserva = inteiro(p.reserva, 0, 256, 0);
+  // entradas de vídeo (F6): só aparecem quando há alguma; o preview aponta uma delas
+  var ents = limpaEntradas(p.entradas);
+  if (ents.length) {
+    out.entradas = ents;
+    if (ents.some(function (e) { return e.id === p.preview; })) out.preview = p.preview;
+  }
   return out;
 }
 
@@ -129,7 +176,7 @@ export function limpaProcessadores(l) {
 export function resolver(inst) {
   var p = limpaProcessador(inst), m = p && modeloPorId(p.modelo);
   if (!m) return null;
-  var r = { id: p.id, modelo: m, cartao: null, reserva: p.reserva };
+  var r = { id: p.id, modelo: m, cartao: null, reserva: p.reserva, entradas: p.entradas || [], preview: p.preview || "", conectores: m.conectores || null, portasEntrada: m.portasEntrada || null };
   if (m.grupo === "h") {
     var c = cartaoPorId(p.cartao);
     r.cartao = c; r.cartoes = p.cartoes;
@@ -148,26 +195,31 @@ export function resolver(inst) {
 // Uso dos processadores no palco aberto. telas = [{ nome, processador (id ou ""), usadas, min, w, h }], com w × h = o
 // retângulo que envolve os painéis da Screen no canvas (a ficha: o retângulo da tela carregada pelo aparelho precisa
 // caber na capacidade). Devolve uma linha por processador em uso, com os problemas (nivel "erro" ou "alerta").
-export function usoDosProcessadores(instancias, telas) {
+// Backup de porta (backup.js): t.backup = portas de backup da tela neste processador, somadas às usadas.
+// opcoes = { vj: palco com programação de VJ } entra na conferência das entradas (entradas.js); o hz de cada tela entra
+// na conferência do fluxo (fluxo.js: resolução × entrada, adaptador, Hz da fonte × tela).
+export function usoDosProcessadores(instancias, telas, opcoes) {
   var porId = {}, ordem = [];
   (instancias || []).forEach(function (i) { var r = resolver(i); if (r) porId[r.id] = r; });
   var uso = {};
   (telas || []).forEach(function (t) {
     var r = t.processador && porId[t.processador];
     if (!r) return;
-    if (!uso[r.id]) { uso[r.id] = { proc: r, screens: [], usadas: 0, min: 0, area: 0, w: 0, h: 0 }; ordem.push(r.id); }
+    if (!uso[r.id]) { uso[r.id] = { proc: r, screens: [], usadas: 0, backup: 0, min: 0, area: 0, w: 0, h: 0, hz: [] }; ordem.push(r.id); }
     var u = uso[r.id];
-    u.screens.push(t.nome); u.usadas += t.usadas || 0; u.min += t.min || 0;
+    u.screens.push(t.nome); u.usadas += (t.usadas || 0) + (t.backup || 0); u.backup += t.backup || 0; u.min += t.min || 0;
     u.area += (t.w || 0) * (t.h || 0); u.w = Math.max(u.w, t.w || 0); u.h = Math.max(u.h, t.h || 0);
+    if (t.hz && u.hz.indexOf(t.hz) < 0) u.hz.push(t.hz);
   });
   return ordem.map(function (id) {
     var u = uso[id], r = u.proc, probs = [];
-    if (u.usadas > r.uteis) probs.push({ nivel: "erro", texto: u.usadas + " portas em uso, o processador tem " + r.uteis + (r.reserva ? " (" + r.reserva + " de reserva)" : "") + "." });
+    if (u.usadas > r.uteis) probs.push({ nivel: "erro", texto: u.usadas + " portas em uso" + (u.backup ? " (" + u.backup + " de backup)" : "") + ", o processador tem " + r.uteis + (r.reserva ? " (" + r.reserva + " de reserva)" : "") + "." });
     else if (u.min > r.uteis) probs.push({ nivel: "erro", texto: "Precisa de pelo menos " + u.min + " portas pela área, o processador tem " + r.uteis + (r.reserva ? " (" + r.reserva + " de reserva)" : "") + "." });
     if (u.area > r.capacidade) probs.push({ nivel: "erro", texto: "O retângulo da tela tem " + u.area + " px, acima da capacidade de " + r.capacidade + " px." });
     if (r.maxW && u.w > r.maxW) probs.push({ nivel: "erro", texto: "Largura de " + u.w + " px, acima do máximo de " + r.maxW + " px." });
     if (r.maxH && u.h > r.maxH) probs.push({ nivel: "erro", texto: "Altura de " + u.h + " px, acima do máximo de " + r.maxH + " px." });
-    return { id: id, nome: r.nome, descricao: r.descricao, screens: u.screens, usadas: u.usadas, min: u.min, uteis: r.uteis, portas: r.portas, reserva: r.reserva, area: u.area, capacidade: r.capacidade, livres: Math.max(0, r.uteis - u.usadas), problemas: probs };
+    probs = probs.concat(verificarEntradas(r, opcoes)).concat(fluxoDasEntradas(r, { hzTelas: u.hz }).problemas);
+    return { id: id, nome: r.nome, descricao: r.descricao, screens: u.screens, usadas: u.usadas, backup: u.backup, min: u.min, uteis: r.uteis, portas: r.portas, reserva: r.reserva, area: u.area, capacidade: r.capacidade, livres: Math.max(0, r.uteis - u.usadas), problemas: probs };
   });
 }
 
