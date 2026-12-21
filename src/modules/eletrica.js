@@ -156,7 +156,7 @@ export function renderEletrica() {
   document.getElementById("e-stat").innerHTML = "<b>" + nf(t.gab) + "</b> gabinetes · <b>" + nCabos + "</b> cabos de energia · pico <b>" + f1(t.kVA) + "</b> kVA";
 
   // Resumo
-  if (!r.screens.length) root.appendChild(h("p", "empty", "Adicione painéis para calcular a energia."));
+  if (!r.screens.length) { root.appendChild(h("p", "empty", "A energia é calculada sozinha a partir dos painéis do Palco. Ainda não há painéis.")); root.appendChild((function () { var b = h("button", "btn pri", "Ir ao Palco e adicionar o primeiro painel"); b.type = "button"; b.addEventListener("click", function () { document.getElementById("tab-m").click(); }); return b; })()); }
   else {
     var cA = h("section", "sinal kcard"); cA.appendChild(h("h3", "kh", "Alertas"));
     if (al.length) { var ul = h("ol", "ealert"); al.forEach(function (x) { ul.appendChild(h("li", x.nivel, x.txt)); }); cA.appendChild(ul); }

@@ -27,6 +27,7 @@ import { init as init_projeto_ui } from "./modules/projeto-ui.js";
 import { init as init_gaveta } from "./modules/gaveta.js";
 import { init as init_ui } from "./modules/ui.js";
 import { init as init_config } from "./modules/config.js";
+import { init as init_passo } from "./modules/passo.js";
 import { init as init_eletrica } from "./modules/eletrica.js";
 import { init as init_seletor } from "./modules/seletor.js";
 import { init as init_composicao } from "./modules/composicao.js";
@@ -83,6 +84,7 @@ init_campos();
 init_palco();
 init_ui();
 init_config();
+init_passo();
 init_palcos_ui(); // depois do ui: o menu já tem o abrir e fechar, e o projeto pendente já foi aplicado
 
 iniciarTemas();

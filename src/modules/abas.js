@@ -14,7 +14,10 @@ const MODOS = ["c", "k", "n"], NOME_MODO = { c: "Screen", k: "Cabeamento", n: "C
 var modoEnd = "c";
 let HINT, curTab;
 
+var ouvintes = [];
+export function aoMudarAba(f) { ouvintes.push(f); }
 export function showTab(which) {
+    var anterior = curTab;
     curTab = which;
     if (which !== "m" && editM) setEditM(false);
     if (which !== "m") encerrarRecorte();
@@ -43,6 +46,7 @@ export function showTab(which) {
     if (which === "r") renderCaderno(false);
     if (which === "n") { renderComp(); requestAnimationFrame(function () { requestAnimationFrame(renderComp); }); } // de novo depois que a área tem a altura final
     if (which === "k") { renderCabling(); viewK.apply(); }
+    ouvintes.forEach(function (f) { try { f(which, anterior); } catch (e) {} });
   }
 
 var enquadrouM = false;

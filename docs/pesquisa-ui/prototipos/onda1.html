@@ -1,0 +1,360 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<title>Protótipo Onda 1: ligar as etapas</title>
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<style>
+:root{--bg:#0e161d;--panel:#16212a;--fg:#e6edf2;--muted:#8da0af;--line:#2a3945;--grid:#1f2c36;--imag:#3aa9f2;--bad:#ff6b6b;--ok:#4cc38a;--warn:#f2ab35;--on-imag:#06121c;--ctl:color-mix(in srgb,var(--fg) 40%,var(--bg))}
+*{box-sizing:border-box}
+body{margin:0;background:#070b0f;color:var(--fg);font:13px/1.4 system-ui,Segoe UI,sans-serif}
+.nota{max-width:1180px;margin:10px auto 0;padding:8px 12px;font-size:12px;color:var(--muted);display:flex;gap:14px;flex-wrap:wrap;align-items:center}
+.nota b{color:var(--fg)}
+.nota label{display:flex;gap:6px;align-items:center;cursor:pointer}
+.nota select,.nota button{background:var(--panel);color:var(--fg);border:1px solid var(--ctl);border-radius:5px;padding:3px 8px;font:inherit}
+.app{max-width:1180px;height:680px;margin:6px auto 20px;background:var(--bg);border:1px solid var(--line);border-radius:8px;display:flex;flex-direction:column;overflow:hidden;position:relative}
+/* barra superior */
+.top{display:flex;align-items:center;gap:6px;padding:6px 10px;border-bottom:1px solid var(--line);background:var(--panel)}
+.brand{font-weight:700;letter-spacing:.3px;margin-right:8px}
+.tabs{display:flex;gap:4px;flex:1}
+.tab{display:flex;align-items:center;gap:6px;padding:5px 11px;border:1px solid transparent;border-radius:16px;background:none;color:var(--muted);font:inherit;cursor:pointer}
+.tab .n{width:18px;height:18px;border-radius:50%;border:1px solid var(--ctl);display:grid;place-items:center;font-size:11px}
+.tab:hover{background:color-mix(in srgb,var(--fg) 8%,transparent)}
+.tab[aria-selected=true]{color:var(--on-imag);background:var(--imag);font-weight:600}
+.tab[aria-selected=true] .n{border-color:var(--on-imag)}
+.tab.feita .n{background:var(--ok);border-color:var(--ok);color:#04150d}
+.btn{background:var(--panel);color:var(--fg);border:1px solid var(--ctl);border-radius:5px;padding:4px 10px;min-height:26px;font:inherit;cursor:pointer}
+.btn:hover{background:color-mix(in srgb,var(--fg) 10%,var(--panel))}
+.btn.pri{background:var(--imag);color:var(--on-imag);border-color:var(--imag);font-weight:600}
+.btn.seg[aria-pressed=true]{background:var(--imag);color:var(--on-imag);border-color:var(--imag);font-weight:600}
+.selo{display:flex;align-items:center;gap:6px;border:1px solid var(--ctl);border-radius:14px;padding:3px 10px;cursor:pointer;background:none;color:var(--fg);font:inherit}
+.selo i{width:8px;height:8px;border-radius:50%;background:var(--ok)}
+.selo.alerta i{background:var(--warn)}.selo.erro i{background:var(--bad)}
+.kbd{border:1px solid var(--ctl);border-radius:4px;padding:0 5px;font-size:11px;color:var(--muted)}
+/* corpo */
+.corpo{flex:1;display:flex;min-height:0}
+.view{display:none;flex:1;min-width:0;padding:14px;overflow:auto}
+.view.on{display:flex;gap:14px}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:12px}
+.card h3{margin:0 0 8px;font-size:12px;text-transform:uppercase;letter-spacing:.6px;color:var(--muted)}
+.fld{display:flex;flex-direction:column;gap:3px;margin-bottom:8px;color:var(--muted);font-size:12px}
+.fld input,.fld select{background:var(--bg);color:var(--fg);border:1px solid var(--ctl);border-radius:5px;padding:4px 7px;font:inherit}
+.palco{flex:1;border:1px solid var(--line);border-radius:8px;background:repeating-linear-gradient(0deg,var(--grid) 0 1px,transparent 1px 30px),repeating-linear-gradient(90deg,var(--grid) 0 1px,transparent 1px 30px);display:grid;place-items:center;position:relative}
+.painel{width:62%;height:46%;border:2px solid var(--imag);background:color-mix(in srgb,var(--imag) 14%,transparent);display:grid;place-items:center;font-size:48px;font-weight:800;color:color-mix(in srgb,var(--imag) 40%,transparent)}
+.lado{width:300px;flex:none;display:flex;flex-direction:column;gap:10px}
+.sub{display:flex;gap:4px}
+.sub .btn{flex:1}
+.vazio{margin:auto;text-align:center;max-width:340px}
+.vazio h2{margin:0 0 6px;font-size:16px}
+.vazio p{color:var(--muted);margin:0 0 14px}
+.pill{display:inline-block;padding:1px 8px;border-radius:10px;border:1px solid var(--ctl);font-size:11px;color:var(--muted)}
+.linha{display:flex;justify-content:space-between;padding:4px 0;border-bottom:1px solid var(--line)}
+.barras{display:flex;flex-direction:column;gap:6px}
+.barra{height:10px;border-radius:5px;background:var(--grid);overflow:hidden}.barra>div{height:100%;background:var(--ok)}
+/* rodapé de passo */
+.rodape{display:flex;align-items:center;gap:10px;padding:7px 12px;border-top:1px solid var(--line);background:var(--panel)}
+.rodape .estado{color:var(--muted);flex:1;font-size:12px}
+.rodape .estado b{color:var(--fg)}
+/* gaveta de checagem */
+.gaveta{position:absolute;top:44px;right:10px;width:340px;background:var(--panel);border:1px solid var(--ctl);border-radius:8px;padding:12px;box-shadow:0 8px 28px #0008;display:none;z-index:5}
+.gaveta.on{display:block}
+.gaveta h4{margin:0 0 8px}
+.item{display:flex;gap:8px;padding:6px 0;border-top:1px solid var(--line);align-items:flex-start}
+.item span.t{flex:1}
+.dot{width:8px;height:8px;border-radius:50%;margin-top:5px;flex:none}
+/* biblioteca como janela */
+.veu{position:absolute;inset:0;background:#0009;display:none;place-items:center;z-index:9}
+.veu.on{display:grid}
+.janela{width:760px;max-width:94%;height:78%;background:var(--panel);border:1px solid var(--ctl);border-radius:10px;display:flex;flex-direction:column;overflow:hidden}
+.janela header{display:flex;align-items:center;gap:10px;padding:8px 12px;border-bottom:1px solid var(--line)}
+.janela header h3{margin:0;flex:1;font-size:14px}
+.janela .conteudo{flex:1;display:flex;min-height:0}
+.janela ul{list-style:none;margin:0;padding:6px;width:46%;border-right:1px solid var(--line);overflow:auto}
+.janela li{padding:7px 8px;border-radius:5px;cursor:pointer}
+.janela li:hover,.janela li.on{background:color-mix(in srgb,var(--imag) 20%,transparent)}
+.janela .det{flex:1;padding:14px}
+/* palette */
+.cmd{position:absolute;top:60px;left:50%;transform:translateX(-50%);width:460px;background:var(--panel);border:1px solid var(--ctl);border-radius:10px;padding:8px;display:none;z-index:10;box-shadow:0 10px 30px #000a}
+.cmd.on{display:block}
+.cmd input{width:100%;background:var(--bg);color:var(--fg);border:1px solid var(--ctl);border-radius:6px;padding:7px 9px;font:inherit;margin-bottom:6px}
+.cmd div.i{padding:6px 8px;border-radius:5px;cursor:pointer;display:flex;justify-content:space-between}
+.cmd div.i:hover{background:color-mix(in srgb,var(--imag) 20%,transparent)}
+.cmd small{color:var(--muted)}
+.mudancas{max-width:1180px;margin:0 auto 30px;padding:0 12px;color:var(--muted);font-size:12px}
+.mudancas h3{color:var(--fg);font-size:13px;margin:0 0 6px}
+.mudancas li{margin:3px 0}
+:focus-visible{outline:2px solid var(--imag);outline-offset:2px}
+</style>
+</head>
+<body>
+<div class="nota">
+  <b>Protótipo Onda 1</b> (não é o app: dados fictícios)
+  <label>Projeto:
+    <select id="estado"><option value="com">com painéis</option><option value="vazio">vazio (sem painéis)</option></select>
+  </label>
+  <label><input type="checkbox" id="alertas" checked> com alertas de checagem</label>
+  <span>Teste: clique nas abas, em “Próximo”, no selo de alertas, na engrenagem, e aperte Ctrl+K e Esc.</span>
+</div>
+
+<div class="app" id="app">
+  <div class="top">
+    <span class="brand">LED MAP</span>
+    <div class="tabs" role="tablist" id="tabs"></div>
+    <button class="btn" id="busca" title="Buscar qualquer ação">Buscar ação <span class="kbd">Ctrl K</span></button>
+    <button class="selo alerta" id="selo" aria-haspopup="true" title="Abrir a Checagem"><i></i><span id="selo-t">2 alertas</span></button>
+    <button class="btn" id="eng" title="Configurações">⚙</button>
+  </div>
+
+  <div class="corpo">
+    <!-- 1 Projeto -->
+    <section class="view" id="v-p">
+      <div class="card" style="width:340px;flex:none">
+        <h3>Projeto</h3>
+        <label class="fld">Nome <input value="Prime Rock Arena"></label>
+        <label class="fld">Cliente <input value="Prime Rock"></label>
+        <label class="fld">Local <input value="Arena H9"></label>
+      </div>
+      <div class="card" style="width:300px;flex:none">
+        <h3>Premissas (Onda 2: hoje ficam em Sinal e Energia)</h3>
+        <label class="fld">Taxa e profundidade <select><option>60 Hz · 8 bits</option><option>60 Hz · 10 bits</option></select></label>
+        <label class="fld">Tensão <select><option>220 V trifásico</option></select></label>
+        <label class="fld">Genlock <select><option>Desligado</option></select></label>
+      </div>
+      <div class="card" style="flex:1">
+        <h3>Biblioteca</h3>
+        <p style="margin:0 0 10px;color:var(--muted)">Gabinetes e processadores que você usa nos projetos.</p>
+        <button class="btn" data-lib="g">Gabinetes</button>
+        <button class="btn" data-lib="o">Processadores</button>
+        <p style="margin:14px 0 0;color:var(--muted)">Abre numa janela, com “← Voltar”, e o Esc fecha.</p>
+      </div>
+    </section>
+
+    <!-- 2 Palco -->
+    <section class="view" id="v-m">
+      <div class="palco" id="palco"><div class="painel" id="painel">1</div></div>
+      <div class="lado">
+        <div class="card">
+          <h3>Painel selecionado</h3>
+          <label class="fld">Largura (m) <input value="8"></label>
+          <label class="fld">Altura (m) <input value="4"></label>
+          <label class="fld">Screen <select><option>Screen 1</option><option>(nenhuma)</option></select></label>
+          <div class="sub"><button class="btn">Editar</button><button class="btn">Duplicar</button></div>
+        </div>
+        <button class="btn pri">+ Novo painel</button>
+      </div>
+    </section>
+
+    <!-- 3 Sinal -->
+    <section class="view" id="v-k">
+      <div style="flex:1;display:flex;flex-direction:column;gap:10px;min-width:0">
+        <div class="sub" style="flex:none;max-width:420px">
+          <button class="btn seg" aria-pressed="false" data-modo="s">Screens</button>
+          <button class="btn seg" aria-pressed="true" data-modo="c">Cabeamento</button>
+        </div>
+        <div class="palco" style="flex:1"><div class="painel">1</div></div>
+      </div>
+      <div class="lado">
+        <div class="sub">
+          <button class="btn seg" aria-pressed="true" data-lat="p">Portas</button>
+          <button class="btn seg" aria-pressed="false" data-lat="a">Cabear automático</button>
+        </div>
+        <div class="card" id="lat-p">
+          <h3>Portas</h3>
+          <div class="linha"><span>Porta 1</span><span class="pill">80%</span></div>
+          <div class="linha"><span>Porta 2</span><span class="pill">80%</span></div>
+          <div class="linha"><span>Porta 3</span><span class="pill">80%</span></div>
+          <div class="linha"><span>Porta 4</span><span class="pill">80%</span></div>
+        </div>
+        <div class="card" id="lat-a" hidden>
+          <h3>Cabear automático</h3>
+          <label class="fld">Estratégia <select><option>Contínuo</option><option>Linha</option></select></label>
+          <button class="btn pri" style="width:100%">Cabear</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- 4 Energia -->
+    <section class="view" id="v-e">
+      <div class="card" style="flex:1">
+        <h3>Mapa de energia</h3>
+        <div class="barras" id="en-barras">
+          <div class="linha"><span>Fase R</span><span>9,2 kVA</span></div><div class="barra"><div style="width:62%"></div></div>
+          <div class="linha"><span>Fase S</span><span>9,4 kVA</span></div><div class="barra"><div style="width:64%"></div></div>
+          <div class="linha"><span>Fase T</span><span>9,2 kVA</span></div><div class="barra"><div style="width:62%"></div></div>
+        </div>
+      </div>
+      <div class="lado">
+        <div class="sub">
+          <button class="btn seg" aria-pressed="true">Resumo</button>
+          <button class="btn seg" aria-pressed="false">Cabos</button>
+        </div>
+        <div class="card">
+          <h3>Resumo (calculado sozinho)</h3>
+          <div class="linha"><span>Pico</span><span>27,8 kVA</span></div>
+          <div class="linha"><span>Tensão</span><span>220 V trifásico <a href="#" data-ir="p" style="color:var(--imag)">mudar em Projeto</a></span></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 5 Entrega -->
+    <section class="view" id="v-r">
+      <div class="card" style="flex:1">
+        <h3>1. Checagem pré-show</h3>
+        <div id="ck-lista"></div>
+      </div>
+      <div class="card" style="width:320px;flex:none">
+        <h3>2. Folhas do PDF</h3>
+        <label class="fld"><span><input type="checkbox" checked> Capa</span></label>
+        <label class="fld"><span><input type="checkbox" checked> Cabeamento</span></label>
+        <label class="fld"><span><input type="checkbox" checked> Energia</span></label>
+        <h3 style="margin-top:14px">3. Exportar</h3>
+        <button class="btn pri" style="width:100%">Exportar ▾</button>
+      </div>
+    </section>
+
+    <!-- estado vazio, mostrado sobre qualquer aba depois de Palco quando não há painéis -->
+    <section class="view" id="v-vazio">
+      <div class="vazio">
+        <h2 id="vz-t">Ainda não há painéis</h2>
+        <p id="vz-p">Esta etapa usa os painéis do Palco.</p>
+        <button class="btn pri" data-ir="m" id="vz-b">Ir ao Palco e adicionar o primeiro painel</button>
+      </div>
+    </section>
+  </div>
+
+  <div class="rodape">
+    <button class="btn" id="ant">← Anterior</button>
+    <span class="estado" id="estado-barra"></span>
+    <button class="btn pri" id="prox">Próximo: Palco →</button>
+  </div>
+
+  <div class="gaveta" id="gaveta">
+    <h4>Checagem pré-show</h4>
+    <div id="g-lista"></div>
+    <button class="btn" data-ir="r" style="margin-top:8px;width:100%">Abrir a Checagem em Entrega</button>
+  </div>
+
+  <div class="veu" id="veu-lib">
+    <div class="janela" role="dialog" aria-modal="true" aria-labelledby="lib-t">
+      <header>
+        <button class="btn" id="lib-voltar">← Voltar</button>
+        <h3 id="lib-t">Gabinetes</h3>
+        <span class="kbd">Esc fecha</span>
+      </header>
+      <div class="conteudo">
+        <ul id="lib-lista"></ul>
+        <div class="det" id="lib-det"></div>
+      </div>
+    </div>
+  </div>
+
+  <div class="veu" id="veu-cfg">
+    <div class="janela" style="height:auto;width:420px" role="dialog" aria-modal="true">
+      <header><h3>Configurações</h3><button class="btn" id="cfg-x">Fechar</button></header>
+      <div style="padding:14px">
+        <label class="fld">Tema <select><option>Escuro</option><option>Claro</option></select></label>
+        <p style="color:var(--muted);margin:0">Premissas do projeto ficam em <b>Projeto</b>. Buscar qualquer ação: <span class="kbd">Ctrl K</span>.</p>
+      </div>
+    </div>
+  </div>
+
+  <div class="cmd" id="cmd">
+    <input id="cmd-in" placeholder="Buscar ação… (ex.: exportar, gabinete, premissas)">
+    <div id="cmd-l"></div>
+  </div>
+</div>
+
+<div class="mudancas">
+  <h3>O que este protótipo mostra (Onda 1)</h3>
+  <ul>
+    <li><b>Rodapé “Próximo passo”</b> em todas as abas, com a barra de estado única (alertas, pico, portas).</li>
+    <li><b>Selo de alertas</b> no cabeçalho de todas as abas; abre a Checagem sem esperar a Entrega.</li>
+    <li><b>Estados vazios com botão</b> (troque o projeto para “vazio” e abra Sinal, Energia ou Entrega).</li>
+    <li><b>Painéis laterais</b> já abrem com a primeira aba selecionada (Portas, Resumo).</li>
+    <li><b>Bibliotecas em janela</b> com “← Voltar” que devolve à aba de origem e Esc fechando.</li>
+    <li><b>Modo ativo legível</b> (texto escuro sobre azul claro) e <b>Ctrl K divulgado</b> no cabeçalho.</li>
+  </ul>
+</div>
+
+<script>
+var ABAS=[["p","Projeto"],["m","Palco"],["k","Sinal"],["e","Energia"],["r","Entrega"]];
+var atual="p",origemLib="p",vistas={p:1};
+var $=function(i){return document.getElementById(i)};
+var LIBS={g:{t:"Gabinetes",itens:[["Absen PL3.9 Pro","500×500 mm · 128×128 px · 3,9 mm"],["Genérico 3.9 50×100","500×1000 mm · 128×256 px · 3,9 mm"],["ROE Black Pearl 2.8","500×500 mm · 176×176 px · 2,8 mm"]]},o:{t:"Processadores",itens:[["NovaStar H2","20 saídas · 8 bit 60 Hz"],["NovaStar VX1000","10 saídas"],["NovaStar MX40 Pro","20 saídas"]]}};
+var CMDS=[["Ir para Projeto","Navegação","p"],["Ir para Palco","Navegação","m"],["Ir para Sinal","Navegação","k"],["Ir para Energia","Navegação","e"],["Ir para Entrega","Navegação","r"],["Abrir biblioteca de gabinetes","Projeto","lib-g"],["Abrir biblioteca de processadores","Projeto","lib-o"],["Exportar PDF","Entrega","r"],["Premissas do projeto","Projeto","p"],["Cabear automático","Sinal","k"]];
+function vazio(){return $("estado").value==="vazio"}
+function comAlerta(){return $("alertas").checked}
+function alertas(){return comAlerta()&&!vazio()?[["Porta 2 acima de 90% de carga","k","alerta"],["Fase T com 3 kVA a mais que a R","e","alerta"]]:[]}
+function ir(a){
+  if(a.indexOf("lib-")===0){abreLib(a.slice(4));return}
+  atual=a;vistas[a]=1;render();
+}
+function render(){
+  document.querySelectorAll(".view").forEach(function(v){v.classList.remove("on")});
+  var precisaPainel=vazio()&&(atual==="k"||atual==="e"||atual==="r");
+  if(precisaPainel){
+    var m={k:["Sem painéis, não há o que cabear","O Sinal liga os painéis do Palco aos processadores."],e:["Sem painéis, não há energia para calcular","A energia é calculada sozinha a partir dos painéis do Palco."],r:["Sem painéis, não há o que entregar","A Entrega junta o relatório, a checagem e as exportações."]}[atual];
+    $("vz-t").textContent=m[0];$("vz-p").textContent=m[1];$("v-vazio").classList.add("on");
+  }else $("v-"+atual).classList.add("on");
+  $("painel").style.display=vazio()?"none":"grid";
+  if(atual==="m"&&vazio()){$("palco").innerHTML='<div class="vazio"><h2>Palco vazio</h2><p>Comece adicionando o primeiro painel.</p><button class="btn pri">+ Adicionar o primeiro painel</button></div>'}
+  else if(atual==="m"){$("palco").innerHTML='<div class="painel" id="painel">1</div>'}
+  var t=$("tabs");t.innerHTML="";
+  ABAS.forEach(function(x,i){
+    var b=document.createElement("button");b.className="tab"+(vistas[x[0]]&&x[0]!==atual?" feita":"");
+    b.setAttribute("role","tab");b.setAttribute("aria-selected",x[0]===atual);
+    b.innerHTML='<span class="n">'+(vistas[x[0]]&&x[0]!==atual?"✓":i+1)+'</span>'+x[1];
+    b.onclick=function(){ir(x[0])};t.appendChild(b);
+  });
+  var i=ABAS.map(function(x){return x[0]}).indexOf(atual);
+  $("ant").style.visibility=i===0?"hidden":"visible";
+  var pr=$("prox");
+  if(i===ABAS.length-1){pr.textContent=alertas().length?"Resolver alertas antes de exportar":"Concluído: exportar";pr.disabled=false}
+  else pr.textContent="Próximo: "+ABAS[i+1][1]+" →";
+  var al=alertas(),s=$("selo");
+  s.className="selo"+(al.length?" alerta":"");
+  $("selo-t").textContent=al.length?al.length+(al.length===1?" alerta":" alertas"):"Tudo certo";
+  $("estado-barra").innerHTML=vazio()?"<b>0 painéis</b> · comece pelo Palco":"<b>"+al.length+" alertas</b> · pico <b>27,8 kVA</b> · <b>4 portas</b>";
+  var h="";al.forEach(function(a){h+='<div class="item"><i class="dot" style="background:var(--warn)"></i><span class="t">'+a[0]+'</span><button class="btn" data-ir="'+a[1]+'">Ver</button></div>'});
+  if(!al.length)h='<div class="item"><i class="dot" style="background:var(--ok)"></i><span class="t">Nada a corrigir.</span></div>';
+  $("g-lista").innerHTML=h;$("ck-lista").innerHTML=h;
+}
+$("prox").onclick=function(){var i=ABAS.map(function(x){return x[0]}).indexOf(atual);if(i<ABAS.length-1)ir(ABAS[i+1][0]);else $("gaveta").classList.toggle("on")};
+$("ant").onclick=function(){var i=ABAS.map(function(x){return x[0]}).indexOf(atual);ir(ABAS[i-1][0])};
+$("selo").onclick=function(e){e.stopPropagation();$("gaveta").classList.toggle("on")};
+document.addEventListener("click",function(e){
+  var d=e.target.closest("[data-ir]");if(d){e.preventDefault();$("gaveta").classList.remove("on");fechaCmd();ir(d.getAttribute("data-ir"));return}
+  var l=e.target.closest("[data-lib]");if(l){abreLib(l.getAttribute("data-lib"));return}
+  if(!e.target.closest("#gaveta"))$("gaveta").classList.remove("on");
+  var m=e.target.closest("[data-modo]");if(m){document.querySelectorAll("[data-modo]").forEach(function(b){b.setAttribute("aria-pressed",b===m)})}
+  var la=e.target.closest("[data-lat]");if(la){document.querySelectorAll("[data-lat]").forEach(function(b){b.setAttribute("aria-pressed",b===la)});$("lat-p").hidden=la.dataset.lat!=="p";$("lat-a").hidden=la.dataset.lat!=="a"}
+});
+function abreLib(k){
+  origemLib=atual;var L=LIBS[k];$("lib-t").textContent=L.t;
+  $("lib-lista").innerHTML="";
+  L.itens.forEach(function(it,i){var li=document.createElement("li");li.innerHTML="<b>"+it[0]+"</b><br><small style='color:var(--muted)'>"+it[1]+"</small>";li.onclick=function(){sel(i)};$("lib-lista").appendChild(li)});
+  function sel(i){[].forEach.call($("lib-lista").children,function(c,j){c.classList.toggle("on",i===j)});$("lib-det").innerHTML="<h3 style='margin-top:0'>"+L.itens[i][0]+"</h3><p style='color:var(--muted)'>"+L.itens[i][1]+"</p><button class='btn pri'>Usar no projeto</button>"}
+  sel(0);$("veu-lib").classList.add("on");$("lib-voltar").focus();fechaCmd();
+}
+function fechaLib(){$("veu-lib").classList.remove("on")}
+$("lib-voltar").onclick=function(){fechaLib();ir(origemLib)};
+$("eng").onclick=function(){$("veu-cfg").classList.add("on");$("cfg-x").focus()};
+$("cfg-x").onclick=function(){$("veu-cfg").classList.remove("on")};
+function abreCmd(){$("cmd").classList.add("on");$("cmd-in").value="";lista("");$("cmd-in").focus()}
+function fechaCmd(){$("cmd").classList.remove("on")}
+function lista(q){
+  q=q.toLowerCase();var h="";
+  CMDS.filter(function(c){return c[0].toLowerCase().indexOf(q)>=0}).forEach(function(c){h+='<div class="i" data-ir="'+c[2]+'"><span>'+c[0]+'</span><small>'+c[1]+'</small></div>'});
+  $("cmd-l").innerHTML=h||'<div class="i"><small>Nenhuma ação encontrada</small></div>';
+}
+$("cmd-in").oninput=function(){lista(this.value)};
+$("busca").onclick=abreCmd;
+document.addEventListener("keydown",function(e){
+  if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==="k"){e.preventDefault();abreCmd();return}
+  if(e.key==="Escape"){fechaCmd();$("gaveta").classList.remove("on");$("veu-cfg").classList.remove("on");if($("veu-lib").classList.contains("on")){fechaLib();ir(origemLib)}}
+});
+$("estado").onchange=render;$("alertas").onchange=render;
+render();
+</script>
+</body>
+</html>

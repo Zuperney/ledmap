@@ -141,7 +141,8 @@ function medirAltura() {
   if (!v || window.innerWidth < 900) return;
   var topo = v.getBoundingClientRect().top + window.scrollY, dr = document.getElementById("drawer");
   // com a gaveta à vista, o espaço reservado para ela embaixo da página (o padding do .wrap)
-  var gaveta = dr && getComputedStyle(dr).display !== "none" ? parseFloat(getComputedStyle(document.querySelector(".wrap")).paddingBottom) || dr.offsetHeight : 0;
+  // (o padding já inclui a barra do passo a passo; sem a gaveta, só a barra do passo a passo)
+  var pb = document.getElementById("passo-bar"), gaveta = dr && getComputedStyle(dr).display !== "none" ? parseFloat(getComputedStyle(document.querySelector(".wrap")).paddingBottom) || dr.offsetHeight : (pb ? pb.offsetHeight : 0);
   document.documentElement.style.setProperty("--palco-alto", Math.max(420, window.innerHeight - topo - 16 - gaveta) + "px");
 }
 

@@ -205,3 +205,12 @@ A ordem agora é a do roadmap ("Led Map — Roadmap de implementação"): Fases 
 - `recomendar` conta as portas em Alerta logo depois das que passam do limite, antes do número de portas.
 - Nova opção em Distribuir > Avançado: "Respeitar painéis" (desligada por padrão): nenhuma porta atravessa a emenda entre dois painéis; o mínimo teórico passa a ser a soma por painel. Fica salva no projeto (`distribuicao.paineis`).
 - Testes novos em `testes/assistente.mjs`.
+
+## Navegação, Onda 1 (branch ui/onda1-navegacao)
+- Barra "Etapa N de 5" no rodapé de todas as abas, com "← Anterior" e "Próximo: …" (na Entrega vira "Rever N pontos antes de exportar" se houver pendências).
+- Selo de alertas da Checagem no cabeçalho, com gaveta (cada item tem "Ver onde"); recalcula 600 ms depois de qualquer interação.
+- Estados vazios de Energia, Entrega e Composição com botão "Ir ao Palco…".
+- Bibliotecas (Gabinetes e Processadores) com "← Voltar" para a aba de origem; Esc também volta.
+- Botão "Buscar Ctrl K" no cabeçalho.
+- Correção: as abas laterais do Sinal e as da Energia usam a mesma classe e o Sinal apagava os painéis da Energia (abria em branco); agora o Sinal só mexe no próprio painel.
+- Protótipo e pesquisa em docs/pesquisa-ui/.

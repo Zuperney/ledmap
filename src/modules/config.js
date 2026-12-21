@@ -103,6 +103,7 @@ export function init() {
   mEd.addEventListener("click", function () { modoEntrega(true); });
   try { if (localStorage.getItem("ledmap-entrega-modo") === "ed") modoEntrega(true); } catch (e) {}
   $("k-vazio-ir").addEventListener("click", function () { showTab("m"); });
+  $("busca-btn").addEventListener("click", function () { abrirPal(); });
   // busca de comandos
   pal = document.createElement("div"); pal.className = "modal"; pal.id = "cmd-modal"; pal.hidden = true;
   pal.setAttribute("role", "dialog"); pal.setAttribute("aria-modal", "true"); pal.setAttribute("aria-label", "Buscar comando");

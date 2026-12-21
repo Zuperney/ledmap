@@ -779,7 +779,7 @@ export function renderCaderno(claro) {
   var raiz = $("r-root");
   if (!raiz) return;
   raiz.textContent = "";
-  if (!tiles.length) { raiz.appendChild(h("p", "p-nada", "Adicione painéis no Palco para montar o caderno do projeto.")); return; }
+  if (!tiles.length) { raiz.appendChild(h("p", "p-nada", "A Entrega junta o relatório, a checagem e as exportações do projeto. Ainda não há painéis.")); raiz.appendChild((function () { var b = h("button", "btn pri", "Ir ao Palco e adicionar o primeiro painel"); b.type = "button"; b.addEventListener("click", function () { document.getElementById("tab-m").click(); }); return b; })()); return; }
   var F = {}, cfg = pdfState(); // cada folha do PDF, pelo id de folhas.js
   paginaCss(cfg);
   raiz.appendChild(painelPdf(cfg));

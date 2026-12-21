@@ -249,8 +249,8 @@ function marcarTopo() {
 
 // abas internas do painel (Portas, Sinal, Distribuir)
 export function abrirSecaoCabeamento(nome) {
-  Array.prototype.forEach.call(document.querySelectorAll(".ktab"), function (b) { b.setAttribute("aria-selected", String(b.getAttribute("data-kt") === nome)); });
-  Array.prototype.forEach.call(document.querySelectorAll(".kpane"), function (p) { p.hidden = p.id !== "kp-" + nome; });
+  Array.prototype.forEach.call(document.querySelectorAll("#view-k .ktab"), function (b) { b.setAttribute("aria-selected", String(b.getAttribute("data-kt") === nome)); });
+  Array.prototype.forEach.call(document.querySelectorAll("#view-k .kpane"), function (p) { p.hidden = p.id !== "kp-" + nome; });
 }
 
 function preencherEscopo() {
@@ -392,13 +392,13 @@ export function init() {
   $("ka-go").title = "Cabeia sozinho todos os painéis do escopo escolhido em Distribuir, com a estratégia e o tipo de cabeamento escolhidos. Com rotas já feitas, pede para clicar de novo (\"Confirmar?\") e substitui as rotas; Ctrl+Z desfaz.";
   try { $("ka-live").checked = localStorage.getItem("ledmap-cabear-vivo") !== "0"; } catch (e) {}
   $("ka-live").addEventListener("change", function () { try { localStorage.setItem("ledmap-cabear-vivo", $("ka-live").checked ? "1" : "0"); } catch (e) {} });
-  Array.prototype.forEach.call(document.querySelectorAll(".ktab"), function (b) { b.addEventListener("click", function () { abrirSecaoCabeamento(b.getAttribute("data-kt")); }); });
+  Array.prototype.forEach.call(document.querySelectorAll("#view-k .ktab"), function (b) { b.addEventListener("click", function () { abrirSecaoCabeamento(b.getAttribute("data-kt")); }); });
   Array.prototype.forEach.call(document.querySelectorAll("#ka-cards .kest"), function (b) {
     b.addEventListener("click", function () { $("ka-estrategia").value = b.getAttribute("data-v"); $("ka-estrategia").dispatchEvent(new Event("change", { bubbles: true })); marcarEstrategia(); aplicarSeVivo(); });
   });
   $("ka-estrategia").addEventListener("change", marcarEstrategia);
   ligarSetas($("ka-cards"), ".kest");
-  var abas = document.querySelector(".ktabs");
+  var abas = document.querySelector("#view-k .ktabs");
   Array.prototype.forEach.call(abas.querySelectorAll(".ktab"), function (b) { b.setAttribute("aria-controls", "kp-" + b.getAttribute("data-kt")); });
   ligarSetas(abas, ".ktab");
   onSinal(atualizarSinal);
