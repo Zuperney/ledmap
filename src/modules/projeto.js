@@ -6,7 +6,7 @@ import { palcosState, guardarPalcos } from "./palcos.js";
 import { garantirGabs } from "./gabinetes.js";
 import { eletricaState, loadEletrica } from "./eletrica.js";
 import { compState, loadComp } from "./composicao.js";
-import { autoState, setAuto, sinalState, loadSinal, trechosState, loadTrechos, vjState, loadVJ, genlockState, loadGenlock, hubState, loadHub, oc, nextP, ports, routes, cellEl, activePort, applyOc, setActivePort, ksave, set_ports, set_routes, set_nextP, set_oc, set_activePort } from "./cabeamento.js";
+import { autoState, setAuto, sinalState, loadSinal, trechosState, loadTrechos, vjState, loadVJ, genlockState, loadGenlock, hubState, loadHub, materiaisState, loadMateriais, equipeState, loadEquipe, pdfState, loadPdf, oc, nextP, ports, routes, cellEl, activePort, applyOc, setActivePort, ksave, set_ports, set_routes, set_nextP, set_oc, set_activePort } from "./cabeamento.js";
 import { commitAndReload } from "./telas.js";
 import { tById, pmsg, saveFile } from "./exportar.js";
 import { refreshM } from "./rig-edicao.js";
@@ -20,7 +20,7 @@ let fileIn;
 // Projeto no formato v3 (modelo.js): o palco aberto, montado aqui no formato plano, mais os palcos guardados (palcos.js)
 export function buildProject() {
     var ps = palcosState();
-    return montarV3(palcoAberto(), { outros: ps.outros, ordem: ps.ordem, gabinetesOutros: ps.gabinetes, processadores: ps.processadores });
+    return montarV3(palcoAberto(), { outros: ps.outros, ordem: ps.ordem, gabinetesOutros: ps.gabinetes, processadores: ps.processadores, cenarios: ps.cenarios, programacao: ps.programacao });
   }
 
 function palcoAberto() {
@@ -54,6 +54,9 @@ function palcoAberto() {
         genlock: genlockState(), // sync comum nos processadores do palco (verificar fluxo)
         programacaoVJ: vjState(), // palco com VJ (F6): cada processador precisa de programa, load-in e preview
         hub: hubState(), // HUB editado (null = o gerado do projeto)
+        materiais: materiaisState(), // lista de materiais (F8): reserva por categoria e saídas por distro
+        equipe: equipeState(), // estimativa de equipe (F8), hipótese editável
+        pdf: pdfState(), // PDF por folhas e público: folhas, papel, escala e checklist
         trechos: trechosState().filter(function (t) { return t.de !== "proc" || groups.some(function (g) { return g.id === t.para; }); })
       }
     };
@@ -97,7 +100,7 @@ export function applyProject(o) {
     o = palcoPlano(o3);
     var pend = JSON.stringify(o3), cv = limpaCanvas(o.canvas);
     // os outros palcos só são gravados quando o arquivo é aceito (antes de recarregar ou ao terminar de aplicar)
-    var guardar = function () { guardarPalcos({ ativo: o.palco, ordem: o3.palcos.map(function (p) { return p.id; }), outros: outrosPalcos(o3), gabinetes: o3.gabinetes, processadores: o3.processadores }); };
+    var guardar = function () { guardarPalcos({ ativo: o.palco, ordem: o3.palcos.map(function (p) { return p.id; }), outros: outrosPalcos(o3), gabinetes: o3.gabinetes, processadores: o3.processadores, cenarios: o3.cenarios, programacao: o3.programacao }); };
     garantirGabs(o.gabinetes);
     set_vistaM(o.vistaAtual);
     // projetos de antes do giro: painéis em vistas de montagem (paredes, teto...) viram painéis girados no mesmo lugar.
@@ -204,6 +207,9 @@ export function applyProject(o) {
     loadVJ(cab.programacaoVJ);
     loadGenlock(cab.genlock);
     loadHub(cab.hub);
+    loadMateriais(cab.materiais);
+    loadEquipe(cab.equipe);
+    loadPdf(cab.pdf);
     loadTrechos(cab.trechos);
     setAuto(cab.distribuicao);
     set_activePort(ports[0].id);

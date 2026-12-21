@@ -5,6 +5,8 @@
 import { chave } from "./projetos.js";
 import { gravarDados } from "./gravacao.js";
 import { limpaProcessadores } from "./processadores.js";
+import { limpaCenarios } from "./cenarios.js";
+import { limpaProgramacao } from "./programacao.js";
 
 let PSTORE = null, estado = null;
 
@@ -16,7 +18,9 @@ function limpa(o) {
     ordem: Array.isArray(o.ordem) ? o.ordem.filter(function (x) { return typeof x === "string"; }) : [],
     outros: Array.isArray(o.outros) ? o.outros.filter(function (p) { return p && typeof p === "object" && typeof p.id === "string"; }) : [],
     gabinetes: Array.isArray(o.gabinetes) ? o.gabinetes : [],
-    processadores: limpaProcessadores(o.processadores)
+    processadores: limpaProcessadores(o.processadores),
+    cenarios: limpaCenarios(o.cenarios),
+    programacao: limpaProgramacao(o.programacao)
   };
 }
 
@@ -31,7 +35,8 @@ function carregar() {
 
 export function palcosState() { return carregar(); }
 
-// o que applyProject leu do arquivo: o palco ativo (id e nome), os outros, a ordem, os gabinetes e os processadores
+// o que applyProject leu do arquivo: o palco ativo (id e nome), os outros, a ordem, os gabinetes, os processadores, os
+// cenários e a programação
 export function guardarPalcos(novo) {
   carregar();
   estado = limpa(novo);
@@ -53,6 +58,26 @@ export function setProcessadores(lista) {
   estado.processadores = limpaProcessadores(lista);
   var ok = gravarDados(PSTORE, JSON.stringify(estado));
   aoMudarProc.forEach(function (fn) { fn(); });
+  return ok;
+}
+// cenários do projeto (F8): retratos de palcos para comparar propostas; a lista inteira de uma vez
+let aoMudarCen = [];
+export function onCenarios(fn) { aoMudarCen.push(fn); }
+export function setCenarios(lista) {
+  carregar();
+  estado.cenarios = limpaCenarios(lista);
+  var ok = gravarDados(PSTORE, JSON.stringify(estado));
+  aoMudarCen.forEach(function (fn) { try { fn(); } catch (e) {} });
+  return ok;
+}
+// programação do evento (F7): a grade de todos os palcos
+let aoMudarProg = [];
+export function onProgramacao(fn) { aoMudarProg.push(fn); }
+export function setProgramacao(lista) {
+  carregar();
+  estado.programacao = limpaProgramacao(lista);
+  var ok = gravarDados(PSTORE, JSON.stringify(estado));
+  aoMudarProg.forEach(function (fn) { try { fn(); } catch (e) {} });
   return ok;
 }
 export function proximoIdProcessador() {
