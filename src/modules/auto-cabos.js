@@ -478,3 +478,72 @@ export function diagnostico(cellsRota, cap) {
   for (var k = 1; k < cellsRota.length; k++) if (!encostam(cellsRota[k - 1], cellsRota[k], EPS)) saltos++;
   return { saltos: saltos, pequena: cellsRota.length > 0 && cellsRota.length < limitePequena(cap) };
 }
+
+// ---- estratégias e comparação (F4) ----
+export const ESTRATEGIAS = ["continuo", "linha", "coluna", "bloco"];
+
+// distribui um grupo de células (mesma Screen e mesmo gabinete) conforme cfg.estrategia; devolve as portas (listas de
+// células). telas = caixas dos painéis do grupo (montagem em m e, em k, o canvas) para juntar os que se encostam.
+// Em bloco, se o retângulo de uma porta passar do limite no canvas, o aglomerado volta para o contínuo.
+export function distribuirGrupo(g, telas, lim, oc, cfg) {
+  var opts = { routing: cfg.routing, corner: cfg.corner, salto: cfg.salto };
+  if (!g.length) return [];
+  if (cfg.estrategia !== "linha" && cfg.estrategia !== "coluna" && cfg.estrategia !== "bloco") return planejar(g, lim, oc, opts);
+  var c0 = g[0], px = c0.aw * c0.ah, budget = Math.max(1, oc ? Math.ceil(lim / px) : Math.floor(lim / px)), lista = [];
+  aglomerados(telas).forEach(function (ag) {
+    var ids = {};
+    ag.forEach(function (t) { ids[t.id] = 1; });
+    var cs = g.filter(function (c) { return ids[c.t.id]; });
+    if (!cs.length) return;
+    var pb = portasPorBloco(cs, c0.w, c0.h, budget, cfg.estrategia, cfg.routing, cfg.corner);
+    if (pb && !pb.every(function (p) { return cabeNaPorta(p, lim, oc); })) pb = null;
+    lista = lista.concat(pb || planejar(cs, lim, oc, opts));
+  });
+  return lista;
+}
+
+// mínimo de portas pela área: por Screen, pixels do escopo ÷ limite (arredondado para cima)
+export function minimoTeorico(cells, limDe) {
+  var px = {}, lim = {};
+  cells.forEach(function (c) { var g = c.t.grp || ""; px[g] = (px[g] || 0) + c.aw * c.ah; lim[g] = Math.min(lim[g] || Infinity, limDe(c.t)); });
+  return Object.keys(px).reduce(function (a, g) { return a + Math.ceil(px[g] / lim[g]); }, 0);
+}
+
+// números de um plano (portas = listas de células) para comparar estratégias sem aplicar nenhuma.
+// limDe(t) e margemDe(t): limite em px e margem de carga (%) da tela; numa porta vale o menor entre as telas dela.
+export function avaliarPlano(portas, limDe, margemDe) {
+  var r = { portas: portas.length, cargaMax: 0, cargaMin: portas.length ? Infinity : 0, abaixo50: 0, alerta: 0, excede: 0, saltos: 0, pequenas: 0 };
+  portas.forEach(function (p) {
+    if (!p.length) return;
+    var lim = Infinity, mg = Infinity;
+    p.forEach(function (c) { lim = Math.min(lim, limDe(c.t)); mg = Math.min(mg, margemDe(c.t)); });
+    var load = areaRet(p), carga = load / lim, d = diagnostico(p, Math.max(1, Math.floor(lim / (p[0].aw * p[0].ah))));
+    r.cargaMax = Math.max(r.cargaMax, carga); r.cargaMin = Math.min(r.cargaMin, carga);
+    if (carga < 0.5) r.abaixo50++;
+    if (load > lim) r.excede++; else if (load * 100 > lim * mg) r.alerta++;
+    r.saltos += d.saltos; if (d.pequena) r.pequenas++;
+  });
+  return r;
+}
+
+// estratégia recomendada: nenhuma porta acima do limite, depois menos portas, menos saltos, menos portas abaixo de
+// 50% e carga mais parelha; no empate, a ordem de ESTRATEGIAS (o Contínuo é a referência).
+// avals = [{ estrategia, ...avaliarPlano }]. Devolve { estrategia, motivo }.
+export function recomendar(avals) {
+  var chave = function (a) { return [a.excede, a.portas, a.saltos, a.abaixo50, Math.round((a.cargaMax - a.cargaMin) * 1000), ESTRATEGIAS.indexOf(a.estrategia)]; };
+  var ord = avals.filter(function (a) { return a.portas > 0; }).sort(function (a, b) {
+    var x = chave(a), y = chave(b);
+    for (var i = 0; i < x.length; i++) if (x[i] !== y[i]) return x[i] - y[i];
+    return 0;
+  });
+  if (!ord.length) return { estrategia: "", motivo: "" };
+  var m = ord[0], s = ord[1], motivo = "";
+  if (!s) motivo = "única estratégia com portas";
+  else if (m.excede < s.excede) motivo = "a única sem porta acima do limite";
+  else if (m.portas < s.portas) motivo = (s.portas - m.portas) + (s.portas - m.portas === 1 ? " porta a menos" : " portas a menos") + " que a próxima";
+  else if (m.saltos < s.saltos) motivo = "mesmo número de portas, menos saltos de vão";
+  else if (m.abaixo50 < s.abaixo50) motivo = "mesmo número de portas, menos portas abaixo de 50%";
+  else if (chave(m)[4] < chave(s)[4]) motivo = "mesmo número de portas, carga mais parelha";
+  else motivo = m.estrategia === "continuo" ? "empate nos números: o Contínuo é a referência" : "empate nos números: fica a primeira da lista";
+  return { estrategia: m.estrategia, motivo: motivo };
+}

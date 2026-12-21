@@ -1,13 +1,51 @@
 // Biblioteca de gabinetes: lista, criar, editar, duplicar e excluir.
 import { GABINETES, GAB, salvarGab, removerGab, novoIdGab, corGab, pitchMm, cabDe, limparGabs, restaurarFabrica } from "./gabinetes.js";
-import { tiles, fmt, nf } from "./core.js";
+import { arquivoGabinetes, lerArquivoGabinetes, conferirGab, planejarMescla } from "./gab-arquivo.js";
+import { tiles, fmt, nf, save } from "./core.js";
 import { twoStep } from "./cabeamento.js";
-import { pmsg } from "./exportar.js";
+import { pmsg, saveFile } from "./exportar.js";
 import { preencherCabs, commitAndReload } from "./telas.js";
 import { curTab } from "./abas.js";
 
 var modal, atual = null, doAdd = false;
-var CAMPOS = { marca: "g-marca", nome: "g-nome", rx: "g-rx", ry: "g-ry", mw: "g-mw", mh: "g-mh", peso: "g-peso", pw: "g-pw", pb: "g-pb", fp: "g-fp", conector: "g-con", amp: "g-amp" };
+var CAMPOS = { marca: "g-marca", nome: "g-nome", rx: "g-rx", ry: "g-ry", mw: "g-mw", mh: "g-mh", peso: "g-peso", pw: "g-pw", pb: "g-pb", fp: "g-fp", conector: "g-con", amp: "g-amp", fonte: "g-fonte" };
+
+// relatório da importação, dentro da janela (some ao fechar ou ao exportar)
+function relatorio(linhas) {
+  var box = $("gab-rel");
+  box.textContent = "";
+  box.hidden = !linhas.length;
+  linhas.forEach(function (l) { var p = document.createElement("p"); p.textContent = l; box.appendChild(p); });
+}
+
+function exportar() {
+  if (!GABINETES.length) { pmsg("A biblioteca está vazia."); return; }
+  relatorio([]);
+  saveFile("gabinetes-ledmap.json", JSON.stringify(arquivoGabinetes(GABINETES), null, 2));
+}
+
+// junta os gabinetes do arquivo à biblioteca (regras em planejarMescla: nada some, nenhum id existente é trocado)
+function importar(o) {
+  var lido = lerArquivoGabinetes(o);
+  if (lido.erro) { relatorio([lido.erro]); return; }
+  var usados = {};
+  tiles.forEach(function (t) { usados[cabDe(t).id] = true; });
+  var base = novoIdGab(), k = 0;
+  var plano = planejarMescla(GABINETES, lido.itens, usados, function () { return base + (k++).toString(36); });
+  var emUso = 0;
+  plano.acoes.forEach(function (a) { if (a.tipo !== "igual" && salvarGab(a.gab) && a.emUso) emUso++; });
+  var n = plano.n, linhas = [];
+  linhas.push("Importados: " + n.novo + (n.novo === 1 ? " novo" : " novos") + ", " + n.atualiza + (n.atualiza === 1 ? " atualizado" : " atualizados") +
+    ", " + n.copia + (n.copia === 1 ? " como cópia" : " como cópias") + " e " + n.igual + (n.igual === 1 ? " igual ao que já havia (ignorado)." : " iguais aos que já havia (ignorados)."));
+  plano.acoes.filter(function (a) { return a.tipo === "copia"; }).forEach(function (a) { linhas.push("Cópia: " + a.gab.nome + " (o id " + a.de + " já é de outro gabinete ou está em uso com outro tamanho)."); });
+  plano.acoes.filter(function (a) { return a.aviso; }).forEach(function (a) { linhas.push("Aviso, " + a.gab.nome + ": " + a.aviso + "."); });
+  lido.recusados.forEach(function (r) { linhas.push("Recusado, " + r.nome + ": " + r.motivo + "."); });
+  // um gabinete em uso só é atualizado com a mesma geometria (senão vira cópia): os painéis não mudam, mas peso,
+  // potência e conector sim. A elétrica lê a biblioteca na hora; o save() regrava a cópia que o projeto guarda.
+  if (emUso) { save(); linhas.push(emUso + (emUso === 1 ? " gabinete em uso neste projeto foi atualizado" : " gabinetes em uso neste projeto foram atualizados") + ": confira a Elétrica."); }
+  preencherCabs(null); lista(); relatorio(linhas);
+  pmsg(linhas[0]);
+}
 
 function $(id) { return document.getElementById(id); }
 function emUso(id) { return tiles.some(function (t) { return cabDe(t).id === id; }); }
@@ -68,6 +106,8 @@ function editar(g, copia) {
 
 function salvar() {
   var o = lerForm(), eraUsado = atual && emUso(atual.id);
+  var c = conferirGab(o); // a mesma conferência da importação: pitch plausível (0,3 a 50 mm)
+  if (!c.gab) { $("g-err").textContent = /pitch/.test(c.motivo) ? "Confira: " + c.motivo + "." : "Preencha nome, pixels (1 a 4096) e tamanho (50 a 5000 mm)."; return; }
   var s = salvarGab(o);
   if (!s) { $("g-err").textContent = "Preencha nome, pixels (1 a 4096) e tamanho (50 a 5000 mm)."; return; }
   if (eraUsado) {
@@ -84,6 +124,7 @@ function salvar() {
 export function abrirGabinetes(vindoDoAdd) {
   doAdd = !!vindoDoAdd;
   $("gab-busca").value = "";
+  relatorio([]);
   vista(false); lista();
   modal.hidden = false;
 }
@@ -96,6 +137,23 @@ export function init() {
   $("a-gabs").addEventListener("click", function () { abrirGabinetes(true); });
   $("gab-fechar").addEventListener("click", fechar);
   $("gab-novo").addEventListener("click", function () { editar(null); });
+  $("gab-exportar").addEventListener("click", exportar);
+  var arq = document.createElement("input");
+  arq.type = "file"; arq.accept = ".json,application/json"; arq.hidden = true; document.body.appendChild(arq);
+  $("gab-importar").addEventListener("click", function () { arq.click(); });
+  arq.addEventListener("change", function () {
+    var f = arq.files && arq.files[0];
+    if (!f) return;
+    if (f.size > 5 * 1024 * 1024) { relatorio(["Arquivo grande demais para uma biblioteca de gabinetes."]); arq.value = ""; return; }
+    var rd = new FileReader();
+    rd.onload = function () {
+      var o;
+      try { o = JSON.parse(String(rd.result)); } catch (e) { relatorio(["O arquivo não é um JSON válido."]); arq.value = ""; return; }
+      importar(o); arq.value = "";
+    };
+    rd.onerror = function () { relatorio(["Não consegui ler o arquivo."]); arq.value = ""; };
+    rd.readAsText(f);
+  });
   $("gab-busca").addEventListener("input", lista);
   $("g-voltar").addEventListener("click", function () { atual = null; vista(false); lista(); });
   $("g-ok").addEventListener("click", salvar);
