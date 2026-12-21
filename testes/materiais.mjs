@@ -51,6 +51,18 @@ b.igual(l.linhas.find(x => x.cat === "placa").obs, "INFiLED ER5.9; Absen PL3.9 P
 b.igual(l.linhas.find(x => x.cat === "processador" && x.item === "VX1000").obs, "Reserva (backup)", "processador de backup marcado");
 b.igual(l.circuitos, 3, "um circuito por cabo de alimentação");
 
+// série H montada (Montador): os cartões de entrada, saída de vídeo e preview entram junto do processador
+const hm = listaDeMateriais({ processadores: [
+  { descricao: "H9 com 3× H_20xRJ45", nome: "Arena", cartoes: [{ nome: "Cartão de entrada 2xHDMI2.0", n: 2 }, { nome: "Cartão de saída de vídeo 4xDVI", n: 1 }] },
+  { descricao: "H2 com 1× H_20xRJ45", nome: "Lateral", cartoes: [{ nome: "Cartão de entrada 2xHDMI2.0", n: 1 }] }
+] }, null);
+b.igual(hm.linhas.map(x => [x.item, x.qtd, x.obs]), [
+  ["H9 com 3× H_20xRJ45", 1, "Arena"],
+  ["Cartão de entrada 2xHDMI2.0", 3, "Arena; Lateral"],
+  ["Cartão de saída de vídeo 4xDVI", 1, "Arena"],
+  ["H2 com 1× H_20xRJ45", 1, "Lateral"]
+], "cartões da série H somados entre processadores, com o dono na observação");
+
 // fibra sem saída no processador: conversor também do lado dele
 const h = listaDeMateriais({ trechos: [{ screen: "Arena", meio: MEIO.sm, comprimento: 300, conversor: "", portas: 15, noLed: 2, noProc: 2 }] }, null);
 b.igual(h.linhas.map(x => [x.item, x.qtd, x.obs]), [
@@ -128,5 +140,12 @@ b.igual(cabosCsv(lc)[2][4], 300, "comprimento no CSV em número");
 const muitos = listaDeCabos({ energia: Array.from({ length: 120 }, (_, i) => ({ screen: "A", n: i + 1, conector: "", primeiro: "x", gabinetes: 2 })) });
 b.igual([muitos.linhas[0].num, muitos.linhas[119].num], ["E001", "E120"], "com 100 ou mais cabos, três dígitos");
 b.igual(listaDeCabos({}).linhas, [], "nada traçado: lista vazia");
+
+
+// fibra com backup: principal e backup em fibras e conversores separados (um corte não derruba os dois)
+lc = listaDeCabos({ screens: [{ nome: "Igloo", proc: "VX", meio: MEIO.sm, comprimento: 140, conversor: "CVT10 Pro-S", porConversor: 10, backup: "mesmo", portas: [P(1), P(2)] }] });
+b.igual(lc.linhas.filter(x => x.num[0] === "F").map(x => [x.de, x.para, x.obs]), [["VX · saída de fibra 1", "CVT10 Pro-S 1 no LED", "2 portas"], ["VX · saída de fibra 1 (backup)", "CVT10 Pro-S 2 no LED", "backup · 2 portas"]], "backup em fibra própria, com conversor próprio");
+lc = listaDeCabos({ screens: [{ nome: "Delay", proc: "VX", meio: MEIO.sm, comprimento: 140, conversor: "CVT10 Pro-S", porConversor: 10, backup: "outro", backupProc: "Reserva", portas: [P(1)] }] });
+b.igual(lc.linhas.find(x => x.num === "F02").de, "Reserva · saída de fibra 1 (backup)", "backup em outro processador: a fibra sai dele");
 
 b.fim();

@@ -2,7 +2,9 @@
 // Embutida no Palco: abre com a câmera na orientação da vista 2D de onde veio; os ícones das vistas levam a câmera até
 // elas (transição suave) e a órbita é livre; ao sair, o Palco volta para a vista 2D mais perto da câmera. O gizmo move
 // e gira o painel (ou o grupo) selecionado nos 3 eixos, em volta do pin, nos eixos do palco ou da peça, com o passo do
-// Palco; as contas são as mesmas regras do 2D (espaco.js). Carregada sob demanda (three.js à parte).
+// Palco; começa em Mover (setas X vermelha, Y verde, Z azul aparecem ao tocar num painel). Arrastando, a peça anda junto;
+// nos eixos do palco, passo e ímã seguem o arrasto do 2D (canto da caixa no passo, encaixe nas bordas e centros dos outros
+// e no 0); soltar aplica e entra no desfazer. As contas são as mesmas regras do 2D (espaco.js). Carregada sob demanda.
 // A frente de cada painel recebe a imagem da Montagem (entrada) com o test card escolhido, como o UV map do disguise.
 // Aparece embutida no Palco (a vista "3D"), no lugar do desenho; acompanha as edições ao vivo
 // e seleciona o painel tocado (o cartão abre ao lado).
@@ -17,7 +19,9 @@ import { imagemMontagem, PRESETS } from "./composicao.js";
 import { projetoAtivo } from "./projetos.js";
 import { saveFile, pmsg } from "./exportar.js";
 import { select } from "./tabela.js";
-import { PROF, pivo, pivoLocal, matriz, normal } from "./espaco.js";
+import { PROF, pivo, pivoLocal, matriz, normal, caixa, caixaDe } from "./espaco.js";
+import { imaLigado } from "./rig-edicao.js";
+import { best } from "./canvas-edicao.js";
 
 var abertos = []; // 3D abertos: { alvo, api }
 
@@ -90,10 +94,12 @@ function criar(alvo, op) {
     barra.appendChild(el("span", "v3d-rot", "Gizmo"));
     bGNada = el("button", "btn", "Nenhum"); bGMover = el("button", "btn", "Mover (G)"); bGGirar = el("button", "btn", "Girar (R)"); bGLocal = el("button", "btn", "Eixos: palco (L)");
     [bGNada, bGMover, bGGirar, bGLocal].forEach(function (b) { b.type = "button"; barra.appendChild(b); });
-    bGLocal.title = "Palco: setas e anéis nos eixos do palco · Peça: nos eixos do painel (ou do grupo)";
+    bGLocal.title = "Palco: setas e anéis nos eixos do palco (com o ímã) · Peça: nos eixos do painel (ou do grupo)";
+    bGMover.title = "Setas nos 3 eixos (X vermelho, Y verde, Z azul): arraste uma seta para mover só nela, um quadrado para mover no plano dele, o miolo para mover livre";
+    bGGirar.title = "Anéis nos 3 eixos: arraste um anel para girar em volta do pin";
   }
   barra.appendChild(el("span", "v3d-dica", cheia ? "Arraste para girar · pinça ou roda para aproximar · dois dedos ou botão direito para mover · toque no cubo para escolher a vista"
-    : "Toque num painel para editar no cartão · arraste para girar · pinça ou roda aproxima · botão direito move · cubo escolhe a vista"));
+    : "Toque num painel e arraste uma seta (X, Y, Z) para mover só nela · arraste no vazio para girar · pinça ou roda aproxima · botão direito move · cubo escolhe a vista"));
   // as opções vão para fora (a barra de cima do Palco) quando pedido; senão ficam em cima do próprio 3D
   if (op.barraEm) { barra.classList.add("v3d-bar-fora"); op.barraEm.appendChild(barra); } else box.appendChild(barra);
   box.appendChild(palco);
@@ -125,23 +131,35 @@ function criar(alvo, op) {
   var controls = new OrbitControls(camera, renderer.domElement);
 
   // ---- gizmo: um "marcador" no pin da peça selecionada, com uma caixa transparente do tamanho dela ----
-  var tc = null, alvoGz = null, fantasma = null;
+  // Alças grandes (maiores no toque); arrastando, a peça de verdade anda junto (com a imagem), e soltar aplica.
+  var tc = null, alvoGz = null, fantasma = null, guias = null, grossoGz = typeof matchMedia === "function" && matchMedia("(pointer: coarse)").matches;
   if (!cheia) {
     tc = new TransformControls(camera, renderer.domElement);
-    tc.setSize(0.9);
+    tc.setSize(grossoGz ? 1.6 : 1.2);
     var ajudante = tc.getHelper ? tc.getHelper() : tc;
     scene.add(ajudante);
     alvoGz = new THREE.Object3D(); alvoGz.visible = false; scene.add(alvoGz);
-    fantasma = new THREE.Mesh(new THREE.BoxGeometry(1, 1, 1), new THREE.MeshBasicMaterial({ color: 0xe08a1e, transparent: true, opacity: 0.25, depthWrite: false }));
+    fantasma = new THREE.Mesh(new THREE.BoxGeometry(1, 1, 1), new THREE.MeshBasicMaterial({ color: 0xe08a1e, transparent: true, opacity: 0.18, depthWrite: false }));
     fantasma.add(new THREE.LineSegments(new THREE.EdgesGeometry(fantasma.geometry), new THREE.LineBasicMaterial({ color: 0xe08a1e })));
     alvoGz.add(fantasma);
-    tc.addEventListener("dragging-changed", function (e) { controls.enabled = !e.value; if (!e.value) aplicarGizmo(); });
+    // linhas do ímã (até 3, uma por eixo encaixado), por cima de tudo
+    var corGuia = (getComputedStyle(document.documentElement).getPropertyValue("--fg") || "").trim(); // a cor das guias do 2D
+    guias = new THREE.LineSegments(new THREE.BufferGeometry(), new THREE.LineBasicMaterial({ color: /^#[0-9a-f]{3,8}$/i.test(corGuia) ? corGuia : escuroTema ? 0xe6edf2 : 0x14202b, depthTest: false, transparent: true }));
+    guias.geometry.setAttribute("position", new THREE.Float32BufferAttribute(new Array(18).fill(0), 3));
+    guias.renderOrder = 10; guias.frustumCulled = false; guias.visible = false; scene.add(guias);
+    tc.addEventListener("dragging-changed", function (e) {
+      controls.enabled = !e.value;
+      if (e.value) { iniciarArrasto3(); return; }
+      arr3 = null; guias.visible = false;
+      aplicarGizmo();
+    });
+    tc.addEventListener("objectChange", function () { if (arr3) { encaixar3(); moverVivo3(); } });
     tc.addEventListener("change", function () { pedir(); });
   }
 
   // ---- a montagem (refeita quando o Rig muda): gabinetes, contornos, chão, eixo 0 e frentes ----
   var COR = new THREE.Color(0x3b434d), COR_SEL = new THREE.Color(0xe08a1e);
-  var geo = new THREE.Group(), caixas = null, instIds = [], frentes = [];
+  var geo = new THREE.Group(), caixas = null, instIds = [], frentes = [], linhas = null, faixas = {}; // faixas: id → [início, fim] no buffer dos contornos
   var L = null, cx = 0, cy = 0, cz = 0, larg = 1, alt = 1, temTeto = false;
   scene.add(geo);
 
@@ -151,7 +169,7 @@ function criar(alvo, op) {
       if (o.geometry) o.geometry.dispose();
       (Array.isArray(o.material) ? o.material : [o.material]).forEach(function (m) { if (!m) return; if (m.map) m.map.dispose(); m.dispose(); });
     });
-    caixas = null; instIds = []; frentes = [];
+    caixas = null; instIds = []; frentes = []; linhas = null; faixas = {};
   }
 
   function montar() {
@@ -166,7 +184,7 @@ function criar(alvo, op) {
     var arestas = [], v3 = new THREE.Vector3();
     function aresta(mw, a, b) { v3.set(a[0], a[1], a[2]).applyMatrix4(mw); arestas.push(v3.x, v3.y, v3.z); v3.set(b[0], b[1], b[2]).applyMatrix4(mw); arestas.push(v3.x, v3.y, v3.z); }
     tiles.forEach(function (t) {
-      var q = res(t), z = -(t.z || 0), mw = matrizes[t.id], z1 = z + 0.003, z0 = z - PROF;
+      var q = res(t), z = -(t.z || 0), mw = matrizes[t.id], z1 = z + 0.003, z0 = z - PROF, ini = arestas.length;
       for (var r = 0; r < q.rows; r++) for (var c = 0; c < q.cols; c++) {
         if (q.fora[c + ":" + r]) continue;
         pos.set(t.mx + (c + 0.5) * q.mw, t.my + (q.rows - 1 - r + 0.5) * q.mh, z - PROF / 2);
@@ -177,6 +195,7 @@ function criar(alvo, op) {
         [z0, z1].forEach(function (zz) { aresta(mw, [x0, y0, zz], [x1, y0, zz]); aresta(mw, [x1, y0, zz], [x1, y1, zz]); aresta(mw, [x1, y1, zz], [x0, y1, zz]); aresta(mw, [x0, y1, zz], [x0, y0, zz]); });
         [[x0, y0], [x1, y0], [x1, y1], [x0, y1]].forEach(function (v) { aresta(mw, [v[0], v[1], z0], [v[0], v[1], z1]); });
       }
+      faixas[t.id] = [ini, arestas.length];
     });
     caixas.count = i;
     caixas.instanceMatrix.needsUpdate = true;
@@ -184,7 +203,8 @@ function criar(alvo, op) {
     pintarSel();
     var gArestas = new THREE.BufferGeometry();
     gArestas.setAttribute("position", new THREE.Float32BufferAttribute(arestas.length ? arestas : [0, 0, 0, 0, 0, 0], 3));
-    geo.add(new THREE.LineSegments(gArestas, new THREE.LineBasicMaterial({ color: escuroTema ? 0x9fb2c4 : 0x141a21, transparent: true, opacity: escuroTema ? 0.35 : 0.45 })));
+    linhas = new THREE.LineSegments(gArestas, new THREE.LineBasicMaterial({ color: escuroTema ? 0x9fb2c4 : 0x141a21, transparent: true, opacity: escuroTema ? 0.35 : 0.45 }));
+    geo.add(linhas);
 
     // limites do conjunto no palco (m): enquadramento e chão
     gArestas.computeBoundingBox();
@@ -302,9 +322,11 @@ function criar(alvo, op) {
     return hit.object === caixas ? instIds[hit.instanceId] : hit.object.userData.id;
   }
   var toque = null;
-  renderer.domElement.addEventListener("pointerdown", function (e) { toque = { x: e.clientX, y: e.clientY }; });
+  // o gizmo já viu o toque (ouve antes): tocar numa alça sem arrastar não troca a seleção
+  renderer.domElement.addEventListener("pointerdown", function (e) { toque = { x: e.clientX, y: e.clientY, gz: !!(tc && tc.axis) }; });
   renderer.domElement.addEventListener("pointerup", function (e) {
     if (!toque || Math.hypot(e.clientX - toque.x, e.clientY - toque.y) > 4) { toque = null; return; }
+    var naAlca = toque.gz;
     toque = null;
     var p = noCubo(e);
     if (p) {
@@ -314,7 +336,7 @@ function criar(alvo, op) {
       if (d.lengthSq() > 0) girarPara(d);
       return;
     }
-    if (cheia || e.button || (tc && tc.axis)) return; // tocou no gizmo
+    if (cheia || e.button || naAlca || (tc && tc.axis)) return; // tocou no gizmo
     var id = painelEm(e); // embutida: tocar num painel abre o cartão dele; no vazio, fecha
     select(id && id === selected ? null : id);
   });
@@ -342,7 +364,11 @@ function criar(alvo, op) {
     vivo = false;
     clearTimeout(refazer);
     ro.disconnect(); controls.dispose();
-    if (tc) { tc.detach(); tc.dispose(); if (typeof teclaGz === "function") document.removeEventListener("keydown", teclaGz); fantasma.geometry.dispose(); fantasma.material.dispose(); }
+    if (tc) {
+      tc.detach(); tc.dispose(); if (typeof teclaGz === "function") document.removeEventListener("keydown", teclaGz);
+      if (typeof passosGz === "function") ["m-snap", "m-gpasso"].forEach(function (id) { var s = document.getElementById(id); if (s) s.removeEventListener("change", passosGz); });
+      fantasma.geometry.dispose(); fantasma.material.dispose(); guias.geometry.dispose(); guias.material.dispose();
+    }
     limpar();
     cubo.geometry.dispose(); cubo.material.forEach(function (m) { if (m.map) m.map.dispose(); m.dispose(); });
     bordaCubo.geometry.dispose(); bordaCubo.material.dispose();
@@ -411,8 +437,10 @@ function criar(alvo, op) {
       fantasma.position.set(t.mx + t.w / 2 - L[0], t.my + t.h / 2 - L[1], -PROF / 2);
       fantasma.scale.set(t.w, t.h, PROF);
     }
-    var passo = Number((document.getElementById("m-snap") || {}).value) || 0.5, gp = Number((document.getElementById("m-gpasso") || {}).value) || 5;
-    tc.setTranslationSnap(passo); tc.setRotationSnap(THREE.MathUtils.degToRad(gp));
+    var gp = Number((document.getElementById("m-gpasso") || {}).value) || 5;
+    // nos eixos do palco o passo e o ímã são feitos aqui (encaixar3), pelo contorno, como no 2D; nos da peça, o
+    // passo é o do próprio gizmo (o quanto anda ao longo da seta)
+    tc.setTranslationSnap(gz.local ? passo3() : null); tc.setRotationSnap(THREE.MathUtils.degToRad(gp));
     tc.setMode(gz.modo === "girar" ? "rotate" : "translate");
     tc.setSpace(gz.local ? "local" : "world");
     tc.attach(alvoGz);
@@ -435,29 +463,116 @@ function criar(alvo, op) {
       aplicarVivoLista([t]);
     }
   }
-  function modoGizmo(m) {
+  // ---- arrastando o gizmo ----
+  // arr3: o começo do arrasto (marcador, caixa da peça no palco, alvos do ímã por eixo) e o que anda ao vivo (caixas
+  // dos gabinetes, contornos e frentes da peça); cada passo refaz a partir do começo, sem somar erro
+  var arr3 = null, _m = new THREE.Matrix4(), _D = new THREE.Matrix4(), _v = new THREE.Vector3(), UM = new THREE.Vector3(1, 1, 1);
+  function passo3() { return Number((document.getElementById("m-snap") || {}).value) || 0.5; }
+  function iniciarArrasto3() {
+    var p = peca();
+    if (!p) { arr3 = null; return; }
+    var lista = p.grupo ? p.membros : [p.t], ids = {};
+    lista.forEach(function (t) { ids[t.id] = true; });
+    // caixa no palco: a vista da Frente dá o x e a altura; a da Esquerda, o z do 3D (−recuo)
+    var f = caixaDe(lista, "frente"), l = caixaDe(lista, "esq"), alvos = [[{ v: 0, k: 0 }], [{ v: 0, k: 0 }], [{ v: 0, k: 0 }]];
+    // o ímã encaixa bordas com bordas e centro com centro dos outros painéis, e no 0 (centro do palco, chão, frente)
+    tiles.forEach(function (o) {
+      if (ids[o.id]) return;
+      var a = caixa(o, "frente"), b = caixa(o, "esq");
+      [[a.u0, a.u1], [a.v0, a.v1], [b.u0, b.u1]].forEach(function (r, k) { alvos[k].push({ v: r[0], k: 0 }, { v: r[1], k: 0 }, { v: (r[0] + r[1]) / 2, k: 1 }); });
+    });
+    arr3 = { ids: ids, p0: alvoGz.position.clone(), M0inv: new THREE.Matrix4().compose(alvoGz.position, alvoGz.quaternion, UM).invert(),
+      lo: [f.u0, f.v0, l.u0], hi: [f.u1, f.v1, l.u1], alvos: alvos, vivo: null };
+    capturarVivo3();
+  }
+  // guarda o lugar de partida do que é da peça (a cena pode se refazer no meio do arrasto: aí guarda de novo)
+  function capturarVivo3() {
+    if (!arr3 || !caixas || !linhas) return;
+    var v = { caixas: caixas, inst: [], frentes: [], faixas: [] }, pos = linhas.geometry.attributes.position.array;
+    for (var k = 0; k < caixas.count; k++) if (arr3.ids[instIds[k]]) { caixas.getMatrixAt(k, _m); v.inst.push({ i: k, m: _m.clone() }); }
+    frentes.forEach(function (pl) { if (arr3.ids[pl.userData.id]) v.frentes.push({ pl: pl, m: pl.matrix.clone() }); });
+    Object.keys(arr3.ids).forEach(function (id) { var f = faixas[id]; if (f && f[1] > f[0]) v.faixas.push({ ini: f[0], base: pos.slice(f[0], f[1]) }); });
+    arr3.vivo = v;
+  }
+  // nos eixos do palco, só nos eixos da alça puxada: o canto da caixa no passo (x e altura pelo lado de baixo e da
+  // esquerda; o recuo pela frente, como no Topo) e o ímã pelo contorno, 20 px na tela — as regras do arrasto do 2D
+  function encaixar3() {
+    if (gz.local || tc.mode !== "translate") return;
+    var ax = tc.axis || "", p0 = arr3.p0, pos = alvoGz.position, d = [pos.x - p0.x, pos.y - p0.y, pos.z - p0.z], step = passo3();
+    var T = 20 * 2 * camera.position.distanceTo(pos) * Math.tan(THREE.MathUtils.degToRad(camera.fov / 2)) / (palco.clientHeight || 300);
+    var ima = imaLigado(), achou = [];
+    for (var k = 0; k < 3; k++) {
+      if (ax.indexOf("XYZ"[k]) < 0) { d[k] = 0; continue; }
+      var a0 = arr3.lo[k], w = arr3.hi[k] - a0, ref = k === 2 ? w : 0;
+      var lo = Math.round((a0 + ref + d[k]) / step) * step - ref;
+      if (ima) {
+        var h = best([{ v: lo, k: 0 }, { v: lo + w, k: 0 }, { v: lo + w / 2, k: 1 }], arr3.alvos[k], T);
+        if (h) { lo += h.d; achou.push([k, h.line]); }
+      }
+      d[k] = lo - a0;
+    }
+    pos.set(p0.x + d[0], p0.y + d[1], p0.z + d[2]);
+    mostrarGuias3(achou);
+  }
+  // uma linha por eixo encaixado: em pé no x, deitada na altura, no chão no recuo
+  function mostrarGuias3(lst) {
+    var at = guias.geometry.attributes.position, arr = at.array, p = alvoGz.position;
+    var x0 = (L ? L.min.x : -10) - 1, x1 = (L ? L.max.x : 10) + 1, y1 = (L ? L.max.y : 5) + 1;
+    arr.fill(0);
+    lst.forEach(function (g, i) {
+      var v = g[1], s = g[0] === 0 ? [v, 0, p.z, v, y1, p.z] : g[0] === 1 ? [x0, v, p.z, x1, v, p.z] : [x0, 0.004, v, x1, 0.004, v];
+      for (var j = 0; j < 6; j++) arr[i * 6 + j] = s[j];
+    });
+    at.needsUpdate = true;
+    guias.visible = lst.length > 0;
+  }
+  // a peça de verdade acompanha o marcador: D = agora · começo⁻¹ (anda e gira em volta do pin)
+  function moverVivo3() {
+    if (!arr3.vivo || arr3.vivo.caixas !== caixas) capturarVivo3();
+    var v = arr3.vivo;
+    if (!v) return;
+    _D.compose(alvoGz.position, alvoGz.quaternion, UM).multiply(arr3.M0inv);
+    v.inst.forEach(function (o) { caixas.setMatrixAt(o.i, _m.copy(o.m).premultiply(_D)); });
+    if (v.inst.length) { caixas.instanceMatrix.needsUpdate = true; caixas.boundingSphere = null; }
+    v.frentes.forEach(function (o) { o.pl.matrix.copy(o.m).premultiply(_D); });
+    var arr = linhas.geometry.attributes.position.array;
+    v.faixas.forEach(function (o) {
+      for (var j = 0; j < o.base.length; j += 3) { _v.set(o.base[j], o.base[j + 1], o.base[j + 2]).applyMatrix4(_D); arr[o.ini + j] = _v.x; arr[o.ini + j + 1] = _v.y; arr[o.ini + j + 2] = _v.z; }
+    });
+    if (v.faixas.length) { linhas.geometry.attributes.position.needsUpdate = true; linhas.geometry.boundingSphere = null; }
+  }
+
+  // modo do gizmo: começa em Mover (as setas aparecem ao tocar num painel); a escolha fica guardada no aparelho
+  var CHAVE_GZ = "ledmap-gizmo3d";
+  function modoGizmo(m, avisar) {
     gz.modo = m;
+    try { localStorage.setItem(CHAVE_GZ, m || "nenhum"); } catch (e) {}
     if (bGNada) { bGNada.setAttribute("aria-pressed", String(!m)); bGMover.setAttribute("aria-pressed", String(m === "mover")); bGGirar.setAttribute("aria-pressed", String(m === "girar")); }
-    if (m && !peca()) pmsg("Selecione um painel ou um grupo (não travado) para usar o gizmo.");
+    if (m && avisar && !peca()) pmsg("Selecione um painel ou um grupo (não travado) para usar o gizmo.");
     posicionarGizmo();
   }
   function eixosGizmo(local) { gz.local = local; if (bGLocal) { bGLocal.textContent = local ? "Eixos: peça (L)" : "Eixos: palco (L)"; bGLocal.setAttribute("aria-pressed", String(local)); } posicionarGizmo(); }
   if (bGNada) {
-    bGNada.addEventListener("click", function () { modoGizmo(""); });
-    bGMover.addEventListener("click", function () { modoGizmo("mover"); });
-    bGGirar.addEventListener("click", function () { modoGizmo("girar"); });
+    bGNada.addEventListener("click", function () { modoGizmo("", true); });
+    bGMover.addEventListener("click", function () { modoGizmo("mover", true); });
+    bGGirar.addEventListener("click", function () { modoGizmo("girar", true); });
     bGLocal.addEventListener("click", function () { eixosGizmo(!gz.local); });
     var teclaGz = function (e) {
       if (!vivo || !document.body.classList.contains("rig-3d") || e.ctrlKey || e.metaKey || e.altKey || /^(INPUT|SELECT|TEXTAREA)$/.test(e.target.tagName || "")) return;
       var k = e.key.toLowerCase();
-      if (k === "g") modoGizmo(gz.modo === "mover" ? "" : "mover");
-      else if (k === "r") modoGizmo(gz.modo === "girar" ? "" : "girar");
+      if (k === "g") modoGizmo(gz.modo === "mover" ? "" : "mover", true);
+      else if (k === "r") modoGizmo(gz.modo === "girar" ? "" : "girar", true);
       else if (k === "l") eixosGizmo(!gz.local);
       else return;
       e.preventDefault();
     };
     document.addEventListener("keydown", teclaGz);
-    modoGizmo("");
+    // o passo do arrasto e o do giro ficam na barra do Palco; trocar vale na hora
+    var passosGz = function () { if (!(tc && tc.dragging)) posicionarGizmo(); };
+    ["m-snap", "m-gpasso"].forEach(function (id) { var s = document.getElementById(id); if (s) s.addEventListener("change", passosGz); });
+    var m0 = "mover";
+    try { var s0 = localStorage.getItem(CHAVE_GZ); if (s0 === "nenhum") m0 = ""; else if (s0 === "girar") m0 = s0; } catch (e) {}
+    modoGizmo(m0, false);
     eixosGizmo(false);
   }
 

@@ -65,6 +65,6 @@ let u = usoDosProcessadores(insts, telas, { vj: true });
 b.igual(u.map(x => x.problemas.length), [0, 1], "palco com VJ: o processador sem entradas ganha o erro");
 u = usoDosProcessadores(insts, telas);
 b.igual(u.map(x => x.problemas.length), [0, 0], "sem VJ: nada");
-b.ok(TIPOS.length === 7, "sete tipos de entrada");
+b.ok(TIPOS.length === 10, "dez tipos de entrada (HDBaseT, VGA e CVBS dos cartões da série H)");
 
 b.fim();

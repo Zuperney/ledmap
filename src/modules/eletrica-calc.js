@@ -15,7 +15,7 @@ export var VOLT = {
 
 export function voltNome(vk) { var v = VOLT[vk] || VOLT["220_tri"]; return v.g + " V · " + v.label; }
 
-// fase do cabo n (1 em diante): rodízio que reinicia a cada Screen
+// fase do cabo n (1 em diante): rodízio contínuo no palco todo (eletrica.js passa o número corrido, não o da Screen)
 export function phaseOf(n, vc) {
   if (!vc || !(n >= 1)) return null;
   if (vc.ph === 3) { var seq = vc.g === "220" ? ["RS", "ST", "TR"] : ["R", "S", "T"]; return seq[(n - 1) % 3]; }
@@ -30,7 +30,7 @@ export function phaseBalance(cabos, vc) {
   var acc = {};
   letras.forEach(function (f) { acc[f] = { fase: f, cabos: 0, A: 0 }; });
   cabos.forEach(function (c) {
-    var f = phaseOf(c.n, vc);
+    var f = c.fase !== undefined ? c.fase : phaseOf(c.n, vc);
     if (!f) return;
     f.split("").forEach(function (l) { acc[l].cabos += 1; acc[l].A += c.A || 0; });
   });

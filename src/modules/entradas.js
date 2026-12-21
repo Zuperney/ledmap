@@ -17,7 +17,11 @@ export const TIPOS = [
   { id: "sdi", nome: "SDI" },
   { id: "opt", nome: "Fibra (OPT)" },
   { id: "usb", nome: "USB (mídia)" },
-  { id: "ip", nome: "Rede (IP)" }
+  { id: "ip", nome: "Rede (IP)" },
+  // dos cartões de entrada da série H (serie-h.js)
+  { id: "hdbaset", nome: "HDBaseT" },
+  { id: "vga", nome: "VGA" },
+  { id: "cvbs", nome: "CVBS (composto)" }
 ];
 
 export const ORIGENS = [
@@ -85,15 +89,16 @@ export function contarPorTipo(entradas) {
   return n;
 }
 
-// Problemas das entradas de um processador. p = { nome, entradas, preview, conectores (da ficha, só VX; null na série H,
-// onde os cartões de entrada variam) }, opcoes = { vj: palco com programação de VJ }.
+// Problemas das entradas de um processador. p = { nome, entradas, preview, conectores (da ficha nos VX; dos cartões de
+// entrada montados na série H, com cartoesEntrada = true; null na série H sem montagem) }, opcoes = { vj: palco com
+// programação de VJ }.
 export function verificarEntradas(p, opcoes) {
   var probs = [], ents = (p && p.entradas) || [], nome = (p && p.nome) || "O processador";
   if (p && p.conectores) {
-    var n = contarPorTipo(ents);
+    var n = contarPorTipo(ents), cart = !!p.cartoesEntrada;
     TIPOS.forEach(function (t) {
       var usa = n[t.id] || 0, tem = p.conectores[t.id] || 0;
-      if (usa > tem) probs.push({ nivel: "erro", texto: tem ? usa + " entradas " + t.nome + " marcadas; a ficha dá " + tem + "." : "Sem entrada " + t.nome + " na ficha, e " + (usa === 1 ? "uma está marcada" : usa + " estão marcadas") + "." });
+      if (usa > tem) probs.push({ nivel: "erro", texto: tem ? usa + " entradas " + t.nome + " marcadas; " + (cart ? "os cartões de entrada dão " : "a ficha dá ") + tem + "." : "Sem entrada " + t.nome + (cart ? " nos cartões de entrada" : " na ficha") + ", e " + (usa === 1 ? "uma está marcada" : usa + " estão marcadas") + "." });
     });
   }
   if (opcoes && opcoes.vj) {

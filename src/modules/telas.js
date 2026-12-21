@@ -158,6 +158,7 @@ export function init() {
   document.getElementById("a-sugerir").addEventListener("click", function () { sugerir(false); });
   document.getElementById("add-open2").addEventListener("click", function () { openAdd(); });
   document.getElementById("add-open3").addEventListener("click", function () { openAdd(); });
+  document.getElementById("m-novo").addEventListener("click", function () { openAdd(); }); // botão + das ferramentas do Palco (tecla N)
   document.getElementById("a-cancel").addEventListener("click", closeAdd);
   addModal.addEventListener("click", function (e) { if (e.target === addModal) closeAdd(); });
   document.addEventListener("keydown", function (e) {

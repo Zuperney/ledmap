@@ -9,7 +9,7 @@ function m4(v) { return Math.round(v * 10000) / 10000; }
 import { SINAL_PADRAO, MAX_PORTAS_PADRAO, limpaSinal, limitePx, limpaMax, estadoCarga } from "./sinal.js";
 import { gravarDados } from "./gravacao.js";
 import { palcosState, onProcessadores } from "./palcos.js";
-import { resolver, usoDosProcessadores } from "./processadores.js";
+import { resolver, usoDosProcessadores, pxPortaDaFicha } from "./processadores.js";
 import { limpaTrecho, limpaTrechos, avaliarTrecho, saidaFibra, MEIO_PADRAO } from "./meios.js";
 import { limpaBackup, avaliarBackup } from "./backup.js";
 import { limpaHub, gerarHub, verificarHub } from "./hub.js";
@@ -20,11 +20,29 @@ import { limpaPdfCfg } from "./folhas.js";
 let trechos = [], trechosHook = null, vj = false, genlock = false, hub = null, hubHook = null, matCfg = limpaMateriaisCfg(null), eqCfg = limpaEquipeCfg(null), pdfCfg = limpaPdfCfg(null);
 let sinal, sinalScreens, maxPortas, autoCfg, CSTORE, svgK, ports, routes, nextP, activePort, oc, traceOn, orderOn, cellEl, gK, paint, linesK, viewK, btnTrace, btnOrder, btnOc;
 
-export function kmsg(t) { document.getElementById("k-msg").textContent = t || ""; }
+// kmsg(texto): aviso ou erro (vermelho, fica até a próxima ação); kmsg(texto, "ok"): resultado normal, em tom neutro, some em 9 s
+var kmsgT = null;
+export function kmsg(t, tipo) {
+  var el = document.getElementById("k-msg");
+  clearTimeout(kmsgT);
+  el.textContent = t || "";
+  el.classList.toggle("ok", tipo === "ok");
+  if (t && tipo === "ok") kmsgT = setTimeout(function () { if (el.textContent === t) el.textContent = ""; }, 9000);
+}
 
 export function cfgDe(t) { return (t.grp && sinalScreens[t.grp]) || sinal; }
 
-export function limiteTela(t) { return limitePx(cfgDe(t)); }
+// Limite de px por porta da tela: o do painel Sinal e, com processador de série H escolhido, no máximo o da ficha do cartão
+// (650.000 px a 8 bits, a 60 Hz; proporcional aos Hz como o limite do Sinal). Vale o menor: uma porta entre os dois números
+// não aparece mais como OK quando o aparelho não a leva.
+export function limiteTela(t) {
+  var c = cfgDe(t), lim = limitePx(c), g = t.grp && groups.filter(function (x) { return x.id === t.grp; })[0];
+  if (g && g.processador) {
+    var inst = palcosState().processadores.filter(function (p) { return p.id === g.processador; })[0], px = pxPortaDaFicha(inst);
+    if (px && px[c.bits]) lim = Math.min(lim, Math.max(1, Math.floor(px[c.bits] * 60 / c.hz)));
+  }
+  return lim;
+}
 
 // limite da rota: o menor entre as telas que ela atravessa (conservador)
 export function limiteRota(route) {
@@ -170,6 +188,21 @@ export function setSinal(grp, cfg) {
     ksave();
   }
 
+// Simula o sinal (sem gravar, sem redesenhar): quais portas existentes passariam do limite se o escopo (grp, ""/vazio = padrão)
+// usasse cfg. Devolve [{ nome, pct }]. O estado volta exatamente como estava.
+export function simularSinal(grp, cfg) {
+    var sv = sinal, ss = sinalScreens, lista = [];
+    try {
+      if (!grp) sinal = limpaSinal(cfg);
+      else { sinalScreens = Object.assign({}, sinalScreens); if (cfg) sinalScreens[grp] = limpaSinal(cfg); else delete sinalScreens[grp]; }
+      ports.forEach(function (p) {
+        var r = routes[p.id] || [];
+        if (r.length && portState(r).cls === "bad") lista.push({ nome: pname(p), pct: Math.round(portState(r).load / limiteRota(r) * 100) });
+      });
+    } finally { sinal = sv; sinalScreens = ss; }
+    return lista;
+  }
+
 export function setMaxPortas(n) { maxPortas = limpaMax(n); renderCabling(); ksave(); }
 
 export function autoState() { return autoCfg; }
@@ -181,7 +214,9 @@ function limpaAuto(c) {
       estrategia: ["continuo", "linha", "coluna", "bloco"].indexOf(c.estrategia) >= 0 ? c.estrategia : "continuo",
       ordem: ["row", "row-serp", "col", "col-serp"].indexOf(c.ordem) >= 0 ? c.ordem : "row",
       // vão máximo (m) que um cabo pode atravessar na mesma linha ou coluna; 0 = só gabinetes que se encostam
-      salto: (function (v) { v = Number(v); return isFinite(v) && v > 0 ? Math.min(3, Math.round(v * 20) / 20) : 0; })(c.salto)
+      salto: (function (v) { v = Number(v); return isFinite(v) && v > 0 ? Math.min(3, Math.round(v * 20) / 20) : 0; })(c.salto),
+      // true = nenhuma porta atravessa a emenda entre dois painéis (cada painel é cabeado sozinho)
+      paineis: c.paineis === true
     };
   }
 
@@ -217,7 +252,7 @@ function planoAuto(escopo, cfg) {
         var q = res(c.t), f = qd[c.t.id], b = bbox([c.t]);
         telasG.push({ id: c.t.id, x: m4(f.x), y: m4(f.y), z: f.z, w: q.mw * q.cols, h: q.mh * q.rows, k: { x: b.x, y: b.y, w: b.w, h: b.h } });
       });
-      distribuirGrupo(g, telasG, limiteTela(t0), oc, cfg).forEach(function (ch) { (porScreen[t0.grp || ""] = porScreen[t0.grp || ""] || []).push(ch); });
+      distribuirGrupo(g, telasG, limiteTela(t0), oc, Object.assign({}, cfg, { margem: cfgDe(t0).margem })).forEach(function (ch) { (porScreen[t0.grp || ""] = porScreen[t0.grp || ""] || []).push(ch); });
     });
     var gi = {}, final = [];
     groups.forEach(function (g, i) { gi[g.id] = i; });
@@ -260,7 +295,7 @@ export function compararEstrategias(escopo) {
     });
     if (!cels.length) return { gabinetes: 0, minimo: 0, resultados: [], recomendada: "", motivo: "" };
     var rec = recomendar(resultados);
-    return { gabinetes: cels.length, minimo: minimoTeorico(cels, limDe), resultados: resultados, recomendada: rec.estrategia, motivo: rec.motivo, oc: !!oc };
+    return { gabinetes: cels.length, minimo: minimoTeorico(cels, limDe, autoCfg.paineis), resultados: resultados, recomendada: rec.estrategia, motivo: rec.motivo, oc: !!oc };
   }
 
 export function sinalState() { return { sinal: sinal, sinalScreens: sinalScreens, maxPortas: maxPortas }; }
@@ -334,6 +369,18 @@ export function juntarPortas(outra) {
     ports = ports.filter(function (p) { return p.id !== outra; });
     delete routes[outra];
     ksave(); setActivePort(activePort);
+    return "";
+  }
+
+// leva a cadeia da porta ativa para outra porta; se a outra já tem cabo, as duas trocam. Porta travada não se move.
+export function moverCadeia(destino) {
+    var o = portById(destino), p = portById(activePort);
+    if (!o || !p || o === p) return "Escolha outra porta.";
+    if (p.fixa || o.fixa) return "Destrave a porta antes de mover a cadeia.";
+    var a = routes[p.id] || [], b = routes[o.id] || [];
+    if (!a.length) return "Esta porta não tem cabo para mover.";
+    routes[o.id] = a; routes[p.id] = b;
+    ksave(); setActivePort(o.id);
     return "";
   }
 
@@ -414,6 +461,7 @@ export function renderCabling() {
     document.getElementById("k-stat").innerHTML = "<b>" + totalCab + "</b> gabinetes · <b>" + assigned + "</b> com porta · <b>" + (totalCab - assigned) + "</b> sem porta · mínimo de <b>" + resumoScreens(groups).reduce(function (a, x) { return a + x.min; }, 0) + "</b> portas" +
       (ne.alerta ? " · <b class=\"k-alerta\">" + ne.alerta + "</b> em alerta" : "") + (ne.bad ? " · <b class=\"k-excede\">" + ne.bad + "</b> acima do limite" : "");
     renderPorts(geo);
+    var vz = document.getElementById("k-vazio"); if (vz) vz.hidden = tiles.length > 0;
     if (sinalHook) sinalHook();
   }
 
@@ -424,20 +472,22 @@ function renderLinhas(geo) {
       if (!route.length) return;
       vivas[p.id] = 1;
       var col = pcolor(p), act = p.id === activePort, tag = pname(p).slice(0, 8);
-      var sig = route.join(",") + "|" + col + "|" + act + "|" + tag + "|" + geo, l = linhasK[p.id];
+      var pst = portState(route), estoura = pst.cls === "bad";
+      if (estoura) tag += " " + Math.round(pst.load / limiteRota(route) * 100) + "%";
+      var sig = route.join(",") + "|" + col + "|" + act + "|" + tag + "|" + estoura + "|" + geo, l = linhasK[p.id];
       if (l && l.sig === sig) { linesK.appendChild(l.g); return; } // reanexar mantém a ordem das portas
       var g = el("g", {}, linesK);
       if (l) l.g.remove();
       linhasK[p.id] = { sig: sig, g: g };
       var pts = route.map(center);
-      el("polyline", { "class": "kline" + (act ? " act" : ""), points: pts.map(function (a) { return a[0] + "," + a[1]; }).join(" "), stroke: col }, g);
+      el("polyline", { "class": "kline" + (act ? " act" : "") + (estoura ? " bad" : ""), points: pts.map(function (a) { return a[0] + "," + a[1]; }).join(" "), stroke: col }, g);
       var q0 = res(cellEl[route[0]].t);
       el("circle", { "class": "kdot", cx: pts[0][0], cy: pts[0][1], r: q0.u * 0.22, fill: col }, g);
       if (route.length > 1) {
         var ql = res(cellEl[route[route.length - 1]].t), last = pts[pts.length - 1];
         el("circle", { "class": "kend", cx: last[0], cy: last[1], r: ql.u * 0.2, stroke: col }, g);
       }
-      var tg = el("text", { "class": "ktag", x: pts[0][0] + q0.u * 0.3, y: pts[0][1] - q0.u * 0.3, "font-size": q0.u * 0.5, "stroke-width": q0.u * 0.15 }, g);
+      var tg = el("text", { "class": "ktag" + (estoura ? " bad" : ""), x: pts[0][0] + q0.u * 0.3, y: pts[0][1] - q0.u * 0.3, "font-size": q0.u * 0.5, "stroke-width": q0.u * 0.15 }, g);
       tg.textContent = tag;
     });
     Object.keys(linhasK).forEach(function (pid) { if (!vivas[pid]) { linhasK[pid].g.remove(); delete linhasK[pid]; } });
@@ -493,6 +543,10 @@ export function setActivePort(id) {
       js.textContent = "";
       ports.filter(function (o) { return o.id !== p.id && (routes[o.id] || []).length; }).forEach(function (o) { var op = document.createElement("option"); op.value = o.id; op.textContent = pname(o); js.appendChild(op); });
       document.getElementById("k-join-go").disabled = !js.options.length;
+      var ms = document.getElementById("k-move");
+      ms.textContent = "";
+      ports.filter(function (o) { return o.id !== p.id; }).forEach(function (o) { var op = document.createElement("option"); op.value = o.id; op.textContent = pname(o) + ((routes[o.id] || []).length ? "" : " (vazia)"); ms.appendChild(op); });
+      document.getElementById("k-move-go").disabled = !ms.options.length || !(routes[p.id] || []).length;
     }
     kmsg("");
     renderCabling();
@@ -520,14 +574,16 @@ function keyOf(target) {
     return n ? n.getAttribute("data-key") : null;
   }
 
-export function twoStep(btn, idle, confirmTxt, fn) {
-    var t = null;
+// opts (opcional): { skip: () => true roda direto, sem confirmar; ms: quanto tempo o botão fica armado (padrão 3500) }
+export function twoStep(btn, idle, confirmTxt, fn, opts) {
+    var t = null; opts = opts || {};
     function reset() { clearTimeout(t); btn.removeAttribute("data-arm"); btn.textContent = idle; }
     btn.addEventListener("click", function () {
       if (btn.getAttribute("data-arm") !== "1") {
+        if (opts.skip && opts.skip()) { fn(); return; }
         btn.setAttribute("data-arm", "1");
         btn.textContent = confirmTxt;
-        t = setTimeout(reset, 3500);
+        t = setTimeout(reset, opts.ms || 3500);
         return;
       }
       reset();
@@ -668,6 +724,18 @@ export function init() {
       kmsg("");
       renderCabling();
       ksave();
+    });
+  document.getElementById("k-reverse").addEventListener("click", function () {
+      if (!activePort || routes[activePort].length < 2) return;
+      routes[activePort].reverse();
+      kmsg("Cadeia invertida: o cabo agora entra pelo outro lado. Ctrl+Z desfaz.", "ok");
+      renderCabling();
+      ksave();
+    });
+  document.getElementById("k-move-go").addEventListener("click", function () {
+      var de = portById(activePort), m = moverCadeia(document.getElementById("k-move").value);
+      if (m) { kmsg(m); return; }
+      kmsg("Cadeia de " + pname(de) + " movida para " + pname(portById(activePort)) + ". Ctrl+Z desfaz.", "ok");
     });
   document.getElementById("k-plock").addEventListener("click", travarPorta);
   document.getElementById("k-join-go").addEventListener("click", function () { var m = juntarPortas(document.getElementById("k-join").value); kmsg(m || "Portas juntadas."); });

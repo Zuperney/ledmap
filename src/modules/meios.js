@@ -71,7 +71,8 @@ export function saidaFibra(r) {
 
 function fmtM(m) { return m >= 1000 && m % 1000 === 0 ? (m / 1000) + " km" : String(m).replace(".", ",") + " m"; }
 
-// Avalia um trecho do processador até o LED. ctx = { usadas: portas da Screen, fibra: saidaFibra(proc), proc: nome }.
+// Avalia um trecho do processador até o LED. ctx = { usadas: portas da Screen, backup: portas de backup (têm fibra e
+// conversores próprios, não dividem os do principal), fibra: saidaFibra(proc), proc: nome }.
 // Devolve { meio, limite, conversor, noLed, noProc, problemas: [{ nivel, texto }] }; noProc null = sem como saber.
 export function avaliarTrecho(t, ctx) {
   t = limpaTrecho(t) || { meio: MEIO_PADRAO, comprimento: null, conversor: "" };
@@ -85,9 +86,9 @@ export function avaliarTrecho(t, ctx) {
   if (m.fibra) {
     if (!cv) probs.push({ nivel: "erro", texto: "Fibra sem conversor junto do LED: as placas receptoras só recebem cabo de rede." });
     else if (cv.meio !== m.id) probs.push({ nivel: "erro", texto: cv.nome + " é de " + meioPorId(cv.meio).tipo + " e o trecho é de " + m.tipo + "." });
-    var porta = f ? f.porConversor : 10, q = Math.max(1, Math.ceil(usadas / porta));
-    r.noLed = q;
-    r.noProc = f ? (f.tem ? 0 : Math.max(1, Math.ceil(usadas / 10))) : null;
+    var porta = f ? f.porConversor : 10, bk = Math.max(0, Number(ctx.backup) || 0);
+    r.noLed = Math.max(1, Math.ceil(usadas / porta)) + (bk ? Math.ceil(bk / porta) : 0);
+    r.noProc = f ? (f.tem ? 0 : Math.max(1, Math.ceil(usadas / 10)) + (bk ? Math.ceil(bk / 10) : 0)) : null;
   }
   return r;
 }

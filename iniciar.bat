@@ -4,22 +4,11 @@ cls
 
 echo.
 echo  ==========================================
-echo    LED MAP  ^|  Aplicacao (Vite)
+echo    LED MAP  ^|  Aplicativo de janela
 echo  ==========================================
 echo.
-echo    A aplicacao abrira no navegador automaticamente.
-echo    Neste computador: o endereco "Local:" que aparece abaixo
-echo    (normalmente http://localhost:5173).
-echo.
-echo    Pra acessar do CELULAR (mesma rede Wi-Fi): use o endereco
-echo    "Network:" que o Vite mostra abaixo (ex.: http://192.168.x.x:5173).
-echo.
-echo    Se o celular nao conectar, o Firewall do Windows esta bloqueando:
-echo    na PRIMEIRA vez o Windows pergunta se permite o Node.js na rede,
-echo    marque "Redes privadas" e clique Permitir. Se ja negou antes:
-echo    Configuracoes ^> Firewall ^> Permitir um aplicativo ^> Node.js.
-echo.
-echo    Para parar: feche esta janela ou pressione Ctrl+C.
+echo    Gerando a aplicacao e abrindo a janela do Led Map.
+echo    Pra testar no celular pela rede Wi-Fi, use o iniciar-rede.bat.
 echo.
 
 rem Node.js precisa estar instalado (https://nodejs.org).
@@ -39,8 +28,10 @@ if not exist "node_modules" (
   echo.
 )
 
-rem Sobe o servidor aberto pra rede local (--host) e abre o navegador (--open).
-rem Se a porta 5173 estiver ocupada, o Vite usa a proxima livre e abre nela.
-call npm run dev -- --host --open
-
-pause
+rem Gera a versao atual e abre a janela (Electron). Nao abre o navegador.
+call npm run desktop
+if errorlevel 1 (
+  echo.
+  echo  Algo deu errado ao abrir. Veja a mensagem acima.
+  pause
+)

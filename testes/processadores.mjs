@@ -1,6 +1,6 @@
 // Catálogo de processadores (node testes/processadores.mjs): os números das fichas da NovaStar, a instância do projeto,
 // o uso por Screen (portas, capacidade, largura e altura) e a escolha automática, com os dois palcos do Prime Rock.
-import { CATALOGO, CARTOES, modeloPorId, cartaoPorId, limpaProcessador, limpaProcessadores, resolver, usoDosProcessadores, sugerirProcessador } from "../src/modules/processadores.js";
+import { CATALOGO, CARTOES, modeloPorId, cartaoPorId, limpaProcessador, limpaProcessadores, resolver, usoDosProcessadores, sugerirProcessador, pxPortaDaFicha } from "../src/modules/processadores.js";
 import { lerProjeto, celulasDoProjeto, pixelsTotais, bancada } from "./util-projeto.mjs";
 
 const b = bancada("Processadores");
@@ -69,7 +69,9 @@ b.ok(ua2[0].problemas.some(p => /15 portas em uso, o processador tem 10/.test(p.
 
 // ---- escolha automática ----
 const s = p => { const r = sugerirProcessador(p); return r && (r.modelo + (r.cartoes ? "×" + r.cartoes : "")); };
-b.igual(s({ portas: 4, w: 1920, h: 1080 }), "vx600pro", "4 portas em 1920 × 1080: VX600 Pro");
+b.igual(s({ portas: 4, w: 1920, h: 1080 }), "vx400pro", "4 portas em 1920 × 1080: VX400 Pro");
+b.igual(s({ portas: 4, w: 2016, h: 1848 }), "vx600pro", "4 portas e 3,7 milhões de px passam dos 2,6 milhões do VX400 Pro: VX600 Pro");
+b.igual(s({ portas: 5, w: 1920, h: 1080 }), "vx600pro", "5 portas: VX600 Pro");
 b.igual([ri.w, ri.h], [2016, 1848], "retângulo do Igloo no canvas: 2016 × 1848 (3.725.568 px)");
 b.igual(s({ portas: minI, w: ri.w, h: ri.h }), "vx600pro", "Igloo pelo mínimo de área (5 portas, 3,7 milhões): VX600 Pro");
 b.igual(s({ portas: 7, w: ri.w, h: ri.h }), "vx1000", "Igloo pelas 7 portas do Contínuo: VX1000 (o app usa o maior entre mínimo e em uso)");
@@ -80,5 +82,9 @@ b.igual(s({ portas: 25, w: 3840, h: 2160 }), "h2×2", "25 portas: H2 com 2 cart�
 b.igual(s({ portas: 10, w: 7000, h: 4300 }), "h5×3", "30 milhões de px: H5 com 3 cartões");
 b.igual(s({ portas: 101, w: 3840, h: 2160 }), "h15×6", "101 portas: H15 com 6 cartões");
 b.igual(s({ portas: 401, w: 3840, h: 2160 }), null, "acima do maior chassi: sem sugestão");
+
+
+// px por porta da ficha, para o limite do cabeamento (o menor entre ele e o do painel Sinal)
+b.igual([pxPortaDaFicha({ modelo: "h9", cartao: "H_20xRJ45" }), pxPortaDaFicha({ modelo: "vx1000" }), pxPortaDaFicha(null)], [{ 8: 650000, 10: 320000 }, null, null], "ficha dá px por porta só na série H com cartão de RJ45");
 
 b.fim();

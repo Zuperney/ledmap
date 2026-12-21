@@ -1,6 +1,8 @@
 // Biblioteca de gabinetes em arquivo (node testes/gabinetes.mjs): exportar, conferir e mesclar sem perder nada.
 import { GABINETES, limpaGab } from "../src/modules/gabinetes.js";
 import { arquivoGabinetes, lerArquivoGabinetes, conferirGab, planejarMescla, TIPO_ARQ } from "../src/modules/gab-arquivo.js";
+import { nativos, CATALOGO, usarNativo } from "../src/modules/gab-nativos.js";
+import { salvarGab, pitchMm } from "../src/modules/gabinetes.js";
 import { lerProjeto, bancada } from "./util-projeto.mjs";
 
 const b = bancada("Biblioteca de gabinetes");
@@ -72,5 +74,35 @@ b.igual(limpaGab({ ...base, placa: "A8s", placas: 99 }).placas, 1, "quantidade f
 b.igual(limpaGab({ ...base, placas: 3 }).placas, 0, "quantidade sem modelo não conta");
 const mescla = planejarMescla([limpaGab(base)], [{ gab: limpaGab({ ...base, placa: "A8s" }) }], {}, () => "x");
 b.igual(mescla.acoes[0].tipo, "atualiza", "importar o mesmo gabinete com a placa preenchida atualiza");
+
+// tensão, ano, lotes, a confirmar e origem (aba Gabinetes)
+const n0 = limpaGab(base);
+b.igual([n0.tensao, n0.ano, n0.lotes, n0.aconf, n0.origem], [220, 0, [], false, ""], "ficha sem os campos novos: 220 V, ano 0, sem lotes, sem pendência");
+b.igual(limpaGab({ ...base, tensao: 5 }).tensao, 220, "tensão fora de 12 a 480 V volta a 220");
+b.igual(limpaGab({ ...base, tensao: 380 }).tensao, 380, "tensão de 380 V é mantida");
+const l3 = limpaGab({ ...base, lotes: [{ nome: "Lote 3", ano: 2018, obs: "MBI5252" }, { nome: "", ano: 2019 }, { nome: "Velho", ano: 1800 }] }).lotes;
+b.igual(l3, [{ nome: "Lote 3", ano: 2018, obs: "MBI5252" }, { nome: "Velho", ano: 0, obs: "" }], "lote sem nome sai; ano absurdo vira 0");
+b.igual(limpaGab({ ...base, lotes: Array.from({ length: 25 }, (_, i) => ({ nome: "L" + i, ano: 2020 })) }).lotes.length, 20, "no máximo 20 lotes");
+b.igual(limpaGab({ ...base, ano: 2019, aconf: true, origem: "n-P4_8-120x120" }).ano, 2019, "ano do gabinete");
+b.igual([limpaGab({ ...base, aconf: "sim" }).aconf, limpaGab({ ...base, aconf: true }).aconf], [false, true], "a confirmar só com true");
+const ida = lerArquivoGabinetes(JSON.parse(JSON.stringify(arquivoGabinetes([limpaGab({ ...base, tensao: 380, ano: 2020, lotes: [{ nome: "A", ano: 2020 }] })], "2026-12-18T00:00:00Z"))));
+b.igual([ida.itens[0].gab.tensao, ida.itens[0].gab.ano, ida.itens[0].gab.lotes.length], [380, 2020, 1], "exportar e importar mantém tensão, ano e lotes");
+b.igual(lerArquivoGabinetes({ tipo: TIPO_ARQ, versao: 1, gabinetes: [{ id: "a", nome: "Antigo", rx: 128, ry: 128, mw: 0.5, mh: 0.5 }] }).recusados.length, 0, "arquivo antigo, sem campos novos, é aceito");
+b.ok(conferirGab({ ...base, aconf: true }).aviso.indexOf("a confirmar") >= 0, "gabinete a confirmar entra com aviso");
+b.igual(planejarMescla([limpaGab(base)], [{ gab: limpaGab({ ...base, lotes: [{ nome: "X", ano: 2021 }] }) }], {}, () => "x").acoes[0].tipo, "atualiza", "só os lotes mudaram: atualiza");
+
+// lista nativa (aba Gabinetes)
+const nat = nativos();
+b.igual(nat.length, 24, "24 nativos: 16 de fábrica e 8 do catálogo");
+b.igual(new Set(nat.map(g => g.id)).size, 24, "ids dos nativos são únicos");
+b.ok(CATALOGO.every(g => conferirGab(g).motivo === "" && g.aconf === true && g.pw === 0), "catálogo passa na conferência, a confirmar e sem potência inventada");
+const p48 = CATALOGO.find(g => g.id === "n-P4_8-120x120");
+b.igual([p48.mw, p48.mh, pitchMm(p48)], [0.576, 0.576, 4.8], "P4.8 120x120: 576 mm, pitch 4,8");
+b.igual(CATALOGO.find(g => g.id === "n-P6_67-288x144").mw, 1.921, "P6.67 288x144: 1921 mm");
+const u1 = usarNativo("n-P4_8-120x120", ids);
+b.igual([u1.origem, u1.aconf, u1.id === "n-P4_8-120x120"], ["n-P4_8-120x120", true, false], "usar nativo: id novo, origem e a confirmar");
+salvarGab(u1);
+b.igual(usarNativo("n-P4_8-120x120", ids), null, "usar o mesmo nativo duas vezes não duplica");
+b.igual(usarNativo("6", ids), null, "nativo de fábrica já na biblioteca: nada a copiar");
 
 b.fim();

@@ -320,7 +320,7 @@ export function renderComp() {
   document.getElementById("n-m-comp").setAttribute("aria-pressed", String(!mont));
   root.textContent = "";
   var cv = document.getElementById("n-cv"), stat = document.getElementById("n-stat");
-  if (!tiles.length) { cv.hidden = true; stat.textContent = ""; root.appendChild(h("p", "empty", "Adicione painéis para montar a composição.")); return; }
+  if (!tiles.length) { cv.hidden = true; stat.textContent = ""; root.appendChild(h("p", "empty", "Adicione painéis para montar a composição.")); root.appendChild((function () { var b = h("button", "btn pri", "Ir ao Palco e adicionar o primeiro painel"); b.type = "button"; b.addEventListener("click", function () { document.getElementById("tab-m").click(); }); return b; })()); return; }
   cv.hidden = false;
 
   var box = cv.parentNode, W = Math.max(200, box.clientWidth - 18), r = linhasRegioes(), b = r.b;

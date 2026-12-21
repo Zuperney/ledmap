@@ -1,0 +1,119 @@
+/* Onda A: base visual. Carregada por último: só acrescenta tokens, estados e pisos de legibilidade. */
+:root {
+  --fs-xs: 11px; --fs-sm: 12px; --fs-md: 13px; --fs-lg: 16px; --fs-xl: 22px;
+  --sp-1: 4px; --sp-2: 8px; --sp-3: 12px; --sp-4: 16px; --sp-5: 24px;
+  --r-sm: 4px; --r-md: 6px; --r-lg: 8px;
+  --ctl-h: 28px; --ctl-h-sm: 24px;
+  --borda-ctl: color-mix(in srgb, var(--fg) 40%, var(--bg));  /* borda de controle: >= 3:1 */
+  --on-bad: var(--bg); --on-imag: var(--bg);
+  --accent: var(--imag);
+  --ok: #3fb27f;
+  --hover: color-mix(in srgb, var(--imag) 14%, var(--panel));
+  --sh-1: 0 6px 20px rgba(0,0,0,.35);
+}
+
+/* foco visível em tudo que se usa pelo teclado */
+:focus-visible { outline: 2px solid var(--imag); outline-offset: 2px; }
+input:focus-visible, select:focus-visible, textarea:focus-visible { outline-offset: 0; }
+
+/* bordas de controle legíveis (a divisória fina continua em --line) */
+.btn, .xdel, .chip, select, input[type="text"], input[type="number"], input:not([type]), textarea, .nsel { border-color: var(--borda-ctl); }
+
+/* botões: altura mínima, hover, pressionado e desabilitado */
+.btn, .xdel { min-height: var(--ctl-h-sm); }
+.btn:hover:not(:disabled), .xdel:hover:not(:disabled), .chip:hover, .nsel:hover:not(:disabled) { background: var(--hover); border-color: var(--imag); }
+.btn:active:not(:disabled) { transform: translateY(1px); }
+.btn:disabled, .btn[disabled], .xdel:disabled, select:disabled, input:disabled, textarea:disabled, .nsel:disabled, button:disabled {
+  opacity: .45; cursor: not-allowed;
+}
+.btn:disabled:hover, button:disabled:hover { background: var(--panel); border-color: var(--borda-ctl); }
+.xdel[data-arm="1"] { color: var(--on-bad); }
+
+/* piso de legibilidade: nada de corpo de interface abaixo de 11px */
+.hint, .legend, .cap, th, .pill, .badge .stat, .mh-nm, .mh-tg, .snap, .stat, .ro, .note, .msg, .empty, .paste, .medit { font-size: var(--fs-xs); }
+th { padding: 5px 6px; }
+.tab { font-size: var(--fs-xs); }
+.btn, .chip, select, .xdel, .mi, select, input[type="text"], .medit input[type=number], .toast { font-size: var(--fs-xs); }
+.btn { padding: 4px 9px; }
+
+/* "?" acessível (cor só no estado ativo não basta): estados vazios com respiro */
+.empty, .p-nada { padding: 10px 6px; line-height: 1.45; }
+
+@media (prefers-reduced-motion: reduce) { * { animation: none !important; transition: none !important; } }
+.ic { display: inline-block; vertical-align: -2px; }
+/* janela estreita: a barra de etapas cabe sem rolar */
+@media (max-width: 1180px) {
+  .top .tab { padding-inline: 8px; gap: 5px; }
+  .top .tab + .tab { margin-left: 6px !important; }
+  .top .tab + .tab::before { display: none !important; }
+  .top .brand { display: none; }
+}
+
+/* Onda B: Configurações, busca de comandos, Exportar da Entrega */
+.cfg-box { width: min(100%, 520px); }
+.cfg-sec { display: flex; flex-direction: column; gap: 6px; padding-top: 4px; }
+.cfg-keys { display: grid; grid-template-columns: max-content 1fr; gap: 3px 14px; margin: 0; font-size: var(--fs-xs); }
+.cfg-keys dt { font-weight: 700; color: var(--fg); } .cfg-keys dd { margin: 0; color: var(--muted); }
+#cmd-modal { align-items: flex-start; padding-top: 12vh; }
+.cmd-box { width: min(100%, 560px); padding: 10px; gap: 8px; }
+.cmd-box input { font: 500 14px var(--font-data); color: var(--fg); background: var(--bg); border: 1px solid var(--borda-ctl); border-radius: var(--r-sm); padding: 9px 10px; }
+.cmd-lista { display: flex; flex-direction: column; max-height: 46vh; overflow: auto; }
+.cmd-lista .mi { width: 100%; }
+.cmd-lista .mi[aria-selected="true"] { background: var(--hover); box-shadow: inset 2px 0 0 var(--imag); }
+.dd-m .cap { padding: 6px 9px 2px; }
+
+/* Onda C */
+.mc-mais { margin-top: 6px; border-top: 1px solid var(--line); padding-top: 4px; }
+.mc-mais > summary { cursor: pointer; font-size: var(--fs-xs); color: var(--muted); padding: 3px 0; list-style-position: inside; }
+.mc-mais > summary:hover { color: var(--fg); }
+.mc-mais[open] > summary { margin-bottom: 4px; }
+@media screen { #view-r.r-rel .r-edit { display: none !important; } }
+.vazio-guia { display: flex; flex-direction: column; gap: 6px; align-items: flex-start; padding: 14px 16px; margin: 8px; background: var(--panel); border: 1px dashed var(--borda-ctl); border-radius: var(--r-md); font-size: var(--fs-sm); }
+.vazio-guia > span { color: var(--muted); }
+.vazio-guia[hidden] { display: none; }
+
+/* ---- Onda 1 da navegação: passo a passo, selo de alertas, gaveta da Checagem ---- */
+.selo { display: inline-flex; align-items: center; gap: 6px; border: 1px solid var(--borda-ctl); border-radius: 999px; padding: 3px 10px; min-height: 24px; background: none; color: var(--fg); font: inherit; font-size: var(--fs-sm, 12px); cursor: pointer; }
+.selo i { width: 8px; height: 8px; border-radius: 50%; background: var(--ok, #4cc38a); }
+.selo.alerta i { background: var(--cpiece); }
+.selo.erro i { background: var(--bad); }
+.selo:hover { background: var(--hover, color-mix(in srgb, var(--fg) 10%, transparent)); }
+#busca-btn kbd { font: inherit; font-size: 11px; color: var(--muted); border: 1px solid var(--borda-ctl); border-radius: 4px; padding: 0 4px; margin-left: 2px; }
+.passo-sp { flex: 1; }
+.dhead .btn.pri, .btn.pri { background: var(--imag); color: var(--on-imag, var(--bg)); border-color: var(--imag); font-weight: 600; }
+.btn[aria-pressed="true"]:hover, .modos .btn[aria-pressed="true"]:hover { background: var(--imag); color: var(--on-imag, var(--bg)); }
+.chk-gaveta { position: fixed; z-index: 60; width: min(420px, calc(100vw - 16px)); max-height: 70vh; overflow: auto; background: var(--panel); border: 1px solid var(--borda-ctl); border-radius: 10px; padding: 12px; box-shadow: 0 10px 30px rgba(0,0,0,.35); display: flex; flex-direction: column; gap: 8px; }
+.chk-gaveta[hidden] { display: none; }
+.chk-gaveta h4 { margin: 0; font-size: var(--fs-md, 13px); }
+.chk-it { display: grid; gap: 3px; padding: 7px 0; border-top: 1px solid var(--line); font-size: var(--fs-sm, 12px); }
+.chk-it.erro b { color: var(--bad); }
+.chk-it.alerta b { color: var(--cpiece); }
+.chk-it .btn { justify-self: start; }
+[data-voltar] { align-self: flex-start; margin-bottom: 6px; }
+@media (max-width: 1180px) { #busca-btn .bl { display: none; } }
+
+:root { --pb: 36px; }
+.passo-bar { position: fixed; left: 0; right: 0; bottom: 0; z-index: 26; height: var(--pb); display: flex; align-items: center; gap: 10px; padding: 0 12px; background: var(--panel); border-top: 1px solid var(--line); }
+.passo-st { flex: 1; text-align: center; color: var(--muted); font-size: var(--fs-sm, 12px); }
+.drawer { bottom: var(--pb); }
+.wrap { padding-bottom: calc(var(--dh) + var(--pb) + 6px); }
+.mcard { bottom: calc(var(--dh) + var(--pb)); }
+body.fs .passo-bar { display: none !important; }
+
+/* Onda 2: premissas em Projeto, em colunas */
+#pp-corpo { display: grid; grid-template-columns: repeat(auto-fit, minmax(340px, 1fr)); gap: 10px; align-items: start; }
+#pp-corpo > .kcard { margin: 0; }
+
+/* Onda 3: vistas do Palco com texto embaixo do ícone */
+.p-vistas .vbtn { width: 52px; height: 46px; grid-template-rows: 1fr auto; gap: 0; padding: 3px 0 2px; }
+.p-vistas .vbtn svg { width: 22px; height: 22px; }
+.p-vistas .vbtn .vt { font: 600 9px var(--font-data); letter-spacing: .02em; line-height: 1.1; }
+.p-vistas .vbtn .k { top: 2px; bottom: auto; right: 4px; }
+.p-vistas .vb3d { font-size: 11px; }
+.p-vistas .vb3d .vt { font-size: 9px; }
+
+/* Onda 4: índice do modo Editar e nota de como gerar o PDF */
+.r-indice { position: sticky; z-index: 5; display: flex; gap: 6px; overflow-x: auto; padding: 6px 0; background: var(--bg); border-bottom: 1px solid var(--line); }
+.r-indice .btn { flex: 0 0 auto; width: auto; }
+.r-como { margin: 0 0 8px; }
+@media print { .r-como, #r-gerar { display: none !important; } }

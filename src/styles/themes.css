@@ -43,3 +43,8 @@
   --bg: #f3efe6; --panel: #fbf9f3; --fg: #231f18; --muted: #6d6556; --line: #d9d1bf; --grid: #e7e0d0;
   --imag: #1f6fa8; --up: #a6307a; --cpiece: #b8720a; --bad: #c0392b; color-scheme: light;
 }
+/* Zangado: a paleta do Zangado Files (fundo #14171e, barra #10131a, azul de seleção). Tema padrão do app. */
+:root[data-theme="zangado"] {
+  --bg: #14171e; --panel: #1b1f29; --fg: #dce0e8; --muted: #99a0b0; --line: #2a2f3c; --grid: #21252f; --barra: #10131a;
+  --imag: #4a97f0; --up: #e46bb8; --cpiece: #f2ab35; --bad: #ff6b6b; color-scheme: dark;
+}

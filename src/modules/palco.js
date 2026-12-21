@@ -1,7 +1,8 @@
 // Palco no estilo dos programas de desenho: ferramentas à esquerda, opções da ferramenta em cima, estúdio
 // (Propriedades e Camadas) à direita, estado embaixo. É só a casca: as ferramentas acionam o que já existia
 // (o "Mover", a alça de giro, o Recortar, o + Painel) e o cartão do painel vira a aba Propriedades.
-// Ferramentas: Selecionar (V) arrasta painéis · Navegar (H) arrastar só move a vista · Girar (R) mostra a alça ·
+// Ferramentas: Selecionar (V) arrasta painéis, com a cruz de mover no selecionado (braço = só naquele eixo da vista,
+// centro = livre) · Navegar (H) arrastar só move a vista · Girar (R) mostra a alça ·
 // Painel (P) desenha um painel arrastando (clique no vazio abre a janela) · Medir (M) mede entre dois pontos ·
 // Recortar (C) recorta o painel selecionado (ver desenhar.js). Vistas: 1 a 5 (Frente, Atrás, Esquerda,
 // Direita, Topo), 0 liga/desliga o 3D. Enquadrar: F.
@@ -42,7 +43,7 @@ function aplicar() {
   setAlcaLigada(ferramenta === "girar");
   document.querySelectorAll("#m-tools .ptool[data-tool]").forEach(function (b) {
     b.setAttribute("aria-pressed", String(b.getAttribute("data-tool") === ferramenta));
-    b.disabled = em3; // no 3D, mover e girar são pelo cartão
+    b.disabled = em3; // no 3D, mover e girar são pelo gizmo (setas e anéis) e pelo cartão
   });
   document.body.classList.toggle("p-navegar", !em3 && ferramenta === "navegar"); // cursor de mãozinha no desenho
   var ctx = em3 ? "3d" : ferramenta;
@@ -140,7 +141,8 @@ function medirAltura() {
   if (!v || window.innerWidth < 900) return;
   var topo = v.getBoundingClientRect().top + window.scrollY, dr = document.getElementById("drawer");
   // com a gaveta à vista, o espaço reservado para ela embaixo da página (o padding do .wrap)
-  var gaveta = dr && getComputedStyle(dr).display !== "none" ? parseFloat(getComputedStyle(document.querySelector(".wrap")).paddingBottom) || dr.offsetHeight : 0;
+  // (o padding já inclui a barra do passo a passo; sem a gaveta, só a barra do passo a passo)
+  var pb = document.getElementById("passo-bar"), gaveta = dr && getComputedStyle(dr).display !== "none" ? parseFloat(getComputedStyle(document.querySelector(".wrap")).paddingBottom) || dr.offsetHeight : (pb ? pb.offsetHeight : 0);
   document.documentElement.style.setProperty("--palco-alto", Math.max(420, window.innerHeight - topo - 16 - gaveta) + "px");
 }
 
@@ -184,6 +186,7 @@ export function init() {
     if (f && !no3D()) { e.preventDefault(); usar(f); return; }
     if (k === "c" && !no3D()) { e.preventDefault(); recortar(); return; }
     if (k === "f") { e.preventDefault(); $("m-zfit").click(); return; }
+    if (k === "n") { e.preventDefault(); $("m-novo").click(); return; } // novo painel: a janela, também no 3D
     if (e.key === "0") { e.preventDefault(); alternar3D(); return; }
     var n = "12345".indexOf(e.key);
     if (n >= 0) { e.preventDefault(); irParaVista(["frente", "tras", "esq", "dir", "topo"][n]); }

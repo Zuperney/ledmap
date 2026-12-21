@@ -7,7 +7,7 @@ import { showTab } from "./abas.js";
 import { KEY_PEND, KEY_REOPEN } from "./telas.js";
 import { loadText } from "./projeto.js";
 import { tById, pmsg } from "./exportar.js";
-import { histT, histUndo, histRedo, histCur, histSnap, histBtns, set_histUndo, set_histRedo, set_histCur } from "./historico.js";
+import { histT, histUndo, histRedo, histCur, histSnap, histBtns, set_histUndo, set_histRedo, set_histCur, histRestaurar } from "./historico.js";
 
 function closeDD() { Array.prototype.forEach.call(document.querySelectorAll(".dd-m"), function (m) { m.hidden = true; }); }
 
@@ -48,7 +48,7 @@ export function init() {
   placeC();
   fitM();
   var abaIni = "m"; try { abaIni = localStorage.getItem("ledmap-aba") || "m"; } catch (e) {}
-  showTab(/^[pmckner]$/.test(abaIni) ? abaIni : "m");
+  showTab(/^[pmcknergo]$/.test(abaIni) ? abaIni : "m");
   try {
       var pend = localStorage.getItem(KEY_PEND);
       if (pend) { localStorage.removeItem(KEY_PEND); loadText(pend); }
@@ -56,7 +56,7 @@ export function init() {
       if (ro) {
         localStorage.removeItem(KEY_REOPEN);
         var pr = ro.split(":");
-        if (/^[pmckner]$/.test(pr[0])) showTab(pr[0]);
+        if (/^[pmcknergo]$/.test(pr[0])) showTab(pr[0]);
         if (pr[1] && tById[pr[1]]) {
           select(pr[1]);
           var avisoUi = localStorage.getItem("ledmap-msg");
@@ -71,6 +71,6 @@ export function init() {
   set_histUndo([]);
   set_histRedo([]);
   set_histCur(histSnap());
-  histBtns();
+  histRestaurar();
 }
 

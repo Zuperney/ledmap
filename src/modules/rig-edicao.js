@@ -1,7 +1,7 @@
 import { svgM, rowsEl, tiles, fmt, selected, gM, save, FLOOR, mnum, pnome, membrosPainel, painelById, novoPainel, podarPaineis, res, existe, EXTRAS, vistaM, el, text, gravarVivo, INICIO, set_paineis } from "./core.js";
 import { updInsp } from "./gaveta.js";
 import { placeM, fitM, guideMV, guideMH, boundsM, statM, desenharPaineis, desenharFurosM, reordenarM, faceM } from "./rig.js";
-import { VISTAS, caixa, caixaDe, desprojetar, projetar, pivo, encara, matrizEixo, matriz, multiplicar, noEspacoDe, pai, aplicar, transposta } from "./espaco.js";
+import { VISTAS, caixa, caixaDe, desprojetar, projetar, pivo, encara, matrizEixo, matriz, multiplicar, noEspacoDe, pai, aplicar, transposta, eixosDaVista } from "./espaco.js";
 import { cabOn, renderCabM, viewM } from "./rig-cabos.js";
 import { tById, pmsg } from "./exportar.js";
 import { select, atualizarTags } from "./tabela.js";
@@ -61,6 +61,7 @@ export function desenharAlca() {
     }
     var t = selected && tById[selected], on = !!(editM && alcaLigada && t && !recorte && mselM.length < 2);
     alca.style.display = on ? "" : "none";
+    desenharCruz(); // a cruz de mover vale para o Selecionar; a alça, para o Girar
     if (!on) return;
     svgM.appendChild(alca); // por cima de tudo
     // grupo selecionado como um painel: a alça gira o grupo inteiro em volta do pin dele
@@ -114,6 +115,67 @@ function fimGiro() {
     save(); fitM(); desenharAlca();
   }
 
+// ---- cruz de mover: com Selecionar e algo selecionado, uma cruz no meio da caixa do conjunto na vista ----
+// Arrastar o braço da horizontal move só na horizontal da vista; o da vertical, só na vertical; o centro, livre.
+// É o mesmo arrasto do painel (passo, ímã pelo contorno do conjunto, desfazer), com um eixo travado. Os braços têm a
+// cor do eixo do palco que andam (Frente: X e Y; Topo: X e Z; laterais: Z e Y) e tamanho fixo na tela (maior no toque).
+var cruz = null, CRUZ_PX = 46;
+var grosso = typeof matchMedia === "function" && matchMedia("(pointer: coarse)").matches;
+function svgEl(tag, cls, pai) { var e = document.createElementNS("http://www.w3.org/2000/svg", tag); if (cls) e.setAttribute("class", cls); pai.appendChild(e); return e; }
+function criarCruz() {
+    cruz = svgEl("g", "cruz", svgM);
+    cruz.h = svgEl("path", "cruz-braco", cruz);
+    cruz.v = svgEl("path", "cruz-braco", cruz);
+    cruz.c = svgEl("circle", "cruz-c", cruz);
+    // áreas de toque largas e invisíveis por cima do desenho (o centro por último: ganha do cruzamento dos braços)
+    cruz.hh = svgEl("line", "cruz-hit", cruz); cruz.hh.setAttribute("data-eixo", "u");
+    cruz.vh = svgEl("line", "cruz-hit", cruz); cruz.vh.setAttribute("data-eixo", "v");
+    cruz.ch = svgEl("circle", "cruz-hit", cruz); cruz.ch.setAttribute("data-eixo", ""); cruz.ch.setAttribute("stroke-width", 0); // sem traço: 1 unidade do desenho é 1 m e cobriria os braços
+    [cruz.hh, cruz.vh, cruz.ch].forEach(function (h) { svgEl("title", null, h); h.addEventListener("pointerdown", iniciarCruz); });
+  }
+// quem a cruz arrasta: a seleção de vários ou o painel selecionado (o grupo dele, se aberto como um painel)
+function cruzAlvo() {
+    if (mselM.length >= 2) { var t0 = tById[mselM[0]]; return t0 ? { t: t0, naSel: true } : null; }
+    var t = selected && tById[selected];
+    return t ? { t: t, naSel: false } : null;
+  }
+function pxPorMetro() {
+    var r = svgM.getBoundingClientRect(), vb = svgM.viewBox && svgM.viewBox.baseVal;
+    return (r.width || 1) / ((vb && vb.width) || (boundsM.x1 - boundsM.x0) || 1);
+  }
+export function desenharCruz() {
+    if (!svgM) return;
+    if (!cruz) criarCruz();
+    var a = !giro && !laco && editM && !alcaLigada && !recorte && cruzAlvo(), cj = a && conjunto(a.t, a.naSel);
+    var on = !!(cj && cj.lista.length && !cj.lista.some(function (o) { return o.tv; }) && !cj.lista.every(function (o) { return o.oc; }));
+    cruz.style.display = on ? "" : "none";
+    if (!on) return;
+    if (!dragM && svgM.lastChild !== cruz) svgM.appendChild(cruz); // por cima de tudo (no meio do arrasto, sem mexer: perderia o ponteiro)
+    var c = caixaDe(cj.lista, vistaM), x = (c.u0 + c.u1) / 2, y = FLOOR - (c.v0 + c.v1) / 2;
+    var k = (grosso ? 1.35 : 1) / pxPorMetro(), A = CRUZ_PX * k, P = 12 * k, L = 6.5 * k, R = 7 * k, E = eixosDaVista(vistaM);
+    cruz.h.setAttribute("d", "M" + (x - A) + " " + y + "H" + (x + A) + "M" + (x + A) + " " + y + "l" + (-P) + " " + (-L) + "v" + 2 * L + "zM" + (x - A) + " " + y + "l" + P + " " + (-L) + "v" + 2 * L + "z");
+    cruz.v.setAttribute("d", "M" + x + " " + (y - A) + "V" + (y + A) + "M" + x + " " + (y - A) + "l" + (-L) + " " + P + "h" + 2 * L + "zM" + x + " " + (y + A) + "l" + (-L) + " " + (-P) + "h" + 2 * L + "z");
+    cruz.h.setAttribute("class", "cruz-braco eixo-" + E.h.nome.toLowerCase() + (dragM && dragM.eixo === "u" ? " ativo" : ""));
+    cruz.v.setAttribute("class", "cruz-braco eixo-" + E.v.nome.toLowerCase() + (dragM && dragM.eixo === "v" ? " ativo" : ""));
+    cruz.h.setAttribute("stroke-width", 2.5 * k); cruz.v.setAttribute("stroke-width", 2.5 * k);
+    cruz.c.setAttribute("cx", x); cruz.c.setAttribute("cy", y); cruz.c.setAttribute("r", R); cruz.c.setAttribute("stroke-width", 2 * k);
+    cruz.c.setAttribute("class", "cruz-c" + (dragM && dragM.cruz && !dragM.eixo ? " ativo" : ""));
+    cruz.hh.setAttribute("x1", x - A - P / 2); cruz.hh.setAttribute("x2", x + A + P / 2); cruz.hh.setAttribute("y1", y); cruz.hh.setAttribute("y2", y);
+    cruz.vh.setAttribute("x1", x); cruz.vh.setAttribute("x2", x); cruz.vh.setAttribute("y1", y - A - P / 2); cruz.vh.setAttribute("y2", y + A + P / 2);
+    cruz.hh.setAttribute("stroke-width", 22 * k); cruz.vh.setAttribute("stroke-width", 22 * k);
+    cruz.ch.setAttribute("cx", x); cruz.ch.setAttribute("cy", y); cruz.ch.setAttribute("r", 15 * k);
+    cruz.hh.firstChild.textContent = "Arraste para mover só na horizontal (" + E.h.nome + ")";
+    cruz.vh.firstChild.textContent = "Arraste para mover só na vertical (" + E.v.nome + ")";
+    cruz.ch.firstChild.textContent = "Arraste para mover livre";
+  }
+function iniciarCruz(e) {
+    if (e.button) return; // botão do meio e direito seguem para a vista e o menu
+    var a = cruzAlvo();
+    if (!a || !editM) return;
+    e.stopPropagation();
+    iniciarArrasto(e, a.t, a.naSel, e.currentTarget.getAttribute("data-eixo") || null, cruz);
+  }
+
 // multisseleção do Rig (Shift ou Ctrl + clique, ou o modo de seleção do botão Grupo, que serve no celular)
 var mselM = [], modoSel = false;
 
@@ -142,7 +204,7 @@ export function desagrupar(pn) {
 
 function marcarMsel() {
     tiles.forEach(function (t) { gM[t.id].classList.toggle("msel", mselM.indexOf(t.id) >= 0); });
-    syncGrupo();
+    syncGrupo(); desenharCruz();
   }
 
 export function toggleMselM(id) {
@@ -225,6 +287,7 @@ function setRecorte(on) {
     // recortando, o cartão sai e o desenho fica com a largura toda; a barra fixa no topo diz o que fazer e conclui
     document.body.classList.toggle("recortando", on);
     document.getElementById("m-rec-barra").hidden = !on;
+    desenharCruz(); // recortando, a cruz sai (o toque é dos gabinetes)
     if (on) {
       mudou = false;
       document.getElementById("m-rec-txt").textContent = "Recortando" + (selected ? " o painel " + selected : "") + ": toque nos gabinetes para tirar ou devolver; arraste para vários.";
@@ -260,25 +323,36 @@ export function onDownM(e, t) {
     var naSel = mselM.length >= 2 && mselM.indexOf(t.id) >= 0;
     if (modoSel && !naSel) return; // no modo de selecionar, tocar marca/desmarca (o clique cuida disso)
     if (!naSel) { limparMselM(); select(t.id); }
-    // quem anda: grupos inteiros (só o pin do grupo muda) e painéis soltos ou abertos sozinhos (no espaço do pai)
+    iniciarArrasto(e, t, naSel, null, gM[t.id]);
+  }
+
+// quem anda junto com t: grupos inteiros (só o pin do grupo muda) e painéis soltos ou abertos sozinhos (no espaço do pai)
+function conjunto(t, naSel) {
     var conj = {}, grs = {};
     (naSel ? mselM.map(function (id) { return tById[id]; }).filter(Boolean) : [t]).forEach(function (o) {
       if (o.pn && painelById(o.pn) && membroAbertoId() !== o.id) { grs[o.pn] = painelById(o.pn); membrosPainel(o.pn).forEach(function (m) { conj[m.id] = m; }); }
       else conj[o.id] = o;
     });
-    var lista = Object.keys(conj).map(function (k) { return conj[k]; });
+    return { lista: Object.keys(conj).map(function (k) { return conj[k]; }), grs: grs };
+  }
+
+// começa o arrasto do conjunto de t (pelo painel ou pela cruz); eixo "u" só na horizontal da vista, "v" só na
+// vertical, null livre; alvo recebe o ponteiro até soltar
+function iniciarArrasto(e, t, naSel, eixo, alvo) {
+    var cj = conjunto(t, naSel), lista = cj.lista, grs = cj.grs;
     if (lista.some(function (o) { return o.tv; })) { pmsg("Tem painel travado nesse conjunto: destrave em Camadas para arrastar."); return; }
     var w = toWorldM(e);
     // arrastar move no plano da vista (Frente: X e altura; Topo: X e recuo; laterais: Z e altura);
     // o ímã e o passo valem para o contorno do conjunto na vista, não só para o painel puxado
-    dragM = { t: t, wx: w.x, wy: w.y, sx: e.clientX, sy: e.clientY, moveu: false,
+    dragM = { t: t, wx: w.x, wy: w.y, sx: e.clientX, sy: e.clientY, moveu: false, eixo: eixo, cruz: alvo === cruz,
       todos: lista.filter(function (o) { return !(o.pn && grs[o.pn]); }).map(function (o) { var p = pai(o); return { t: o, x0: o.mx, y0: o.my, z0: o.z || 0, Mt: p ? transposta(p.M) : null }; }),
       grupos: Object.keys(grs).map(function (k) { var g = grs[k]; return { g: g, x0: g.gx || 0, y0: g.gy || 0, z0: g.gz || 0 }; }),
       lista: lista,
       ids: lista.map(function (o) { return o.id; }),
       cx: caixaDe(lista, vistaM) };
-    gM[t.id].setPointerCapture(e.pointerId);
+    alvo.setPointerCapture(e.pointerId);
     e.preventDefault();
+    if (dragM.cruz) desenharCruz(); // o braço puxado fica em destaque
   }
 
 // depois de arrastar (ou laçar), o clique que o navegador dispara em seguida não deve mexer na seleção
@@ -289,10 +363,12 @@ function endDragM() {
     pintar = null;
     var was = dragM && dragM.moveu;
     if (was) { ignorarAte = performance.now() + 350; gravarVivo(dragM.lista); } // no Topo e nas laterais o recuo muda
+    var pelaCruz = dragM && dragM.cruz;
     dragM = null;
     guideMV.classList.add("off");
     guideMH.classList.add("off");
     if (was) { save(); fitM(); }
+    if (pelaCruz) desenharCruz(); // tira o destaque do braço
   }
 
 // ---- laço: com Mover ligado, arrastar no vazio desenha um retângulo e seleciona os painéis que ele toca ----
@@ -335,9 +411,11 @@ export function init() {
       if (!dragM.moveu) { if (Math.hypot(e.clientX - dragM.sx, e.clientY - dragM.sy) < 5) return; dragM.moveu = true; }
       var step = Number(document.getElementById("m-snap").value) || 0.5;
       var w = toWorldM(e), c = dragM.cx, bw = c.u1 - c.u0, bh = c.v1 - c.v0;
-      // canto do contorno do conjunto na vista (U para a direita, V para cima), no passo
-      var nu = Math.round((c.u0 + (w.x - dragM.wx)) / step) * step;
-      var nv = Math.round((c.v0 - (w.y - dragM.wy)) / step) * step;
+      // canto do contorno do conjunto na vista (U para a direita, V para cima), no passo; pela cruz, o eixo
+      // travado fica onde estava (sem passo nem ímã nele)
+      var su = dragM.eixo !== "v", sv = dragM.eixo !== "u";
+      var nu = su ? Math.round((c.u0 + (w.x - dragM.wx)) / step) * step : c.u0;
+      var nv = sv ? Math.round((c.v0 - (w.y - dragM.wy)) / step) * step : c.v0;
       var hx = null, hy = null;
       if (magnetM) {
         // ímã reforçado: alcance de 20 px na tela, encaixe pelo contorno do conjunto nas bordas e centros dos outros e no 0
@@ -351,7 +429,7 @@ export function init() {
           txs.push({ v: b.u0, k: 0 }, { v: b.u1, k: 0 }, { v: (b.u0 + b.u1) / 2, k: 1 });
           tys.push({ v: b.v0, k: 0 }, { v: b.v1, k: 0 }, { v: (b.v0 + b.v1) / 2, k: 1 });
         });
-        hx = best(mxs, txs, T); hy = best(mys, tys, T);
+        hx = su ? best(mxs, txs, T) : null; hy = sv ? best(mys, tys, T) : null;
         if (hx) nu += hx.d;
         if (hy) nv += hy.d;
       }
@@ -375,16 +453,18 @@ export function init() {
       if (cabOn) renderCabM();
     });
   svgM.addEventListener("pointerdown", function (e) {
-    if (!editM || recorte || giro || e.button === 2 || (e.target.closest && e.target.closest(".scr, .alca"))) return;
-    iniciarLaco(e);
+    if (!editM || recorte || giro || e.button === 2 || (e.target.closest && e.target.closest(".scr, .alca, .cruz"))) return;
+    iniciarLaco(e); desenharCruz(); // laçando, a cruz sai do caminho
   });
-  svgM.addEventListener("pointerup", function (e) { if (giro) { fimGiro(); return; } if (laco) { fecharLaco(e); return; } endDragM(); });
-  svgM.addEventListener("pointercancel", function (e) { if (giro) { fimGiro(); return; } if (laco) { fecharLaco(e); return; } endDragM(); });
+  svgM.addEventListener("pointerup", function (e) { if (giro) { fimGiro(); return; } if (laco) { fecharLaco(e); desenharCruz(); return; } endDragM(); });
+  svgM.addEventListener("pointercancel", function (e) { if (giro) { fimGiro(); return; } if (laco) { fecharLaco(e); desenharCruz(); return; } endDragM(); });
+  // a cruz tem tamanho fixo na tela: o zoom muda a largura do desenho, e ela se redesenha
+  if (typeof ResizeObserver === "function") new ResizeObserver(function () { desenharCruz(); }).observe(svgM);
   document.getElementById("m-grp").addEventListener("click", clicarGrupo);
   // tocar no vazio do desenho tira a seleção (fora do modo de selecionar vários)
   svgM.addEventListener("click", function (e) {
     if (ignorarCliqueM()) return;
-    if (e.target.closest && e.target.closest(".scr")) return;
+    if (e.target.closest && e.target.closest(".scr, .cruz")) return; // tocar na cruz sem arrastar não tira a seleção
     if (modoSel || recorte) return;
     limparMselM(); if (selected) select(null);
   });
@@ -415,3 +495,5 @@ export function init() {
 }
 
 export { editM };
+// o ímã da barra do Palco (vale também para o gizmo do 3D)
+export function imaLigado() { return !!magnetM; }

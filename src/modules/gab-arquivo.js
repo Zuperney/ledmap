@@ -32,6 +32,7 @@ export function conferirGab(bruto) {
   var avisos = [];
   if (Math.abs(pv - ph) / ph > TOL) avisos.push("pixel não quadrado (" + mm(ph) + " × " + mm(pv) + " mm)");
   if (g.pw > 0 && g.pb > g.pw) avisos.push("consumo no preto maior que a potência máxima");
+  if (g.aconf) avisos.push("dados a confirmar no datasheet do fabricante");
   return { gab: g, nome: g.nome, motivo: "", aviso: avisos.join("; ") };
 }
 
