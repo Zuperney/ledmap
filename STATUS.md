@@ -226,3 +226,8 @@ A ordem agora é a do roadmap ("Led Map — Roadmap de implementação"): Fases 
 - Sinal tem duas partes visíveis: Screens e Cabeamento. A Composição virou uma vista dentro de Screens: "Mapa de pixels | Entrada | Saída" (antes Montagem/Composição).
 - A aba interna "Distribuir" do Cabeamento chama-se "Cabear automático".
 - Palco: as vistas (Frente, Atrás, Esquerda, Direita, Topo, 3D) mostram o nome embaixo do ícone; a barra do 3D no Palco já mostrava só "Foto".
+
+## Navegação, Onda 4 (branch ui/onda3-sinal, depois da Onda 3)
+- Entrega, "Editar e montar PDF": índice preso abaixo do cabeçalho, com um atalho por bloco.
+- Botão "Gerar PDF" ao lado do Exportar e nota explicando "Salvar como PDF" / "Microsoft Print to PDF". O nome sugerido do arquivo é "Caderno - <projeto>".
+- Não feito: gerar o PDF direto (sem a janela de impressão), exportação em lote e prévia com folhas selecionáveis.

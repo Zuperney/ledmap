@@ -880,7 +880,29 @@ export function renderCaderno(claro) {
   var rp = raiz.querySelector(".r-pdf-res");
   if (rp) rp.textContent = resumoPdf(cfg, ids.length);
   if (!ids.length) raiz.appendChild(h("p", "p-nada", "Nenhuma folha ligada. Abra Montar o PDF e ligue as folhas que devem sair."));
+  montarIndice(raiz);
   raiz.appendChild(h("p", "r-aviso", "Cálculos para planejamento. Confira os dados do gabinete e do processador no datasheet do fabricante e no software de configuração antes da instalação."));
+}
+
+// índice do modo Editar e montar PDF: um atalho por bloco da página, preso logo abaixo do cabeçalho
+function montarIndice(raiz) {
+  var itens = [];
+  Array.prototype.forEach.call(raiz.children, function (el) {
+    var t = el.classList.contains("r-capa") ? "Capa" : el.classList.contains("r-pdf") || el.querySelector(":scope > summary") ? "Montar o PDF" : (el.querySelector("h3") || {}).textContent;
+    if (t) itens.push([t, el]);
+  });
+  if (itens.length < 2) return;
+  var nav = h("nav", "r-indice r-edit"); nav.setAttribute("aria-label", "Índice da Entrega");
+  itens.forEach(function (it) {
+    var b = h("button", "btn", it[0]); b.type = "button";
+    b.addEventListener("click", function () {
+      var topo = document.querySelector(".top").offsetHeight + nav.offsetHeight + 8;
+      window.scrollTo({ top: it[1].getBoundingClientRect().top + window.scrollY - topo, behavior: "smooth" });
+    });
+    nav.appendChild(b);
+  });
+  nav.style.top = document.querySelector(".top").offsetHeight + "px";
+  raiz.insertBefore(nav, raiz.firstChild);
 }
 
 // ---- saídas ----
@@ -918,7 +940,14 @@ export function init() {
   var imp = $("r-print"), png = $("r-png"), cs = $("r-csv"), mat = $("r-mat"), cb = $("r-cabos");
   if (cb) cb.addEventListener("click", function () { if (!tiles.length) { pmsg("Adicione painéis antes de exportar."); return; } saveFile("cabos.csv", csv(cabosCsv(listaDeCabos(dadosCabos())))); });
   if (mat) mat.addEventListener("click", function () { if (!tiles.length) { pmsg("Adicione painéis antes de exportar."); return; } saveFile("materiais.csv", csv(materiaisCsv(listaDeMateriais(dadosMateriais(), materiaisState())))); });
-  if (imp) imp.addEventListener("click", function () { if (!tiles.length) { pmsg("Adicione painéis antes de imprimir."); return; } window.print(); });
+  if (imp) imp.addEventListener("click", function () {
+    if (!tiles.length) { pmsg("Adicione painéis antes de imprimir."); return; }
+    var antes = document.title, pj = projetoAtivo() || {};
+    document.title = "Caderno - " + (pj.nome || "Projeto"); // vira o nome sugerido do arquivo
+    window.addEventListener("afterprint", function () { document.title = antes; }, { once: true });
+    window.print();
+  });
+  var gerar = $("r-gerar"); if (gerar && imp) gerar.addEventListener("click", function () { imp.click(); });
   if (png) png.addEventListener("click", function () { if (!tiles.length) { pmsg("Adicione painéis antes de exportar."); return; } svgParaPng(desenharDiagrama(true), "cadeia-de-sinal.png"); });
   if (cs) cs.addEventListener("click", function () { if (!tiles.length) { pmsg("Adicione painéis antes de exportar."); return; } saveFile("portas.csv", portasCsv()); });
   // meio físico, materiais, equipe ou cenários mudaram

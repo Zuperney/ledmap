@@ -111,3 +111,9 @@ body.fs .passo-bar { display: none !important; }
 .p-vistas .vbtn .k { top: 2px; bottom: auto; right: 4px; }
 .p-vistas .vb3d { font-size: 11px; }
 .p-vistas .vb3d .vt { font-size: 9px; }
+
+/* Onda 4: índice do modo Editar e nota de como gerar o PDF */
+.r-indice { position: sticky; z-index: 5; display: flex; gap: 6px; overflow-x: auto; padding: 6px 0; background: var(--bg); border-bottom: 1px solid var(--line); }
+.r-indice .btn { flex: 0 0 auto; width: auto; }
+.r-como { margin: 0 0 8px; }
+@media print { .r-como, #r-gerar { display: none !important; } }
