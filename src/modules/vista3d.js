@@ -58,7 +58,7 @@ function texturaPainel(img, t) {
 // opcoes.barraEm: onde pôr as opções do 3D (Cor por painel, Frente, 3/4, Topo, Foto); no Palco, a barra de opções de cima
 export function abrir3DNoRig(alvo, opcoes) {
   if (abertos.some(function (a) { return a.alvo === alvo; })) return true;
-  var api = criar(alvo, { barraEm: opcoes && opcoes.barraEm, vista: opcoes && opcoes.vista, aoFechar: function () { abertos = abertos.filter(function (a) { return a.api !== api; }); } });
+  var api = criar(alvo, { mini: !!(opcoes && opcoes.mini), barraEm: opcoes && opcoes.barraEm, vista: opcoes && opcoes.vista, aoFechar: function () { abertos = abertos.filter(function (a) { return a.api !== api; }); } });
   if (!api) return false;
   abertos.push({ alvo: alvo, api: api });
   return true;
@@ -72,7 +72,7 @@ export function marcarSel3D() { abertos.forEach(function (a) { a.api.marcarSel()
 // os ícones das vistas no 3D: a câmera vai até a vista (Frente, Atrás, Esquerda, Direita, Topo)
 export function olhar3D(v) { abertos.forEach(function (a) { a.api.olhar(v); }); }
 // ao sair do 3D: a vista 2D mais perto de onde a câmera está
-export function vistaMaisProxima3D() { var a = abertos[0]; return a ? a.api.maisProxima() : null; }
+export function vistaMaisProxima3D(alvo) { var a = abertos.filter(function (x) { return !alvo || x.alvo === alvo; })[0]; return a ? a.api.maisProxima() : null; }
 
 function criar(alvo, op) {
   var vivo = true, cheia = !!op.telaCheia;
@@ -80,7 +80,8 @@ function criar(alvo, op) {
   barra.appendChild(el("b", "v3d-tit", cheia ? "Vista 3D" : "3D"));
   var sel = el("select"); sel.setAttribute("aria-label", "O que aparece nos painéis");
   Object.keys(PRESETS).forEach(function (k) { var o = el("option", null, PRESETS[k]); o.value = k; sel.appendChild(o); });
-  sel.value = "cores";
+  var comCabos = function () { var b = document.getElementById("m-cab"); return !cheia && b && b.getAttribute("aria-pressed") === "true"; };
+  sel.value = comCabos() ? "cabos" : "cores";
   barra.appendChild(sel);
   var bFrente = el("button", "btn", "Frente"), b34 = el("button", "btn", "3/4"), bTopo = el("button", "btn", "Topo"), bFoto = el("button", "btn", "Foto (PNG)");
   var botoes = [bFrente, b34, bTopo, bFoto], bFechar = null;
@@ -88,15 +89,12 @@ function criar(alvo, op) {
   // no Palco a câmera vai pelos ícones das vistas na barra lateral: aqui ficam só a imagem, o gizmo e a foto
   if (op.barraEm) botoes = [bFoto];
   botoes.forEach(function (b) { b.type = "button"; barra.appendChild(b); });
-  // gizmo (só embutido): nenhum, mover ou girar; eixos do palco ou da peça
-  var gz = { modo: "", local: false }, bGNada = null, bGMover = null, bGGirar = null, bGLocal = null;
-  if (!cheia) {
-    barra.appendChild(el("span", "v3d-rot", "Gizmo"));
-    bGNada = el("button", "btn", "Nenhum"); bGMover = el("button", "btn", "Mover (G)"); bGGirar = el("button", "btn", "Girar (R)"); bGLocal = el("button", "btn", "Eixos: palco (L)");
-    [bGNada, bGMover, bGGirar, bGLocal].forEach(function (b) { b.type = "button"; barra.appendChild(b); });
+  // gizmo (no 3D do Palco): segue a ferramenta da barra da esquerda (Selecionar move, Girar gira, Navegar nenhum)
+  var comGizmo = !cheia; // no principal e nos quadros
+  var gz = { modo: "", local: false }, bGLocal = null;
+  if (comGizmo) {
+    bGLocal = el("button", "btn", "Eixos: palco"); bGLocal.type = "button"; barra.appendChild(bGLocal);
     bGLocal.title = "Palco: setas e anéis nos eixos do palco (com o ímã) · Peça: nos eixos do painel (ou do grupo)";
-    bGMover.title = "Setas nos 3 eixos (X vermelho, Y verde, Z azul): arraste uma seta para mover só nela, um quadrado para mover no plano dele, o miolo para mover livre";
-    bGGirar.title = "Anéis nos 3 eixos: arraste um anel para girar em volta do pin";
   }
   barra.appendChild(el("span", "v3d-dica", cheia ? "Arraste para girar · pinça ou roda para aproximar · dois dedos ou botão direito para mover · toque no cubo para escolher a vista"
     : "Toque num painel e arraste uma seta (X, Y, Z) para mover só nela · arraste no vazio para girar · pinça ou roda aproxima · botão direito move · cubo escolhe a vista"));
@@ -133,7 +131,7 @@ function criar(alvo, op) {
   // ---- gizmo: um "marcador" no pin da peça selecionada, com uma caixa transparente do tamanho dela ----
   // Alças grandes (maiores no toque); arrastando, a peça de verdade anda junto (com a imagem), e soltar aplica.
   var tc = null, alvoGz = null, fantasma = null, guias = null, grossoGz = typeof matchMedia === "function" && matchMedia("(pointer: coarse)").matches;
-  if (!cheia) {
+  if (comGizmo) {
     tc = new TransformControls(camera, renderer.domElement);
     tc.setSize(grossoGz ? 1.6 : 1.2);
     var ajudante = tc.getHelper ? tc.getHelper() : tc;
@@ -275,7 +273,7 @@ function criar(alvo, op) {
 
   // ---- cubo de vistas no canto (como nos programas de 3D): acompanha a câmera; tocar numa face, aresta ou canto gira até lá ----
   var CUBO = 112, MARG = 10;
-  function medirCubo() { var h = palco.clientHeight || 300; CUBO = h < 260 ? 56 : 112; MARG = h < 260 ? 6 : 10; } // na prévia pequena, cubo menor
+  function medirCubo() { var h = palco.clientHeight || 300; var p = h < 400 || op.mini; CUBO = p ? 56 : 112; MARG = p ? 6 : 10; } // na prévia pequena, cubo menor
   var cenaCubo = new THREE.Scene(), camCubo = new THREE.OrthographicCamera(-0.9, 0.9, 0.9, -0.9, 0.1, 10);
   function face(txt) {
     var cv = document.createElement("canvas"); cv.width = cv.height = 128;
@@ -363,9 +361,9 @@ function criar(alvo, op) {
     if (!vivo) return;
     vivo = false;
     clearTimeout(refazer);
-    ro.disconnect(); controls.dispose();
+    ro.disconnect(); controls.dispose(); window.removeEventListener("ledmap:cabos", trocaCabos);
     if (tc) {
-      tc.detach(); tc.dispose(); if (typeof teclaGz === "function") document.removeEventListener("keydown", teclaGz);
+      tc.detach(); tc.dispose(); window.removeEventListener("ledmap:ferramenta", trocaFerramenta); if (typeof teclaGz === "function") document.removeEventListener("keydown", teclaGz);
       if (typeof passosGz === "function") ["m-snap", "m-gpasso"].forEach(function (id) { var s = document.getElementById(id); if (s) s.removeEventListener("change", passosGz); });
       fantasma.geometry.dispose(); fantasma.material.dispose(); guias.geometry.dispose(); guias.material.dispose();
     }
@@ -386,6 +384,8 @@ function criar(alvo, op) {
   function atualizar() { clearTimeout(refazer); refazer = setTimeout(function () { if (vivo) { montar(); if (!(tc && tc.dragging)) posicionarGizmo(); } }, 120); }
 
   sel.addEventListener("change", montar);
+  var trocaCabos = function () { sel.value = comCabos() ? "cabos" : "cores"; montar(); }; // o botão Cabos do Palco vale aqui também
+  if (!cheia) window.addEventListener("ledmap:cabos", trocaCabos);
   bFrente.addEventListener("click", function () { vista("frente"); });
   b34.addEventListener("click", function () { vista("34"); });
   bTopo.addEventListener("click", function () { vista("topo"); });
@@ -543,26 +543,21 @@ function criar(alvo, op) {
   }
 
   // modo do gizmo: começa em Mover (as setas aparecem ao tocar num painel); a escolha fica guardada no aparelho
-  var CHAVE_GZ = "ledmap-gizmo3d";
   function modoGizmo(m, avisar) {
     gz.modo = m;
-    try { localStorage.setItem(CHAVE_GZ, m || "nenhum"); } catch (e) {}
-    if (bGNada) { bGNada.setAttribute("aria-pressed", String(!m)); bGMover.setAttribute("aria-pressed", String(m === "mover")); bGGirar.setAttribute("aria-pressed", String(m === "girar")); }
     if (m && avisar && !peca()) pmsg("Selecione um painel ou um grupo (não travado) para usar o gizmo.");
     posicionarGizmo();
   }
-  function eixosGizmo(local) { gz.local = local; if (bGLocal) { bGLocal.textContent = local ? "Eixos: peça (L)" : "Eixos: palco (L)"; bGLocal.setAttribute("aria-pressed", String(local)); } posicionarGizmo(); }
-  if (bGNada) {
-    bGNada.addEventListener("click", function () { modoGizmo("", true); });
-    bGMover.addEventListener("click", function () { modoGizmo("mover", true); });
-    bGGirar.addEventListener("click", function () { modoGizmo("girar", true); });
+  function eixosGizmo(local) { gz.local = local; if (bGLocal) { bGLocal.textContent = local ? "Eixos: peça" : "Eixos: palco"; bGLocal.setAttribute("aria-pressed", String(local)); } posicionarGizmo(); }
+  if (comGizmo) {
     bGLocal.addEventListener("click", function () { eixosGizmo(!gz.local); });
+    var modoDaFerramenta = function () { var f = ""; try { f = localStorage.getItem("ledmap-ferramenta") || ""; } catch (e) {} return f === "girar" ? "girar" : f === "navegar" ? "" : "mover"; };
+    var trocaFerramenta = function () { modoGizmo(modoDaFerramenta(), false); };
+    window.addEventListener("ledmap:ferramenta", trocaFerramenta);
     var teclaGz = function (e) {
       if (!vivo || !document.body.classList.contains("rig-3d") || e.ctrlKey || e.metaKey || e.altKey || /^(INPUT|SELECT|TEXTAREA)$/.test(e.target.tagName || "")) return;
       var k = e.key.toLowerCase();
-      if (k === "g") modoGizmo(gz.modo === "mover" ? "" : "mover", true);
-      else if (k === "r") modoGizmo(gz.modo === "girar" ? "" : "girar", true);
-      else if (k === "l") eixosGizmo(!gz.local);
+      if (k === "l") eixosGizmo(!gz.local);
       else return;
       e.preventDefault();
     };
@@ -570,9 +565,7 @@ function criar(alvo, op) {
     // o passo do arrasto e o do giro ficam na barra do Palco; trocar vale na hora
     var passosGz = function () { if (!(tc && tc.dragging)) posicionarGizmo(); };
     ["m-snap", "m-gpasso"].forEach(function (id) { var s = document.getElementById(id); if (s) s.addEventListener("change", passosGz); });
-    var m0 = "mover";
-    try { var s0 = localStorage.getItem(CHAVE_GZ); if (s0 === "nenhum") m0 = ""; else if (s0 === "girar") m0 = s0; } catch (e) {}
-    modoGizmo(m0, false);
+    trocaFerramenta();
     eixosGizmo(false);
   }
 

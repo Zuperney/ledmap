@@ -5,7 +5,7 @@
 import { tiles, groups, res, nf, fmt, gname, blocosDe, CW, CH } from "./core.js";
 import { cabDe, cabNome, pitchMm } from "./gabinetes.js";
 import { ports, routes, cellEl, portState, limiteRota, pname, pcolor, sinalState, resumoScreens, usoProcessadores, diagRota, owners, avaliarTrechos, setTrecho, onTrechos, vjState, genlockState, hubState, problemasHub, trechoDe, materiaisState, setMateriais, equipeState, setEquipe, twoStep, pdfState, setPdf } from "./cabeamento.js";
-import { fluxoDasEntradas, verificarGenlock, sinalTxt } from "./fluxo.js";
+import { fluxoDasEntradas, sinalTxt } from "./fluxo.js";
 import { MEIOS, CONVERSORES, avaliarTrecho, saidaFibra } from "./meios.js";
 import { listaDeMateriais, materiaisCsv, CATEGORIAS } from "./materiais.js";
 import { estimarEquipe, MAX_EXTRAS } from "./equipe.js";
@@ -725,7 +725,7 @@ export function dadosChecagem() {
   // Screens com processador são conferidas pelo processador (portas somadas, capacidade, largura e altura); as outras, pelo máximo manual
   d.screens = resumoScreens(groups).filter(function (x) { return !x.processador; }).map(function (x) { return { nome: x.nome, usadas: x.usadas + x.bkPortas, min: x.min, max: x.max }; });
   d.processadores = usoProcessadores();
-  d.fluxo = verificarGenlock(d.processadores.length, genlockState());
+  d.fluxo = []; // o aviso de genlock saiu junto com a opção: não haveria como resolvê-lo
   d.hub = hubState() ? problemasHub() : []; // o hub gerado do projeto não tem o que apontar além do que a checagem já vê
   d.trechos = avaliarTrechos().map(function (x) { return { nome: x.nome, problemas: x.av.problemas }; });
   // canvas: blocos de cada painel fora de 0..CW × 0..CH, ou cruzando o bloco de outro painel (como o aviso da aba Screen)

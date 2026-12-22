@@ -1,6 +1,9 @@
 // Distribuição automática de cabos de sinal (portada do motor do LLC):
 // serpentina tela a tela, cortada em blocos de tamanho equilibrado.
 // Células: { x, y } = posição no canvas (px), t = tela. Canto: bl | br | tl | tr. Sentido: updown (coluna a coluna) | zigzag (linha a linha).
+// Com "-z" (updown-z, zigzag-z) cada coluna ou linha começa sempre do mesmo lado, em vez de ir e voltar (serpentina).
+
+export function emZ(routing) { return /-z$/.test(routing || ""); }
 
 // divide em N pedaços contíguos o mais iguais possível, com N = mínimo para respeitar o orçamento
 export function balancedChunks(arr, budget) {
@@ -79,7 +82,7 @@ function cortarTrecho(seq, lim, oc) {
 
 function eixos(routing, corner) {
   var rightStart = corner === "br" || corner === "tr", bottomStart = corner === "bl" || corner === "br";
-  var prim = routing === "zigzag" ? "y" : "x", sec = prim === "x" ? "y" : "x";
+  var prim = String(routing).indexOf("zigzag") === 0 ? "y" : "x", sec = prim === "x" ? "y" : "x";
   return { prim: prim, sec: sec, revPrim: prim === "x" ? rightStart : bottomStart, revSec: sec === "x" ? rightStart : bottomStart };
 }
 
@@ -91,10 +94,49 @@ export function snake(cells, routing, corner) {
   var out = [];
   keys.forEach(function (k, i) {
     var lane = lanes[k].sort(function (a, b) { return a[e.sec] - b[e.sec]; });
-    var asc = (i % 2 === 0) !== e.revSec;
+    var asc = (emZ(routing) || i % 2 === 0) !== e.revSec;
     out.push.apply(out, asc ? lane : lane.reverse());
   });
   return out;
+}
+
+// a porta percorrida pelo caminho escolhido, a partir do canto, só com os gabinetes que ela tem de verdade. Onde o cabo
+// pularia um vão maior que o salto, vira outra porta, que também recomeça no canto. No Z, a volta para a próxima linha é esperada.
+function acertar(porta, routing, corner, salto) {
+  if (porta.length < 2) return [porta];
+  var seq = snake(porta, routing, corner), prim = eixos(routing, corner).prim, passo = prim === "y" ? "h" : "w", viz = grafo(seq, Number(salto) || 0);
+  for (var k = 1; k < seq.length; k++) {
+    var a = seq[k - 1], b = seq[k];
+    var proxima = emZ(routing) && Math.abs(b[prim] - a[prim]) > EPS && Math.abs(b[prim] - a[prim]) <= Math.max(a[passo], b[passo]) + (Number(salto) || 0) + EPS;
+    if (!proxima && !viz[k - 1].some(function (v) { return v.j === k; }))
+      return acertar(seq.slice(0, k), routing, corner, salto).concat(acertar(seq.slice(k), routing, corner, salto));
+  }
+  return [seq];
+}
+
+// enche cada porta seguindo o percurso, enquanto couber e o cabo não precisar pular
+function encher(seq, lim, oc, routing, corner, salto) {
+  var out = [], cur = [];
+  seq.forEach(function (c) {
+    var mais = cur.concat([c]);
+    if (cur.length && !(cabeNaPorta(mais, lim, oc) && acertar(mais, routing, corner, salto).length === 1)) { out.push(cur); mais = [c]; }
+    cur = mais;
+  });
+  if (cur.length) out.push(cur);
+  return out;
+}
+
+// em formas com vão (moldura, anel, U), cada coluna ou linha se parte em trechos: junta os primeiros trechos de todas,
+// depois os segundos, e assim por diante, para a porta seguir ao longo da borda em vez de quebrar a cada vão
+function porTrechos(cells, routing, corner) {
+  var e = eixos(routing, corner), passo = e.sec === "y" ? "h" : "w", bandas = [], n = 0, ant = null;
+  snake(cells, routing.replace("-z", "") + "-z", corner).forEach(function (c) {
+    if (!ant || ant[e.prim] !== c[e.prim]) n = 0;
+    else if (Math.abs(c[e.sec] - ant[e.sec]) > c[passo] + EPS) n++;
+    (bandas[n] = bandas[n] || []).push(c);
+    ant = c;
+  });
+  return bandas.map(function (b) { return snake(b, routing, corner); });
 }
 
 // painel de um grupo conta como o grupo inteiro (PLANO.md: o grupo é um painel só também no cabeamento)
@@ -123,32 +165,40 @@ function bloco(bx, by, W, H, routing, corner) {
   var cols = range(W).map(function (i) { return bx + i; }), rows = range(H).map(function (i) { return by + i; }), out = [];
   if (corner === "br" || corner === "tr") cols.reverse();
   if (corner === "bl" || corner === "br") rows.reverse();
-  if (routing === "zigzag") rows.forEach(function (r, ri) { (ri % 2 ? cols.slice().reverse() : cols).forEach(function (c) { out.push({ c: c, r: r }); }); });
-  else cols.forEach(function (c, ci) { (ci % 2 ? rows.slice().reverse() : rows).forEach(function (r) { out.push({ c: c, r: r }); }); });
+  var serp = !emZ(routing);
+  if (String(routing).indexOf("zigzag") === 0) rows.forEach(function (r, ri) { (serp && ri % 2 ? cols.slice().reverse() : cols).forEach(function (c) { out.push({ c: c, r: r }); }); });
+  else cols.forEach(function (c, ci) { (serp && ci % 2 ? rows.slice().reverse() : rows).forEach(function (r) { out.push({ c: c, r: r }); }); });
   return out;
 }
 
 function faixas(total, budget) { var out = [], rem = total; while (rem > budget) { out.push(budget); rem -= budget; } if (rem > 0) out.push(rem); return out; }
 
+// os blocos se arrumam a partir do canto de entrada: os inteiros ficam desse lado e a sobra vai para o lado oposto
 function portasGrade(cols, rows, budget, estrategia, routing, corner) {
-  var ports = [], bx = 0, by = 0, w, h;
+  var ports = [], bx = 0, by = 0, w, h, dir = corner === "br" || corner === "tr", baixo = corner === "bl" || corner === "br";
+  var porta = function (x, y, W, H) { return bloco(dir ? cols - x - W : x, baixo ? rows - y - H : y, W, H, routing, corner); };
   if (estrategia === "linha") {
     faixas(cols, budget).forEach(function (fw) {
       h = Math.max(1, Math.floor(budget / fw));
-      for (var y = 0; y < rows; y += h) ports.push(bloco(bx, y, Math.min(fw, cols - bx), Math.min(h, rows - y), routing, corner));
+      for (var y = 0; y < rows; y += h) ports.push(porta(bx, y, Math.min(fw, cols - bx), Math.min(h, rows - y)));
       bx += fw;
     });
   } else if (estrategia === "coluna") {
     faixas(rows, budget).forEach(function (fh) {
       w = Math.max(1, Math.floor(budget / fh));
-      for (var x = 0; x < cols; x += w) ports.push(bloco(x, by, Math.min(w, cols - x), Math.min(fh, rows - by), routing, corner));
+      for (var x = 0; x < cols; x += w) ports.push(porta(x, by, Math.min(w, cols - x), Math.min(fh, rows - by)));
       by += fh;
     });
   } else {
-    var bw = Math.max(1, Math.min(cols, Math.floor(Math.sqrt(budget))));
-    var bh = Math.max(1, Math.min(rows, Math.floor(budget / bw)));
-    bw = Math.max(1, Math.min(cols, Math.floor(budget / bh)));
-    for (var y2 = 0; y2 < rows; y2 += bh) for (var x2 = 0; x2 < cols; x2 += bw) ports.push(bloco(x2, y2, Math.min(bw, cols - x2), Math.min(bh, rows - y2), routing, corner));
+    // o bloco que gasta menos portas, mais largo que alto se o caminho é por linha (mais alto, se é por coluna);
+    // no empate, o mais quadrado
+    var porLinha = String(routing).indexOf("zigzag") === 0, bw = 1, bh = 1, melhor = null;
+    for (var w2 = 1; w2 <= Math.min(cols, budget); w2++) {
+      var h2 = Math.min(rows, Math.floor(budget / w2));
+      var nota = [(porLinha ? w2 >= h2 || w2 === cols : h2 >= w2 || h2 === rows) ? 0 : 1, Math.ceil(cols / w2) * Math.ceil(rows / h2), Math.abs(w2 - h2)];
+      if (!melhor || antes(nota, melhor)) { melhor = nota; bw = w2; bh = h2; }
+    }
+    for (var y2 = 0; y2 < rows; y2 += bh) for (var x2 = 0; x2 < cols; x2 += bw) ports.push(porta(x2, y2, Math.min(bw, cols - x2), Math.min(bh, rows - y2)));
   }
   return ports;
 }
@@ -192,7 +242,14 @@ export function esquemaDe(eixo, serp, corner) {
 }
 
 export function ordemPortas(portas, esquema) {
-  var bb = function (p) { var y = Infinity, x = Infinity; p.forEach(function (c) { if (c.y < y) y = c.y; if (c.x < x) x = c.x; }); return { minY: y, minX: x }; };
+  var bb = function (p) {
+    var y = Infinity, x = Infinity, y1 = -Infinity, x1 = -Infinity;
+    p.forEach(function (c) { if (c.y < y) y = c.y; if (c.x < x) x = c.x; if (c.y + (c.h || 0) > y1) y1 = c.y + (c.h || 0); if (c.x + (c.w || 0) > x1) x1 = c.x + (c.w || 0); });
+    // quem começa de baixo ou da direita compara a borda de baixo ou da direita: blocos de tamanhos diferentes não furam a fila
+    var t = (esquema || "row-tb-lr").split("-");
+    return { minY: t.indexOf("bt") > 0 ? m(y1) : y, minX: t.indexOf("rl") > 0 ? m(x1) : x };
+  };
+  var m = function (v) { return Math.round(v * 1e4) / 1e4; };
   var t = (esquema || "row-tb-lr").split("-"), axis = t[0], d1 = t[1], d2 = t[2], serp = t[3] === "serp";
   if (serp) {
     var prim = axis === "col" ? "minX" : "minY", sec = axis === "col" ? "minY" : "minX";
@@ -212,6 +269,15 @@ export function ordemPortas(portas, esquema) {
     var r = d1 === "bt" ? b.minY - a.minY : a.minY - b.minY;
     return r || (d2 === "lr" ? a.minX - b.minX : b.minX - a.minX);
   });
+}
+
+// as quatro ordens (por linha ou por coluna, em leitura ou em serpentina) dão a mesma sequência? Acontece com as portas em
+// fila (ex.: um painel com uma linha de blocos): escolher outra não muda nada no desenho, e a tela avisa
+export function ordemIndiferente(portas, corner) {
+  var seq = [["row", false], ["row", true], ["col", false], ["col", true]].map(function (o) {
+    return ordemPortas(portas, esquemaDe(o[0], o[1], corner)).map(function (p) { return portas.indexOf(p); }).join();
+  });
+  return seq.every(function (s) { return s === seq[0]; });
 }
 
 // ======================================================================================
@@ -423,6 +489,48 @@ function planejarCom(cells, lim, oc, opts) {
   if (!cells.length) return [];
   var viz = grafo(cells, Number(opts.salto) || 0), cap = Math.max(1, Math.floor(lim / (cells[0].aw * cells[0].ah)));
   var resultado = [];
+  var ro = opts.routing || "updown", co = opts.corner || "bl";
+  // em Z o percurso é o escolhido (não há o que procurar): linhas ou colunas inteiras por porta, quando couberem
+  if (emZ(ro) && !opts.estrito) {
+    componentes(cells, viz).forEach(function (idx) {
+      var seq = snakePorTela(idx.map(function (i) { return cells[i]; }), ro, co);
+      resultado.push.apply(resultado, cortarPorFaixas(seq, eixos(ro, co).prim, lim, oc));
+    });
+    return resultado;
+  }
+  // com opts.estrito o caminho do ícone é obrigatório: só se escolhe onde cortar as portas
+  if (opts.estrito) {
+    componentes(cells, viz).forEach(function (idx) {
+      var sub = idx.map(function (i) { return cells[i]; }), eixo = eixos(ro, co).prim, indice = new Map();
+      idx.forEach(function (i) { indice.set(cells[i], i); });
+      // dois percursos: painel por painel, e a região inteira (a linha ou coluna atravessa a emenda)
+      var cortes = [];
+      [snakePorTela(sub, ro, co), snake(sub, ro, co)].forEach(function (seq) {
+        cortes.push(cortarPorFaixas(seq, eixo, lim, oc));
+        if (emZ(ro)) return; // em Z, só linhas ou colunas inteiras
+        cortes.push(encher(seq, lim, oc, ro, co, opts.salto));
+        cortes.push(trechosPorGrafo(seq.map(function (c) { return indice.get(c); }), viz).reduce(function (acc, tr) { return acc.concat(cortarTrecho(tr.map(function (i) { return cells[i]; }), lim, oc)); }, []));
+      });
+      if (!emZ(ro)) cortes.push(porTrechos(sub, ro, co).reduce(function (acc, seq) { return acc.concat(encher(seq, lim, oc, ro, co, opts.salto)); }, []));
+      if (!emZ(ro)) [false, true].forEach(function (equil) { cortes.push(faixasLivres(idx, cells, viz, lim, oc, eixo, equil).map(function (ch) { return ch.map(function (i) { return cells[i]; }); })); });
+      var best = null;
+      cortes.forEach(function (portas) {
+        // cada porta recomeça no canto escolhido; onde o percurso pularia um vão, abre outra porta
+        var chunks = [];
+        portas.forEach(function (porta) {
+          acertar(porta, ro, co, opts.salto).forEach(function (p) { chunks.push(p.map(function (c) { return indice.get(c); })); });
+        });
+        var nota = avaliar(chunks, cap, cells, viz);
+        if (!best || antes(nota, best.nota)) best = { nota: nota, chunks: chunks };
+      });
+      // em Z, linhas ou colunas inteiras; só corta no meio de uma quando isso poupa porta (formas com vão)
+      if (emZ(ro)) [encher(snake(sub, ro, co), lim, oc, ro, co, opts.salto), porTrechos(sub, ro, co).reduce(function (acc, seq) { return acc.concat(encher(seq, lim, oc, ro, co, opts.salto)); }, [])].forEach(function (portas) {
+        if (portas.length < best.chunks.length) best = { chunks: portas.map(function (p) { return p.map(function (c) { return indice.get(c); }); }) };
+      });
+      best.chunks.forEach(function (ch) { resultado.push(ch.map(function (i) { return cells[i]; })); });
+    });
+    return resultado;
+  }
   componentes(cells, viz).forEach(function (idx) {
     var sub = idx.map(function (i) { return cells[i]; }), pos = new Map();
     sub.forEach(function (c, k) { pos.set(c, idx[k]); });
@@ -472,10 +580,32 @@ function planejarCom(cells, lim, oc, opts) {
   return resultado;
 }
 
-// diagnóstico de uma rota pronta: saltos (gabinetes seguidos que não se encostam) e se é pequena
-export function diagnostico(cellsRota, cap) {
-  var saltos = 0;
-  for (var k = 1; k < cellsRota.length; k++) if (!encostam(cellsRota[k - 1], cellsRota[k], EPS)) saltos++;
+// junta faixas inteiras (linha ou coluna) enquanto couberem na porta; a faixa que sozinha não cabe é cortada
+function cortarPorFaixas(seq, eixo, lim, oc) {
+  var faixas = [], out = [], cur = [];
+  seq.forEach(function (c, i) { if (!i || c[eixo] !== seq[i - 1][eixo] || reino(c.t) !== reino(seq[i - 1].t)) faixas.push([]); faixas[faixas.length - 1].push(c); });
+  faixas.forEach(function (f) {
+    if (cabeNaPorta(cur.concat(f), lim, oc)) { cur = cur.concat(f); return; }
+    if (cur.length) out.push(cur);
+    if (cabeNaPorta(f, lim, oc)) { cur = f; return; }
+    var partes = cortarTrecho(f, lim, oc);
+    cur = partes.pop();
+    out.push.apply(out, partes);
+  });
+  if (cur.length) out.push(cur);
+  return out;
+}
+
+// diagnóstico de uma rota pronta: saltos (gabinetes seguidos que não se encostam) e se é pequena.
+// No cabeamento em Z, a volta para o começo da próxima linha (ou coluna) é o cabo esperado, não um salto de vão.
+export function diagnostico(cellsRota, cap, routing) {
+  var saltos = 0, z = emZ(routing), ax = String(routing).indexOf("zigzag") === 0 ? "y" : "x";
+  for (var k = 1; k < cellsRota.length; k++) {
+    var a = cellsRota[k - 1], b = cellsRota[k];
+    if (encostam(a, b, EPS)) continue;
+    if (z && Math.abs(Math.abs(b[ax] - a[ax]) - a[ax === "y" ? "h" : "w"]) <= EPS) continue;
+    saltos++;
+  }
   return { saltos: saltos, pequena: cellsRota.length > 0 && cellsRota.length < limitePequena(cap) };
 }
 
@@ -485,6 +615,7 @@ export const ESTRATEGIAS = ["continuo", "linha", "coluna", "bloco"];
 // distribui um grupo de células (mesma Screen e mesmo gabinete) conforme cfg.estrategia; devolve as portas (listas de
 // células). telas = caixas dos painéis do grupo (montagem em m e, em k, o canvas) para juntar os que se encostam.
 // Em bloco, se o retângulo de uma porta passar do limite no canvas, o aglomerado volta para o contínuo.
+// O caminho escolhido (linha ou coluna, canto, vai e volta ou Z) vale em todas as estratégias.
 export function distribuirGrupo(g, telas, lim, oc, cfg) {
   if (!g.length) return [];
   // respeitar painéis: cada painel é cabeado sozinho, nenhuma porta atravessa a emenda entre dois
@@ -497,17 +628,23 @@ export function distribuirGrupo(g, telas, lim, oc, cfg) {
   // margem de carga (%): planeja para a porta ficar no máximo nela, em vez de empacotar até o limite e cair em Alerta
   var mg = Number(cfg.margem);
   if (mg > 0 && mg < 100) lim = lim * mg / 100;
-  var opts = { routing: cfg.routing, corner: cfg.corner, salto: cfg.salto };
+  var opts = { routing: cfg.routing, corner: cfg.corner, salto: cfg.salto, estrito: true };
   if (cfg.estrategia !== "linha" && cfg.estrategia !== "coluna" && cfg.estrategia !== "bloco") return planejar(g, lim, oc, opts);
-  var c0 = g[0], px = c0.aw * c0.ah, budget = Math.max(1, oc ? Math.ceil(lim / px) : Math.floor(lim / px)), lista = [];
+  // com overclock o limite pode passar em um gabinete, mas um retângulo cheio não encolhe tirando o último: se não couber, usa o teto para baixo
+  var c0 = g[0], px = c0.aw * c0.ah, inteiro = Math.max(1, Math.floor(lim / px)), lista = [];
+  var budgets = oc && Math.ceil(lim / px) > inteiro ? [Math.ceil(lim / px), inteiro] : [inteiro];
   aglomerados(telas).forEach(function (ag) {
     var ids = {};
     ag.forEach(function (t) { ids[t.id] = 1; });
     var cs = g.filter(function (c) { return ids[c.t.id]; });
     if (!cs.length) return;
-    var pb = portasPorBloco(cs, c0.w, c0.h, budget, cfg.estrategia, cfg.routing, cfg.corner);
-    if (pb && !pb.every(function (p) { return cabeNaPorta(p, lim, oc); })) pb = null;
-    lista = lista.concat(pb || planejar(cs, lim, oc, opts));
+    var pb = null;
+    budgets.some(function (b) {
+      var t = portasPorBloco(cs, c0.w, c0.h, b, cfg.estrategia, cfg.routing, cfg.corner);
+      if (t && t.every(function (p) { return cabeNaPorta(p, lim, oc); })) pb = t;
+      return !!pb;
+    });
+    lista = lista.concat(pb ? pb.reduce(function (acc, p) { return acc.concat(acertar(p, cfg.routing, cfg.corner, cfg.salto)); }, []) : planejar(cs, lim, oc, opts));
   });
   return lista;
 }
@@ -522,19 +659,38 @@ export function minimoTeorico(cells, limDe, porPainel) {
 
 // números de um plano (portas = listas de células) para comparar estratégias sem aplicar nenhuma.
 // limDe(t) e margemDe(t): limite em px e margem de carga (%) da tela; numa porta vale o menor entre as telas dela.
-export function avaliarPlano(portas, limDe, margemDe) {
+export function avaliarPlano(portas, limDe, margemDe, routing) {
   var r = { portas: portas.length, cargaMax: 0, cargaMin: portas.length ? Infinity : 0, abaixo50: 0, alerta: 0, excede: 0, saltos: 0, pequenas: 0 };
   portas.forEach(function (p) {
     if (!p.length) return;
     var lim = Infinity, mg = Infinity;
     p.forEach(function (c) { lim = Math.min(lim, limDe(c.t)); mg = Math.min(mg, margemDe(c.t)); });
-    var load = areaRet(p), carga = load / lim, d = diagnostico(p, Math.max(1, Math.floor(lim / (p[0].aw * p[0].ah))));
+    var load = areaRet(p), carga = load / lim, d = diagnostico(p, Math.max(1, Math.floor(lim / (p[0].aw * p[0].ah))), routing);
     r.cargaMax = Math.max(r.cargaMax, carga); r.cargaMin = Math.min(r.cargaMin, carga);
     if (carga < 0.5) r.abaixo50++;
     if (load > lim) r.excede++; else if (load * 100 > lim * mg) r.alerta++;
     r.saltos += d.saltos; if (d.pequena) r.pequenas++;
   });
   return r;
+}
+
+// números para n portas novas: os menores que nenhuma porta usa (nem no número, nem no id "pN"). Assim, recabear só um
+// painel devolve os números que eram dele, em vez de seguir contando depois da última porta.
+export function numerosLivres(ports, n) {
+  var usado = {}, r = [];
+  ports.forEach(function (p) { usado["p" + p.n] = usado[p.id] = 1; });
+  for (var k = 1; r.length < n; k++) if (!usado["p" + k]) r.push(k);
+  return r;
+}
+
+// marca curta das rotas de um painel (as portas que passam por ele, com número, nome e caminho). O Endereçamento guarda as
+// que saíram do Cabear: se a de agora é uma delas, ninguém mexeu à mão e dá para recabear na hora. "" = painel sem cabo
+export function marcaPainel(ports, routes, id) {
+  var meu = id + ":", dele = ports.filter(function (p) { return (routes[p.id] || []).some(function (k) { return k.indexOf(meu) === 0; }); });
+  if (!dele.length) return "";
+  var s = JSON.stringify(dele.map(function (p) { return [p.n, p.name || "", routes[p.id]]; })), a = 5381, b = 52711;
+  for (var i = 0; i < s.length; i++) { a = Math.imul(a, 33) ^ s.charCodeAt(i); b = Math.imul(b, 31) ^ s.charCodeAt(i); }
+  return (a >>> 0).toString(36) + "-" + (b >>> 0).toString(36);
 }
 
 // estratégia recomendada: nenhuma porta acima do limite, depois menos portas em Alerta, depois menos portas, menos saltos, menos portas abaixo de
@@ -556,6 +712,6 @@ export function recomendar(avals) {
   else if (m.saltos < s.saltos) motivo = "mesmo número de portas, menos saltos de vão";
   else if (m.abaixo50 < s.abaixo50) motivo = "mesmo número de portas, menos portas abaixo de 50%";
   else if (chave(m)[5] < chave(s)[5]) motivo = "mesmo número de portas, carga mais parelha";
-  else motivo = m.estrategia === "continuo" ? "empate nos números: o Contínuo é a referência" : "empate nos números: fica a primeira da lista";
+  else motivo = m.estrategia === "continuo" ? "empate nos números: Menos portas é a referência" : "empate nos números: fica a primeira da lista";
   return { estrategia: m.estrategia, motivo: motivo };
 }

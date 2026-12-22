@@ -39,7 +39,7 @@ function cabosDaScreen(grp, antes) {
   if (sobras.length) {
     var por = {};
     sobras.forEach(function (c) { var id = cabDe(c.t).id; (por[id] = por[id] || []).push(c); });
-    Object.keys(por).forEach(function (id) { seqs.push(snakePorTela(por[id], autoState().routing, autoState().corner)); });
+    Object.keys(por).forEach(function (id) { seqs.push(snakePorTela(por[id], autoState().routing.replace("-z", ""), autoState().corner)); });
   }
   var cabos = [];
   seqs.forEach(function (seq) {

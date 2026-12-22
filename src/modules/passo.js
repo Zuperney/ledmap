@@ -1,6 +1,6 @@
 // Navegação entre as etapas: "Anterior / Próximo" no rodapé, selo de alertas da Checagem em todas as abas e
-// "← Voltar" das bibliotecas (Gabinetes e Processadores), que devolve à aba de onde o usuário veio.
-import { showTab, aoMudarAba } from "./abas.js";
+// "← Voltar" da biblioteca de Gabinetes, que devolve à aba de onde o usuário veio.
+import { showTab, aoMudarAba, PASSOS, NOME_MODO } from "./abas.js";
 import { tiles } from "./core.js";
 import { checagemPreShow } from "./checagem.js";
 import { dadosChecagem } from "./caderno.js";
@@ -10,7 +10,9 @@ var ETAPAS = ["Projeto", "Palco", "Sinal", "Energia", "Entrega"];
 var IDS = ["p", "m", "x", "e", "r"];
 var atual = 1, aba = "m", origemLib = "p", resumo = { erros: 0, alertas: 0, itens: [] }, tmr = null, gav = null;
 
-function etapaDe(w) { return w === "p" || w === "g" || w === "o" ? 0 : w === "m" ? 1 : (w === "c" || w === "k" || w === "n") ? 2 : w === "e" ? 3 : 4; }
+function etapaDe(w) { return w === "p" || w === "g" ? 0 : w === "m" ? 1 : (w === "o" || w === "c" || w === "k" || w === "n") ? 2 : w === "e" ? 3 : 4; }
+// dentro do Sinal, o rodapé anda pelos passos (Processador → Endereçamento → Screens) antes de mudar de etapa
+function passoVizinho(d) { return atual === 2 ? PASSOS[PASSOS.indexOf(aba === "n" ? "c" : aba) + d] : undefined; }
 function irEtapa(i) { if (IDS[i] === "x") $("tab-x").click(); else showTab(IDS[i]); }
 function destinoDaArea(area) { return { Canvas: "c", "Elétrica": "e", Gabinetes: "g" }[area] || "k"; }
 
@@ -41,6 +43,8 @@ function pintarPasso() {
   if (atual < ETAPAS.length - 1) { prox.hidden = false; prox.textContent = "Próximo: " + ETAPAS[atual + 1] + " →"; prox.setAttribute("data-acao", "prox"); }
   else if (pend) { prox.hidden = false; prox.textContent = "Rever " + pend + (pend === 1 ? " ponto" : " pontos") + " antes de exportar"; prox.setAttribute("data-acao", "rever"); }
   else prox.hidden = true;
+  if (passoVizinho(-1)) ant.textContent = "← " + NOME_MODO[passoVizinho(-1)];
+  if (passoVizinho(1)) prox.textContent = "Próximo: " + NOME_MODO[passoVizinho(1)] + " →";
 }
 
 function recalcular() {
@@ -77,9 +81,10 @@ function abrirGaveta() {
 function fecharGaveta() { if (gav) gav.hidden = true; $("selo").setAttribute("aria-expanded", "false"); }
 
 export function init() {
-  $("passo-ant").addEventListener("click", function () { irEtapa(atual - 1); });
+  aba = document.body.getAttribute("data-aba") || aba; // a última tela usada já foi reaberta antes deste módulo começar a escutar
+  $("passo-ant").addEventListener("click", function () { if (passoVizinho(-1)) showTab(passoVizinho(-1)); else irEtapa(atual - 1); });
   $("passo-prox").addEventListener("click", function () {
-    if ($("passo-prox").getAttribute("data-acao") === "rever") abrirGaveta(); else irEtapa(atual + 1);
+    if (passoVizinho(1)) showTab(passoVizinho(1)); else if ($("passo-prox").getAttribute("data-acao") === "rever") abrirGaveta(); else irEtapa(atual + 1);
   });
   $("selo").addEventListener("click", function (e) { e.stopPropagation(); if (gav && !gav.hidden) fecharGaveta(); else abrirGaveta(); });
   document.addEventListener("click", function (e) { if (gav && !gav.hidden && !e.target.closest("#chk-gaveta, #selo, #passo-prox")) fecharGaveta(); });
@@ -90,13 +95,13 @@ export function init() {
     if (e.key === "Escape") {
       if (gav && !gav.hidden) { fecharGaveta(); return; }
       var tag = e.target && e.target.tagName;
-      if ((aba === "g" || aba === "o") && tag !== "INPUT" && tag !== "TEXTAREA" && tag !== "SELECT" && !document.querySelector(".modal:not([hidden])")) showTab(origemLib || "p");
+      if (aba === "g" && tag !== "INPUT" && tag !== "TEXTAREA" && tag !== "SELECT" && !document.querySelector(".modal:not([hidden])")) showTab(origemLib || "p");
     }
   });
 
   aoMudarAba(function (w, anterior) {
     aba = w; atual = etapaDe(w);
-    if ((w === "g" || w === "o") && anterior && anterior !== "g" && anterior !== "o") origemLib = anterior;
+    if (w === "g" && anterior && anterior !== "g") origemLib = anterior;
     pintarPasso(); fecharGaveta(); agendar();
   });
   atual = etapaDe(aba); pintarPasso(); agendar();

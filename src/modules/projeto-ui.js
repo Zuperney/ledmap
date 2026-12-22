@@ -41,9 +41,18 @@ function desenharSeletor() {
   if (at) sel.value = at.id;
 }
 
+// o que está recolhido aparece resumido na própria linha, para não precisar abrir
+function resumirRecolhidos() {
+  var v = function (id) { var e = document.getElementById(id); return e ? e.value : ""; };
+  document.getElementById("pp-res").textContent = "brilho " + v("e-bri") + "% · conteúdo " + v("e-con") + "% · margem do cabo " + v("e-mar") + "%";
+  var obs = v("p-obs").trim();
+  document.getElementById("p-obs-res").textContent = obs ? obs.split("\n")[0] : "nenhuma";
+}
+
 export function atualizarResumoProjeto() {
   desenharResumo();
   desenharSeletor();
+  setTimeout(resumirRecolhidos, 0); // depois que os campos de sinal e energia foram preenchidos
 }
 
 export function init() {
@@ -100,11 +109,14 @@ export function init() {
     ["p-salvar", "p-salvar-como", "p-abrir"].forEach(function (id) { document.getElementById(id).hidden = false; });
     document.getElementById("proj-export").hidden = true;
     document.getElementById("p-importar").hidden = true;
-    document.getElementById("p-nota").textContent = "Os projetos ficam neste navegador e, quando você salva, também no arquivo escolhido. Salvar (Ctrl+S) regrava o mesmo arquivo; Abrir arquivo abre como projeto novo, ligado ao arquivo.";
+    document.getElementById("p-nota").textContent = "Salvo neste navegador e, ao salvar (Ctrl+S), também no arquivo.";
     document.getElementById("p-salvar").addEventListener("click", function () { salvar(false); });
     document.getElementById("p-salvar-como").addEventListener("click", function () { salvar(true); });
     document.getElementById("p-abrir").addEventListener("click", function () { abrir(function () { arq.click(); }); });
   }
+  ["change", "click", "input"].forEach(function (ev) {
+    document.getElementById("view-p").addEventListener(ev, function () { setTimeout(resumirRecolhidos, 0); });
+  });
   onArquivo(mostrarArquivo);
   mostrarArquivo();
   atualizarResumoProjeto();

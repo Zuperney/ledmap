@@ -81,9 +81,10 @@ body[data-aba="p"] .wrap, body[data-aba="n"] .wrap, body[data-aba="e"] .wrap, bo
 .sinal .ka-acoes { display: flex; gap: 6px; flex-wrap: wrap; }
 .sinal .ka-acoes .btn { flex: 1 1 auto; }
 .ka-comp { display: flex; flex-direction: column; gap: 6px; }
-.ka-comp table { width: 100%; border-collapse: collapse; font: 11px var(--font-data); font-variant-numeric: tabular-nums; }
-.ka-comp th { text-align: left; font-weight: 500; color: var(--muted); padding: 3px 4px; border-bottom: 1px solid var(--line); }
-.ka-comp td { padding: 3px 4px; border-top: 1px solid var(--line); white-space: nowrap; }
+.ka-comp table { width: 100%; border-collapse: collapse; font: 10.5px var(--font-data); font-variant-numeric: tabular-nums; }
+.ka-comp th { text-align: left; font-weight: 500; color: var(--muted); padding: 3px; border-bottom: 1px solid var(--line); text-transform: none; letter-spacing: 0; }
+.ka-comp td { padding: 3px; border-top: 1px solid var(--line); white-space: nowrap; }
+.ka-comp td:first-child { white-space: normal; }
 .ka-comp tr.rec td { color: var(--fg); font-weight: 600; background: color-mix(in srgb, var(--imag) 12%, transparent); }
 .ka-comp .ka-nome { font: inherit; color: inherit; background: none; border: 0; border-bottom: 1px dashed var(--muted); padding: 0; cursor: pointer; text-align: left; }
 .ka-comp .ka-nome[aria-pressed="true"] { border-bottom: 2px solid var(--imag); cursor: default; }
@@ -496,7 +497,6 @@ body[data-aba="m"].p-ajuda #hint { display: block; position: fixed; right: 16px;
 .v3d-bar-fora .v3d-tit, .v3d-bar-fora .v3d-dica { display: none; }
 .v3d-bar-fora select, .v3d-bar-fora .btn { font-size: 12px; }
 #m-ctx3d { display: inline-flex; }
-.v3d-rot { align-self: center; margin-left: 6px; color: var(--muted); font-size: 11px; }
 /* arrastar a vista: Espaço segurado mostra a mãozinha; arrastando, a mão fechada */
 .stage.arrastavel, .stage.arrastavel * { cursor: grab !important; }
 .stage.arrastando, .stage.arrastando * { cursor: grabbing !important; }
@@ -578,16 +578,8 @@ body.rig-3d #view-m .mwrap.mv-2, body.rig-3d #view-m .mwrap.mv-4 { grid-template
   .top .tab:not([aria-selected="true"]) .st-t, .top .tab:not([aria-selected="true"]) .st-n { display: none; }
 }
 
-/* ===== 3D ao lado do 2D (tela larga): o 2D continua editável, o 3D acompanha ao vivo ===== */
-.m-split3d { position: relative; min-width: 0; min-height: 0; background: #0e161d; border-left: 1px solid var(--line); }
-.m-split3d[hidden] { display: none; }
-@media (min-width: 1100px) {
-  body.rig-split #view-m.palco > .mwrap { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) !important; align-items: stretch; }
-  body.rig-split #view-m.palco > .mwrap > .m-split3d { height: 100%; }
-}
 /* o 3D acompanha o tema: no escuro, fundo escuro */
 :root[data-theme="escuro"] .v3d, :root[data-theme="norte"] .v3d, :root[data-theme="instrumento"] .v3d, :root[data-theme="palco"] .v3d, :root[data-theme="contraste"] .v3d { background: var(--bg); }
-.m-split3d .v3d-dica { display: none; }
 
 /* ===== Caderno (etapa 5): ficha do instalador ===== */
 #view-r { max-width: 1280px; }
@@ -832,7 +824,7 @@ details.kcard[open] > summary.kh { padding-bottom: 0; }
 .kest:hover { border-color: var(--muted); }
 .kest.on { border-color: var(--accent, #4aa3ff); box-shadow: inset 0 0 0 1px var(--accent, #4aa3ff); }
 .kest.on svg { opacity: 1; }
-.kdist .kfoot { position: sticky; bottom: 0; background: var(--panel); padding: 8px 0 2px; border-top: 1px solid var(--line); margin-top: auto; }
+.kdist .kfoot { padding: 8px 0 2px; border-top: 1px solid var(--line); }
 .ktabs .btn, .ktab { white-space: nowrap; }
 .ktab { padding: 6px 8px; }
 .kcard .kh { justify-content: flex-start; text-align: left; }
@@ -842,14 +834,14 @@ details.kcard[open] > summary.kh { padding-bottom: 0; }
 html.app-janela .top { height: 52px; box-sizing: border-box; padding: 0 16px; padding-right: 148px; gap: 14px; background: var(--barra, var(--bg)); -webkit-app-region: drag; }
 html.app-janela .top > *, html.app-janela .top .tab, html.app-janela .top button, html.app-janela .top select { -webkit-app-region: no-drag; }
 html.app-janela .top .brand { -webkit-app-region: drag; }
-/* tipo de cabeamento: ícones (início em laranja, fim em azul) */
-.ktopo { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; padding: 6px; background: var(--bg); border: 1px solid var(--line); border-radius: 6px; }
-.ktp { background: var(--panel); border: 1px solid transparent; border-radius: 4px; padding: 4px; cursor: pointer; line-height: 0; }
+/* tipo de cabeamento: ícones (início em verde, como o cabo 1 no bloco da ordem; fim em azul) */
+.ktopo { display: grid; grid-template-columns: repeat(4, 1fr); gap: 5px; }
+.ktp { background: var(--panel); border: 1px solid transparent; border-radius: 4px; padding: 3px; cursor: pointer; line-height: 0; }
 .ktp svg { width: 100%; height: auto; }
 .ktp:hover { border-color: var(--muted); }
 .ktp.on { border-color: var(--imag); background: color-mix(in srgb, var(--imag) 14%, var(--panel)); }
 .tp-linha { fill: none; stroke: var(--fg); stroke-width: 2; stroke-linejoin: round; stroke-linecap: round; opacity: .8; }
-.tp-ini { fill: #f5a524; }
+.tp-ini { fill: #02f601; }
 .tp-fim { fill: var(--imag); }
 .ktopo-desc { min-height: 2.6em; }
 .kcabear { margin-right: 2px; }
@@ -858,15 +850,10 @@ html.app-janela .top .brand { -webkit-app-region: drag; }
 .ktabs { gap: 0; flex-wrap: wrap; }
 .kcabear { background: var(--imag); color: var(--bg); border-color: var(--imag); font-weight: 700; }
 .kcabear[data-arm="1"] { background: var(--bad); border-color: var(--bad); color: #fff; }
-.kordem { grid-template-columns: repeat(4, 1fr); }
 .tp-cel { fill: none; stroke: var(--line); stroke-width: 1; }
 .tp-salto { stroke-dasharray: 2 2; opacity: .5; }
 .kl { font-size: 10px; color: var(--muted); }
 .kvivo { padding: 2px 2px 0; }
-/* mensagem do Cabeamento: resultado normal em tom neutro, sem deslocar o painel; só erro e aviso ficam vermelhos */
-#k-msg.ok { color: var(--muted); }
-.oficina > .of-lado #k-msg:empty { display: block; visibility: hidden; }
-#k-msg { min-height: 1.5em; }
 .btn[data-arm="1"] { color: var(--bg); }
 .kcabear { min-width: 78px; }
 .kcabear[data-arm="1"] { color: var(--bg); }

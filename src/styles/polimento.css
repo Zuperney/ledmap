@@ -117,3 +117,138 @@ body.fs .passo-bar { display: none !important; }
 .r-indice .btn { flex: 0 0 auto; width: auto; }
 .r-como { margin: 0 0 8px; }
 @media print { .r-como, #r-gerar { display: none !important; } }
+
+/* Projeto compacto: o essencial à vista, o resto recolhido com o valor resumido */
+.pj-topo { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; margin-bottom: 10px; }
+.pj-topo select { width: auto; min-width: 240px; max-width: 100%; font: 700 18px var(--font-display); letter-spacing: .03em; }
+.pj-topo .sp { flex: 1; }
+.pj-topo .note { margin: 0; }
+.pj { display: grid; grid-template-columns: minmax(0, 1fr) 300px; gap: 10px; align-items: start; }
+.pj-col { display: flex; flex-direction: column; gap: 10px; min-width: 0; }
+.pj .card { margin: 0; }
+.pj-duas, #pp-vista { display: grid; grid-template-columns: 1fr 1fr; gap: 8px 12px; align-items: start; }
+.pj-mais > summary { cursor: pointer; padding: 8px 0 2px; font-weight: 600; }
+.pj-mais > summary span { font: 12px var(--font-data); color: var(--muted); margin-left: 10px; }
+.pj-mais[open] > summary span { display: none; }
+.pj .egrid { grid-template-columns: 1fr 1fr; }
+.pj-lib { display: flex; justify-content: space-between; width: 100%; margin-top: 6px; text-align: left; }
+@media (max-width: 800px) { .pj { grid-template-columns: 1fr; } .pj-duas, #pp-vista { grid-template-columns: 1fr; } }
+/* os campos que saíram das caixas de Sinal e Energia mantêm a cara de campo */
+#pp-vista input, #pp-vista select:not(.nsel-src) { width: 100%; box-sizing: border-box; min-height: 34px; padding: 6px 8px; background: var(--bg); color: var(--fg); border: 1px solid var(--borda-ctl, var(--line)); border-radius: 6px; font: 13px var(--font-data); }
+#pp-mais[open] #pp-corpo { margin-top: 8px; }
+
+/* Sinal direto no Cabeamento: três campos em linha, o resto recolhido */
+#kp-portas #k-sinal { margin-bottom: 8px; }
+#kp-portas #k-sinal .three { display: grid; grid-template-columns: .65fr .65fr 1.7fr; gap: 6px; }
+#kp-portas #k-sinal .presets { display: none; }
+#kp-portas #k-sinal input, #kp-portas #k-sinal select:not(.nsel-src) { width: 100%; min-width: 0; box-sizing: border-box; }
+
+/* ===== Palco: gizmo de giro, pin em grade, vistas e grade na barra de cima ===== */
+.alca-anel { fill: none; stroke: var(--fg); stroke-width: 2; vector-effect: non-scaling-stroke; pointer-events: none; }
+.alca-anel.eixo-x { stroke: var(--eixo-x); } .alca-anel.eixo-y { stroke: var(--eixo-y); } .alca-anel.eixo-z { stroke: var(--eixo-z); }
+.alca-toque { fill: none; stroke: transparent; pointer-events: stroke; cursor: grab; }
+.alca-p { fill: var(--bg); stroke: var(--fg); }
+
+#m-ctx .p-dica { display: none; }
+body.p-ajuda #m-ctx .p-dica { display: none; }
+#m-ctx .p-vistas { flex-direction: row; gap: 2px; padding: 0; border: 0; background: none; flex-shrink: 0; }
+#m-ctx .p-vistas .vbtn, #m-ctx #btn-grid-m { width: 30px; height: 28px; display: grid; place-items: center; padding: 0; flex-shrink: 0; }
+#m-ctx .p-vistas .vbtn svg, #m-ctx #btn-grid-m svg { width: 18px; height: 18px; }
+#m-ctx .p-vistas .vbtn .vt, #m-ctx .p-vistas .vbtn .k { display: none; }
+#m-ctx .p-vistas .vb3d { font-size: 10px; }
+#m-ctx .p-vistas .vb3d .vt { display: block; font-size: 10px; }
+#m-ctx .p-vistas .vb3d svg { display: none; }
+#m-ctx .p-vistas .p-div { width: 1px; height: 18px; margin: 0 3px; }
+#m-ctx #btn-grid-m { border: 1px solid transparent; border-radius: 6px; background: none; color: var(--fg); cursor: pointer; }
+#m-ctx #btn-grid-m[aria-pressed="true"] { border-color: var(--imag); color: var(--imag); }
+@media (min-width: 900px) {
+  #view-m.palco { grid-template-columns: 48px minmax(0, 1fr) var(--col-card); grid-template-areas: "ctx ctx ctx" "tools main estudio" "tools estado estudio"; }
+}
+
+.mc-transf { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 10px; align-items: start; margin-bottom: 8px; }
+.mc-pin { display: flex; flex-direction: column; align-items: center; gap: 4px; color: var(--muted); font-size: 11px; }
+.pivo-grade { position: relative; display: grid; grid-template-columns: repeat(3, 20px); grid-template-rows: repeat(3, 20px); }
+.pivo-grade::before { content: ""; position: absolute; inset: 10px; border: 1px solid var(--line); }
+.pivo-grade button { position: relative; padding: 0; border: 0; background: none; cursor: pointer; display: grid; place-items: center; }
+.pivo-grade button::after { content: ""; width: 9px; height: 9px; background: var(--panel); border: 1px solid var(--muted); }
+.pivo-grade button:hover::after { border-color: var(--fg); }
+.pivo-grade button[aria-pressed="true"]::after { width: 11px; height: 11px; background: var(--imag); border-color: var(--fg); }
+#view-m .mc-xyz { grid-template-columns: minmax(0, 1fr); gap: 4px; margin: 0; }
+#view-m .mc-xyz label { display: grid; grid-template-columns: 62px minmax(0, 1fr); align-items: center; gap: 6px; }
+#view-m .mc-tres { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+#view-m .mc-xyz input, #view-m .mc-tres input { width: 100%; min-width: 0; }
+
+/* quadros do Palco: cada um com a sua vista no canto; o desenho que edita muda de célula pelo "order" */
+#view-m .mwrap > .stagebox, .mv { position: relative; }
+.mv-chip { position: absolute; top: 6px; left: 6px; z-index: 6; opacity: .85; }
+.mv-chip:hover { opacity: 1; }
+.mv-chip .nsel, .mv-chip select:not(.nsel-src) { font-size: 11px; padding: 2px 6px; min-height: 0; }
+.mv[hidden] { display: none; }
+.mv-corpo { position: relative; flex: 1; min-height: 0; display: flex; }
+.mv .v3d.v3d-rig { position: absolute; inset: 0; }
+.mv .v3d-bar { display: none; }
+.mv-grade line { stroke: var(--line); stroke-width: 1; vector-effect: non-scaling-stroke; opacity: .45; }
+body.rig-3d #view-m .mv-chip { display: none; }
+
+/* barra de cima: fluxo do cabo (daisy chain) com nome, por ser o único que não é uma vista */
+#m-ctx .vbtn.vb-cab { display: inline-flex; align-items: center; gap: 4px; width: auto; height: 28px; padding: 0 8px; flex-shrink: 0; border: 1px solid var(--line); border-radius: 6px; background: none; color: var(--fg); cursor: pointer; font-size: 12px; }
+#m-ctx .vbtn.vb-cab[aria-pressed="true"] { background: var(--imag); border-color: var(--imag); color: var(--bg); }
+#m-ctx .vbtn.vb-cab svg { width: 16px; height: 16px; }
+.kseta { pointer-events: none; }
+#view-m .mc-sec { grid-column: 1 / -1; display: block; color: var(--muted); font-size: 11px; font-weight: 600; }
+#view-m .mc-xyz label { grid-template-columns: 14px minmax(0, 1fr); }
+.top button { white-space: nowrap; }
+.v3d-bar-fora .btn { white-space: nowrap; }
+.mv-p .badge { fill: #fff; stroke: var(--cor); stroke-width: 1.5; vector-effect: non-scaling-stroke; }
+.mv-p .num { fill: #111; font-family: var(--font-display); font-weight: 700; text-anchor: middle; dominant-baseline: central; pointer-events: none; }
+#svg-m.com-cabos .rotulos, #svg-m.com-cabos .ztag { display: none; }
+/* o quadro que edita: é nele que os botões de vista valem */
+#view-m .mwrap.mv-2 > .stagebox::after, #view-m .mwrap.mv-4 > .stagebox::after { content: ""; position: absolute; inset: 0; border: 2px solid var(--imag); pointer-events: none; z-index: 5; }
+body.rig-3d #view-m .mwrap > .stagebox::after { display: none; }
+/* Sinal: barra dos passos sobre a tela de processadores */
+#view-o .proc-passos { display: flex; margin-bottom: 10px; }
+#view-o { padding: 0 8px 12px; }
+#view-o.gabv.procv .glist { max-height: none; overflow: visible; }
+#view-o #proc-novo { display: none; }
+/* Endereçamento: ferramentas em ícones à direita, sinal num balão, foco sobre o desenho */
+#view-k .of-topo { display: flex; align-items: center; gap: 8px; }
+#view-k .of-topo > .bar { flex: 1; }
+#view-k .kdir { margin-left: auto; display: flex; align-items: center; gap: 4px; }
+#view-k .kic { display: inline-flex; align-items: center; gap: 6px; padding: 4px 7px; }
+#view-k .kcfg-wrap { position: relative; }
+#view-k .kcfg { position: absolute; right: 0; top: calc(100% + 6px); z-index: 40; width: 300px; background: var(--panel, var(--bg)); border: 1px solid var(--line); border-radius: 8px; box-shadow: 0 8px 24px rgba(0,0,0,.45); }
+#view-k .kcfg[hidden] { display: none; }
+#k-cfg #k-sinal { margin: 0; border: 0; }
+#k-cfg #k-sinal .three { display: grid; grid-template-columns: .65fr .65fr 1.7fr; gap: 6px; }
+#k-cfg #k-sinal .presets { display: none; }
+#k-cfg #k-sinal input, #k-cfg #k-sinal select:not(.nsel-src) { width: 100%; min-width: 0; box-sizing: border-box; }
+#view-k .stagebox { position: relative; }
+/* mensagens e foco ficam sobre o pé do desenho: assim nada empurra os ícones do painel no meio dos cliques */
+.kavisos { position: absolute; bottom: 19px; left: 6px; right: 6px; z-index: 6; display: flex; flex-direction: column; align-items: flex-start; gap: 6px; pointer-events: none; }
+#k-msg { max-width: min(100%, 620px); box-sizing: border-box; padding: 7px 11px; background: var(--panel); border: 1px solid var(--bad); border-radius: 6px; }
+#k-msg.ok { color: var(--fg); border-color: var(--imag); }
+.kfoco { display: flex; flex-wrap: wrap; gap: 4px; }
+.kfoco[hidden] { display: none; }
+.kfoco .btn { pointer-events: auto; }
+#svg-k .kt.fora-foco { opacity: .28; }
+#svg-k .kt.foco .kbody { stroke: var(--imag); stroke-width: 3; vector-effect: non-scaling-stroke; }
+.kalvo { margin: 0; font-size: 11px; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.kalvo:empty { display: none; }
+.ktopo .tp-cel { fill: none; stroke: currentColor; stroke-width: 1; opacity: .45; }
+.ktopo .tp-q { fill: currentColor; fill-opacity: .16; stroke: none; }
+.ktopo .tp-q.n1 { fill: #02f601; fill-opacity: 1; }
+.ktopo .tp-q.n2 { fill: #ff9203; fill-opacity: 1; }
+.ktopo .tp-q.n3 { fill: #00cffd; fill-opacity: 1; }
+.ktopo .tp-q.n4 { fill: #ff2b82; fill-opacity: 1; }
+.ktopo .tp-trajeto { fill: none; stroke: currentColor; stroke-width: 1.3; stroke-opacity: .75; stroke-linejoin: round; stroke-linecap: round; }
+.ktopo .tp-num { font: 700 8px Arial, sans-serif; text-anchor: middle; fill: #000; stroke: none; }
+.kmodo { display: flex; }
+.kmodo .btn { flex: 1; min-height: 26px; }
+.kmodo .btn.on { border-color: var(--imag); background: color-mix(in srgb, var(--imag) 14%, var(--panel)); }
+.ktopo .tp-fim { fill: none; stroke: currentColor; stroke-width: 1.6; }
+#ka-topo-desc, #ka-ordem-desc { min-height: 4em; }
+.ktopo .ktp.on { box-shadow: 0 0 0 1px var(--imag); }
+#kp-dist .kestr { grid-template-columns: repeat(4, 1fr); }
+#kp-dist .kest { align-items: center; text-align: center; padding: 6px 2px; }
+#kp-dist .kest b { font-size: 10px; line-height: 1.2; }
+#kp-dist .kest small { display: none; }

@@ -64,8 +64,8 @@ export function makeViewer(stage, svg, ids, onPinch, minW, conteudo, opcoes) {
     $(ids.zfit).addEventListener("click", enquadrar);
     window.addEventListener("resize", apply);
     stage.addEventListener("wheel", function (e) {
-      if (locked) { e.preventDefault(); return; }
-      if (!e.ctrlKey) return;
+      if (locked && !(opcoes && opcoes.rodaZoom)) { e.preventDefault(); return; }
+      if (!e.ctrlKey && !(opcoes && opcoes.rodaZoom)) return; // no Palco a roda aproxima, como no 3D
       e.preventDefault();
       setZoom(zoom * (e.deltaY < 0 ? 1.1 : 1 / 1.1), e.clientX, e.clientY);
     }, { passive: false });
@@ -139,7 +139,20 @@ export function makeViewer(stage, svg, ids, onPinch, minW, conteudo, opcoes) {
     stage.addEventListener("click", function (e) { if (performance.now() < semCliqueAte) { e.stopPropagation(); e.preventDefault(); } }, true);
     stage.addEventListener("auxclick", function (e) { if (e.button === 1) e.preventDefault(); }); // sem a rolagem automática do meio
 
-    return { apply: apply, setLock: setLock, enquadrar: enquadrar };
+    // o retângulo à vista (unidades do svg), para guardar e repor a câmera
+    function estado() {
+      var vb = svg.viewBox.baseVal, ppu = baseW() * zoom / ((vb && vb.width) || 1);
+      return { x: vb.x + stage.scrollLeft / ppu, y: vb.y + stage.scrollTop / ppu, w: stage.clientWidth / ppu, h: stage.clientHeight / ppu };
+    }
+    function restaurar(r) {
+      var vb = svg.viewBox.baseVal;
+      if (!r || !vb || !vb.width || !(r.w > 0)) { enquadrar(); return; }
+      zoom = clampZ(stage.clientWidth * vb.width / (baseW() * r.w));
+      apply();
+      var ppu = baseW() * zoom / vb.width;
+      stage.scrollLeft = (r.x - vb.x) * ppu; stage.scrollTop = (r.y - vb.y) * ppu;
+    }
+    return { apply: apply, setLock: setLock, enquadrar: enquadrar, estado: estado, restaurar: restaurar };
   }
 
 export function init() {

@@ -2,7 +2,7 @@
 // Três formas: um painel · vários selecionados · um grupo. Tocar num painel que está num grupo seleciona o grupo,
 // que se comporta como um painel só (centro, giro, medidas); duplo clique (ou tocar nele na lista) edita só aquele painel.
 // Editar aqui é direto: nome, X/Y, recuo e Screen; tamanho e gabinete abrem o modal (Editar).
-import { tiles, selected, res, fmt, nf, EXTRAS, save, groups, gname, painelById, pnome, membrosPainel, mnum, vistaM, gravarVivo } from "./core.js";
+import { tiles, selected, res, fmt, nf, EXTRAS, save, painelById, pnome, membrosPainel, mnum, vistaM, gravarVivo } from "./core.js";
 import { PIVOS, limpaGiro, limpaPivo, trocarPivo, caixaDe, temGiro, pivo, pivoLocal, extensao, matriz, matrizDe, medidaNoPin, cantoDoPin, noEspacoDe, pai } from "./espaco.js";
 import { caixaGrupo, porGrupo, girarGrupoPara, trocarPinDoGrupo, extensaoGrupo, pinNoPalco, giroNoPalco } from "./grupos.js";
 import { placeM, reordenarM, statM, desenharPaineis } from "./rig.js";
@@ -10,7 +10,6 @@ import { cabOn, renderCabM } from "./rig-cabos.js";
 import { cabNome } from "./gabinetes.js";
 import { tById, pmsg } from "./exportar.js";
 import { select, atualizarTags } from "./tabela.js";
-import { applyFocus, renderChips, updateBoxes, updateDetailStat } from "./screens.js";
 import { duplicarPainel, excluirPaineis, editarPainel } from "./telas.js";
 import { menuEspelho } from "./menu-contexto.js";
 import { viewM } from "./rig-cabos.js";
@@ -83,12 +82,17 @@ function chip(txt, cls, onClick) {
   return b;
 }
 
-function opcoesScreen(sel, valor) {
-  sel.textContent = "";
-  [["", "— sem screen —"]].concat(groups.map(function (g) { return [g.id, gname(g)]; })).forEach(function (o) {
-    var e = document.createElement("option"); e.value = o[0]; e.textContent = o[1]; sel.appendChild(e);
+// o pin numa grade 3 × 3 (os nove pontos do painel, como no Affinity); o select escondido guarda o valor
+function gradePivo(idGrade, idSel) {
+  Object.keys(PIVOS).forEach(function (k) {
+    var b = document.createElement("button"); b.type = "button"; b.setAttribute("data-pv", k);
+    b.title = PIVOS[k][2]; b.setAttribute("aria-label", PIVOS[k][2]);
+    b.addEventListener("click", function () { $(idSel).value = k; $(idSel).dispatchEvent(new Event("change")); });
+    $(idGrade).appendChild(b);
   });
-  sel.value = valor || "";
+}
+function marcarGrade(idGrade, pv) {
+  Array.prototype.forEach.call($(idGrade).children, function (b) { b.setAttribute("aria-pressed", String(b.getAttribute("data-pv") === pv)); });
 }
 
 export function renderCartao() {
@@ -129,18 +133,16 @@ function cartaoUm(t) {
   $("mc-ref").hidden = !noGrupo;
   $("mc-ref").setAttribute("aria-pressed", String(refPalco));
   $("mc-ref").textContent = refPalco ? "Valores: no palco" : "Valores: no grupo";
-  $("m-x-l").textContent = loc ? "Pin X no grupo (m)" : "Pin X (m)";
-  $("m-y-l").textContent = loc ? "Pin altura no grupo (m)" : "Pin altura (m)";
-  $("mc-z-l").textContent = loc ? "Pin recuo no grupo (m)" : "Pin recuo (m)";
+  $("mc-pos-tit").textContent = loc ? "Posição no grupo (m)" : "Posição (m)";
   if (document.activeElement !== $("m-x")) $("m-x").value = P[0];
   if (document.activeElement !== $("m-y")) $("m-y").value = P[1];
   if (document.activeElement !== $("mc-z")) $("mc-z").value = P[2] || "";
   var e = extensao(t), W = pinNoPalco(t), gp = giroNoPalco(t);
   $("mc-palco").textContent = "No palco: X " + faixa(e.x0, e.x1) + " · altura " + faixa(e.y0, e.y1) + " · recuo " + faixa(e.r0, e.r1) + " m" +
-    (noGrupo ? " · pin " + fmt(W[0]) + ", " + fmt(W[1]) + ", " + fmt(W[2]) + " · giro " + fmt(gp.rx) + "° / " + fmt(gp.ry) + "° / " + fmt(gp.rz) + "°" : "");
-  opcoesScreen($("mc-scr"), t.grp);
+    (noGrupo ? " · pin em " + fmt(W[0]) + ", " + fmt(W[1]) + ", " + fmt(W[2]) + " · giro " + fmt(gp.rx) + "° / " + fmt(gp.ry) + "° / " + fmt(gp.rz) + "°" : "");
   ["rx", "ry", "rz"].forEach(function (k) { if (document.activeElement !== $("mc-" + k)) $("mc-" + k).value = G[k] || ""; });
   $("mc-pv").value = limpaPivo(t.pv);
+  marcarGrade("mc-pv-grade", limpaPivo(t.pv));
   $("m-dup").textContent = p ? "Duplicar grupo" : "Duplicar";
   $("mc-sel").hidden = tiles.length < 2;
 }
@@ -166,6 +168,7 @@ function cartaoGrupo(p) {
   $("mc-gpalco").textContent = "No palco: X " + faixa(e.x0, e.x1) + " · altura " + faixa(e.y0, e.y1) + " · recuo " + faixa(e.r0, e.r1) + " m";
   var v = { "mc-gx": p.gx || 0, "mc-gy": p.gy || 0, "mc-gz": p.gz || 0, "mc-grx": p.rx || 0, "mc-gry": p.ry || 0, "mc-grz": p.rz || 0 };
   $("mc-gpv").value = limpaPivo(p.pv);
+  marcarGrade("mc-gpv-grade", limpaPivo(p.pv));
   Object.keys(v).forEach(function (id) { if (document.activeElement !== $(id)) $(id).value = Math.round(v[id] * 1000) / 1000 || (id.indexOf("mc-gr") === 0 || id === "mc-gz" ? "" : 0); });
   var box = $("mc-gmembros"); box.textContent = "";
   m.forEach(function (t) { box.appendChild(chip(t.id + " · " + t.name, "", function () { abrirMembro(t.id); })); });
@@ -236,6 +239,8 @@ export function init() {
     });
   });
   $("mc-ref").addEventListener("click", function () { refPalco = !refPalco; renderCartao(); });
+  gradePivo("mc-pv-grade", "mc-pv");
+  gradePivo("mc-gpv-grade", "mc-gpv");
   var spv = $("mc-pv");
   Object.keys(PIVOS).forEach(function (k) { var o = document.createElement("option"); o.value = k; o.textContent = PIVOS[k][2]; spv.appendChild(o); });
   spv.addEventListener("change", function () {
@@ -244,14 +249,6 @@ export function init() {
     var n = trocarPivo(t, spv.value); // o painel fica onde está; só o ponto de giro muda
     t.mx = mnum(n.mx); t.my = mnum(n.my); t.z = mnum(n.z) || 0; t.pv = limpaPivo(spv.value);
     aplicarVivo(t);
-  });
-  $("mc-scr").addEventListener("change", function () {
-    var t = selected && tById[selected];
-    if (!t) return;
-    t.grp = $("mc-scr").value;
-    applyFocus(); renderChips(); updateBoxes(); updateDetailStat(); save();
-    var s = document.querySelector('#rows tr[data-id="' + t.id + '"] .gsel select');
-    if (s) s.value = t.grp;
   });
   $("mc-ir").addEventListener("click", function () { var t = selected && tById[selected]; if (t) viewM.enquadrar(caixaRig([t])); });
 
