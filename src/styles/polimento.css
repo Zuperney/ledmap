@@ -406,3 +406,9 @@ body.rig-3d #view-m .mwrap > .stagebox::after { display: none; }
 .r-versoes > span { font-size: 12px; color: var(--muted); margin-right: 4px; }
 .r-versoes .btn[aria-pressed="true"] { background: var(--fg); color: var(--bg); border-color: var(--fg); }
 @media print { .r-versoes { display: none !important; } }
+
+/* Pranchas de montagem · três vistas e uma folha por tela */
+.obra-vistas, .obra-camera { max-width: 100%; }
+.obra-camera { border: .25mm solid #c8cfd6; }
+.obra-tela { align-items: stretch; }
+.obra-local { display: flex; justify-content: center; align-items: flex-start; }

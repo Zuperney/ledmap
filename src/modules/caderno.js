@@ -523,7 +523,7 @@ function resumoPdf(cfg, n) {
 
 // as versões do caderno, por competência, no alto do relatório
 function barraVersoes(cfg) {
-  var d = h("div", "r-versoes r-edit");
+  var d = h("div", "r-versoes");
   d.setAttribute("role", "group"); d.setAttribute("aria-label", "Versão do caderno");
   d.appendChild(h("span", "", "Versão:"));
   PUBLICOS.forEach(function (p) {

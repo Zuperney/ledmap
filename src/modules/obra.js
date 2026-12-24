@@ -9,6 +9,8 @@ import { voltNome } from "./eletrica-calc.js";
 import { projetoAtivo } from "./projetos.js";
 import { palcosState } from "./palcos.js";
 import { escalaQueCabe, paginar, totais } from "./obra-dados.js";
+import { desenharVistas, desenharCamera, desenharLocalizador, nomeTela } from "./obra-vistas.js";
+import { extensao } from "./espaco.js";
 
 var vista = "pr";
 var FASE_COR = { RS: "#f5a524", ST: "#3ecf8e", TR: "#4a97f0", R: "#f5a524", S: "#3ecf8e", T: "#4a97f0" };
@@ -102,17 +104,56 @@ function comTabela(saida, sc, titulo, escala, desenhoEl, cab, linhas, rodape) {
   });
 }
 
+// ---- montagem: o palco em três vistas e uma folha por tela, com a câmera de frente para ela ----
+function m2(v) { return fmt(Math.round(v * 100) / 100 || 0) + " m"; }
+function totalDe(lista) {
+  return totais(lista.map(function (t) { var g = cabDe(t); return { n: res(t).n, peso: g.peso, pw: g.pw }; }));
+}
+function faixa(a, b) { return Math.abs(b - a) < 0.005 ? m2(a) : m2(a) + " a " + m2(b); }
+// recuo em palavras, a partir da linha de frente do palco (positivo = para trás)
+function recuo(v) { return Math.abs(v) < 0.05 ? "0 m" : m2(Math.abs(v)) + (v > 0 ? " atrás" : " à frente"); }
+function fundo(a, b) { var x = recuo(a), y = recuo(b); return x === y ? x : x + " a " + y; }
+function giro(t) {
+  var l = [["inclinação", t.rx], ["abertura", t.ry], ["rotação", t.rz]].filter(function (x) { return x[1]; });
+  return l.length ? l.map(function (x) { return x[0] + " " + fmt(x[1]) + "°"; }).join(" · ") : "de frente";
+}
+function kg(t) { var g = cabDe(t); return g.peso > 0 ? nf(Math.round(res(t).n * g.peso)) + " kg" : "sem peso"; }
+
+function folhasMontagem() {
+  var out = [], todas = tiles.slice().sort(function (a, b) { return String(a.id).localeCompare(String(b.id), "pt-BR", { numeric: true }); });
+  if (!todas.length) return out;
+  var v = desenharVistas(todas), palco = { nome: "Palco inteiro", tot: totalDe(todas) };
+  var linhas = todas.map(function (t) {
+    var e = extensao(t), q = res(t);
+    return [String(t.id), nomeTela(t), m2(t.w) + " × " + m2(t.h), q.cols + " × " + q.rows, nf(q.n), kg(t), m2(e.y0), fundo(e.r0, e.r1), giro(t)];
+  });
+  paginar(linhas, 11, 50).forEach(function (parte, i) {
+    var p = prancha(palco, "Montagem: vistas do palco" + (i ? " (continuação " + i + ")" : ""), i ? 0 : v.escala);
+    if (!i) { var w = h("div", "obra-desenho"); w.appendChild(v.svg); p.corpo.appendChild(w); }
+    p.corpo.appendChild(tabela(["Nº", "Tela", "L × A", "Colunas × linhas", "Gab.", "Peso", "Base do chão", "Profundidade", "Giro"], parte));
+    out.push(p.d);
+  });
+  todas.forEach(function (t) {
+    var cam = desenharCamera(tiles, t), e = extensao(t), q = res(t), g = cabDe(t);
+    var p = prancha({ nome: nomeTela(t), tot: totalDe([t]) }, "Montagem: tela " + t.id, cam.escala);
+    var w = h("div", "obra-desenho"); w.appendChild(cam.svg); p.corpo.appendChild(w);
+    var cols = h("div", "obra-cols obra-tela");
+    cols.appendChild(tabela(["Posição e medidas", ""], [
+      ["Gabinete", g.nome], ["Gabinetes", nf(q.n) + " (" + q.cols + " × " + q.rows + ")"], ["Peso dos gabinetes", kg(t)],
+      ["Base do chão", m2(e.y0)], ["Topo do chão", m2(e.y1)], ["Lateral (X, do centro)", faixa(e.x0, e.x1)], ["Profundidade", fundo(e.r0, e.r1)], ["Giro", giro(t)]
+    ]));
+    var loc = h("div", "obra-local"); loc.appendChild(desenharLocalizador(tiles, t.id)); cols.appendChild(loc);
+    p.corpo.appendChild(cols);
+    p.corpo.appendChild(h("p", "obra-rodape", "Vista de frente para a tela, com a câmera no centro dela. Em cinza, as outras telas como aparecem deste ponto; tracejado, o que passa na frente."));
+    out.push(p.d);
+  });
+  return out;
+}
+
 function pranchas(lista) {
-  var out = [];
+  var out = folhasMontagem();
   lista.forEach(function (sc) {
     var esc = escalaQueCabe(sc.md.w, sc.md.v1 - sc.md.v0, 315, 150, MARGENS_MM.w, MARGENS_MM.h);
-    var p = prancha(sc, "Planta frontal", esc);
-    p.corpo.appendChild(desenho(sc, false, esc));
-    p.corpo.appendChild(tabela(["Gabinete", "Quantidade", "Resolução do gabinete", "Peso"], sc.modelos.map(function (m) { return [m.nome, nf(m.n), m.rx + " × " + m.ry, m.peso > 0 ? nf(Math.round(m.n * m.peso)) + " kg" : "sem peso no cadastro"]; })));
-    var alt = sc.md.v1 - sc.md.base;
-    p.corpo.appendChild(tabela(["Largura", "Altura", "Peso por metro de largura", "Potência máx.", "Pico"], [[f1(sc.md.w) + " m", f1(alt) + " m", sc.tot.kg === null ? "—" : f1(sc.tot.kg / sc.md.w) + " kg/m", sc.tot.W === null ? "—" : f1(sc.tot.W / 1000) + " kW", sc.kVA === null || sc.tot.W === null ? "—" : f1(sc.kVA) + " kVA"]]));
-    out.push(p.d);
-
     var corDe = {};
     sc.portas.forEach(function (x) { x.cels.forEach(function (c) { corDe[c.t.id + ":" + c.c + ":" + c.r] = x.cor; }); });
     comTabela(out, sc, "Verso: sinal", esc, desenho(sc, true, esc, { cor: function (t, c, r) { return corDe[t.id + ":" + c + ":" + r]; }, rotas: sc.portas.map(function (x) { return { rotulo: x.nome, cor: x.cor, cels: x.cels }; }) }),

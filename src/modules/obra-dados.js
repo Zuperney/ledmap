@@ -2,9 +2,10 @@
 export const ESCALAS_OBRA = [20, 25, 40, 50, 75, 100, 150, 200, 300, 500];
 
 // maior desenho (menor n de 1:n) em que o conjunto (w × h metros) mais as margens cabe na área (mm de papel)
-export function escalaQueCabe(w, h, areaW, areaH, margemW, margemH) {
-  for (var i = 0; i < ESCALAS_OBRA.length; i++) {
-    var n = ESCALAS_OBRA[i];
+export function escalaQueCabe(w, h, areaW, areaH, margemW, margemH, escalas) {
+  var lista = escalas || ESCALAS_OBRA;
+  for (var i = 0; i < lista.length; i++) {
+    var n = lista[i];
     if (w * 1000 / n + margemW <= areaW && h * 1000 / n + margemH <= areaH) return n;
   }
   return Math.ceil(Math.max(w * 1000 / (areaW - margemW), h * 1000 / (areaH - margemH)));
