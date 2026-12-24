@@ -34,7 +34,40 @@ export function phaseBalance(cabos, vc) {
     if (!f) return;
     f.split("").forEach(function (l) { acc[l].cabos += 1; acc[l].A += c.A || 0; });
   });
+  // em 220 V trifásico cada circuito fica entre duas fases: no fio, as duas correntes somam com 60° entre si, não direto
+  if (vc.g === "220" && vc.ph === 3) {
+    var par = { RS: 0, ST: 0, TR: 0 };
+    cabos.forEach(function (c) { var f = c.fase !== undefined ? c.fase : phaseOf(c.n, vc); if (f in par) par[f] += c.A || 0; });
+    acc.R.A = emLinha(par.RS, par.TR); acc.S.A = emLinha(par.ST, par.RS); acc.T.A = emLinha(par.TR, par.ST);
+  }
   return letras.map(function (f) { return { fase: f, cabos: acc[f].cabos, A: Math.round(acc[f].A * 10) / 10 }; });
+}
+function emLinha(a, b) { return Math.sqrt(a * a + b * b + a * b); }
+
+// ---- comparativo de tensões ----
+// circuitos de cada ligação, na ordem em que o cabo n roda por eles
+export function circuitos(vk) { return { "220_tri": ["RS", "ST", "TR"], "380_tri": ["R", "S", "T"], "380_bi": ["R", "S"], "380_mono": ["F"], "220_bi": ["F-F"] }[vk]; }
+
+// corrente em cada fio para uma potência aparente S (VA) repartida em "partes" (uma fração por circuito, somando 1)
+export function correntes(vk, S, partes) {
+  // no trifásico 380 a fase vale 380/√3 (219,4 V): o mesmo divisor da tabela VOLT, para os números baterem com o resumo
+  var I = partes.map(function (p) { return p * S / tensaoFase(vk); });
+  if (vk === "220_tri") return { nomes: ["R", "S", "T"], linhas: [emLinha(I[0], I[2]), emLinha(I[1], I[0]), emLinha(I[2], I[1])], neutro: null };
+  if (vk === "380_tri") { var a = I[0], b = I[1], c = I[2]; return { nomes: ["R", "S", "T"], linhas: I, neutro: Math.sqrt(Math.max(0, a * a + b * b + c * c - a * b - b * c - c * a)) }; }
+  if (vk === "380_bi") return { nomes: ["R", "S"], linhas: I, neutro: Math.sqrt(Math.max(0, I[0] * I[0] + I[1] * I[1] - I[0] * I[1])) };
+  return { nomes: circuitos(vk), linhas: I, neutro: vk === "380_mono" ? I[0] : null };
+}
+
+function tensaoFase(vk) { return vk === "380_tri" ? 380 / SQRT3 : FASE_V; }
+
+// gerador trifásico mínimo (kVA): quem manda é a fase mais carregada, com 25% de folga
+export function geradorMin(vk, c) { var m = Math.max.apply(null, c.linhas); return (vk === "220_tri" ? SQRT3 : 3) * tensaoFase(vk) * m * 1.25 / 1000; }
+
+// como os cabos do projeto se repartem pelos circuitos nesta ligação (cabos na ordem do rodízio)
+export function partesDoPalco(cabos, vk) {
+  var nomes = circuitos(vk), soma = nomes.map(function () { return 0; }), total = 0;
+  cabos.forEach(function (c, i) { var f = phaseOf(i + 1, VOLT[vk]), k = f ? nomes.indexOf(f) : 0; soma[k] += c.A || 0; total += c.A || 0; });
+  return soma.map(function (v) { return total ? v / total : 1 / nomes.length; });
 }
 
 // regra dos 80% (carga contínua): acima de 80% atenção, acima de 100% estouro

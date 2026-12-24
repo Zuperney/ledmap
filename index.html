@@ -299,6 +299,7 @@
   <section class="view oficina" id="view-e" role="tabpanel" aria-labelledby="tab-e" hidden>
     <div class="of-topo">
     <div class="bar">
+      <div class="seg" id="e-vista" role="group" aria-label="O que mostrar"><button class="btn on" type="button" data-v="mapa" aria-pressed="true">Mapa</button><button class="btn" type="button" data-v="comp" aria-pressed="false">Comparar tensões</button></div>
       <span class="everd" id="e-veredito" role="status"></span>
       <span class="kbar-sep" aria-hidden="true"></span>
       <span class="eger" id="e-ger"></span>
@@ -310,6 +311,7 @@
     <div class="stage pan"><svg id="svg-e" viewBox="0 0 6000 2000" role="img" aria-label="Cabos de energia por gabinete"></svg></div>
     </div>
     </div>
+    <div class="ecomp" id="e-comp"></div>
     <div class="p-estado"><div class="stat" id="e-stat"></div>
       <div class="hud p-ctrl"><button class="btn" id="e-lock" aria-pressed="false">Travar</button><div class="zoom" role="group" aria-label="Zoom da energia">
   <button class="btn" id="e-zout" aria-label="Diminuir zoom">−</button>
@@ -476,6 +478,7 @@
       <h2>Entrega</h2>
       <div class="seg" role="group" aria-label="Modo da Entrega">
         <button class="btn" id="r-m-rel" type="button" aria-pressed="true" title="Só o relatório, como vai no PDF">Relatório</button>
+        <button class="btn" id="r-m-obra" type="button" aria-pressed="false" title="Pranchas A3 com carimbo e fichas A4 por função, uma série por tela">Pranchas e fichas</button>
         <button class="btn" id="r-m-ed" type="button" aria-pressed="false" title="Mostra os editores: equipe, cenários, programação, trechos de cabo e a montagem do PDF por folhas">Editar e montar PDF</button>
       </div>
       <span class="sp"></span>
@@ -840,7 +843,7 @@
     <div class="mwrap">
     <div class="stagebox">
     <div class="vazio-guia" id="k-vazio" hidden><b>Ainda não há painéis para cabear.</b><span>Monte o palco na etapa 2 (Palco). Depois volte aqui e toque em Cabear.</span><button class="btn" id="k-vazio-ir" type="button">Ir ao Palco</button></div>
-    <div class="kavisos"><p class="msg" id="k-msg" role="status"></p><div class="kfoco" id="k-foco" role="group" aria-label="Painel em foco" hidden></div></div>
+    <div class="kavisos"><p class="msg" id="k-msg" role="status"></p><div class="kfoco" id="k-foco" role="group" aria-label="Painel em foco" hidden></div><div class="kpbar" id="k-pbar" role="group" aria-label="Portas de sinal" hidden></div></div>
     <div class="stage pan"><svg id="svg-k" viewBox="0 0 6000 2000" role="img" aria-label="Cabeamento de dados por gabinete"></svg></div>
     </div>
     </div>

@@ -102,15 +102,17 @@ export function init() {
     if (b) clicar(b.getAttribute("data-clica"));
   }, true); // na captura: o menu do Exportar (ui.js) para a propagação do clique e o ouvinte do document nunca o receberia
   // Entrega: Relatório (limpo) ou Editar (mostra os editores)
-  var rv = $("view-r"), mRel = $("r-m-rel"), mEd = $("r-m-ed");
-  function modoEntrega(ed) {
-    rv.classList.toggle("r-rel", !ed);
-    mRel.setAttribute("aria-pressed", String(!ed)); mEd.setAttribute("aria-pressed", String(ed));
-    try { localStorage.setItem("ledmap-entrega-modo", ed ? "ed" : "rel"); } catch (e) {}
+  var rv = $("view-r"), mRel = $("r-m-rel"), mEd = $("r-m-ed"), mObra = $("r-m-obra");
+  function modoEntrega(m) {
+    rv.classList.toggle("r-rel", m !== "ed");
+    rv.classList.toggle("obra", m === "obra");
+    mRel.setAttribute("aria-pressed", String(m === "rel")); mEd.setAttribute("aria-pressed", String(m === "ed")); mObra.setAttribute("aria-pressed", String(m === "obra"));
+    try { localStorage.setItem("ledmap-entrega-modo", m); } catch (e) {}
   }
-  mRel.addEventListener("click", function () { modoEntrega(false); });
-  mEd.addEventListener("click", function () { modoEntrega(true); });
-  try { if (localStorage.getItem("ledmap-entrega-modo") === "ed") modoEntrega(true); } catch (e) {}
+  mRel.addEventListener("click", function () { modoEntrega("rel"); });
+  mEd.addEventListener("click", function () { modoEntrega("ed"); });
+  mObra.addEventListener("click", function () { modoEntrega("obra"); });
+  try { var salvo = localStorage.getItem("ledmap-entrega-modo"); if (salvo === "ed" || salvo === "obra") modoEntrega(salvo); } catch (e) {}
   $("k-vazio-ir").addEventListener("click", function () { showTab("m"); });
   $("busca-btn").addEventListener("click", function () { abrirPal(); });
   // premissas do cálculo de energia moram no Projeto, com os mesmos campos e ligações; à vista só a tensão

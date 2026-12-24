@@ -509,8 +509,25 @@ function renderLinhas(geo) {
     Object.keys(linhasK).forEach(function (pid) { if (!vivas[pid]) { linhasK[pid].g.remove(); delete linhasK[pid]; } });
   }
 
+// barra de portas no pé do desenho: um conector por porta e um "+" no fim
+function barraPortas() {
+    var barra = document.getElementById("k-pbar");
+    if (!barra.mais) {
+      barra.mais = document.createElement("button"); barra.mais.type = "button"; barra.mais.className = "kpi mais";
+      barra.mais.textContent = "+"; barra.mais.title = "Nova porta"; barra.mais.setAttribute("aria-label", "Nova porta");
+      barra.mais.addEventListener("click", function () { document.getElementById("k-new").click(); });
+    }
+    return barra;
+  }
+
 function renderPorts(geo) {
-    var box = document.getElementById("ports"), vivas = {};
+    var box = document.getElementById("ports"), vivas = {}, barra = barraPortas(), fc = focoState();
+    // o ícone de cada porta no pé do desenho; as que não passam pelo painel em foco ficam apagadas
+    function porIcone(bt, route, act) {
+      bt.ic.setAttribute("aria-pressed", String(act));
+      bt.ic.classList.toggle("fora", !!fc && route.length > 0 && !route.some(function (k) { return k.indexOf(fc + ":") === 0; }));
+      barra.appendChild(bt.ic);
+    }
     ports.forEach(function (p) {
       var route = routes[p.id], LIMIT = limiteRota(route), MG = margemRota(route), act = p.id === activePort;
       vivas[p.id] = 1;
@@ -518,6 +535,7 @@ function renderPorts(geo) {
       if (bt && bt.sig === sig) {
         bt.b.setAttribute("aria-pressed", String(act));
         box.appendChild(bt.b);
+        porIcone(bt, route, act);
         return;
       }
       var st = portState(route);
@@ -540,11 +558,24 @@ function renderPorts(geo) {
       b.appendChild(sw); b.appendChild(nm); b.appendChild(pill); b.appendChild(mt); b.appendChild(bar);
       var pid = p.id;
       b.addEventListener("click", function () { setActivePort(pid); });
-      if (bt) bt.b.remove();
-      botoesK[p.id] = { sig: sig, b: b };
+      var ic = document.createElement("button"); ic.type = "button";
+      var pct = Math.round(st.load / LIMIT * 100);
+      ic.className = "kpi " + st.cls + (route.length ? "" : " vazia");
+      ic.style.setProperty("--c", pcolor(p));
+      ic.title = pname(p) + " · " + (route.length ? mt.textContent : "vazia");
+      ic.setAttribute("aria-label", ic.title);
+      ic.innerHTML = '<svg viewBox="0 0 24 22" width="30" height="27" aria-hidden="true"><path d="M3 2h18v13h-4v3h-3v2h-4v-2H7v-3H3z"/></svg><b></b><i><u></u></i>';
+      ic.querySelector("b").textContent = p.n;
+      ic.querySelector("u").style.width = Math.min(100, pct) + "%";
+      ic.addEventListener("click", function () { setActivePort(pid); });
+      if (bt) { bt.b.remove(); bt.ic.remove(); }
+      botoesK[p.id] = { sig: sig, b: b, ic: ic };
       box.appendChild(b);
+      porIcone(botoesK[p.id], route, act);
     });
-    Object.keys(botoesK).forEach(function (pid) { if (!vivas[pid]) { botoesK[pid].b.remove(); delete botoesK[pid]; } });
+    Object.keys(botoesK).forEach(function (pid) { if (!vivas[pid]) { botoesK[pid].b.remove(); botoesK[pid].ic.remove(); delete botoesK[pid]; } });
+    barra.hidden = !ports.length || !tiles.length;
+    barra.appendChild(barra.mais);
   }
 
 export function setActivePort(id) {

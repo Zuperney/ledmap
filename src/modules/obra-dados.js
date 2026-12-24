@@ -1,0 +1,29 @@
+// Contas das pranchas e fichas (funções puras, testadas em testes/obra.mjs): escala que cabe, quebra de tabelas e pesos.
+export const ESCALAS_OBRA = [20, 25, 40, 50, 75, 100, 150, 200, 300, 500];
+
+// maior desenho (menor n de 1:n) em que o conjunto (w × h metros) mais as margens cabe na área (mm de papel)
+export function escalaQueCabe(w, h, areaW, areaH, margemW, margemH) {
+  for (var i = 0; i < ESCALAS_OBRA.length; i++) {
+    var n = ESCALAS_OBRA[i];
+    if (w * 1000 / n + margemW <= areaW && h * 1000 / n + margemH <= areaH) return n;
+  }
+  return Math.ceil(Math.max(w * 1000 / (areaW - margemW), h * 1000 / (areaH - margemH)));
+}
+
+// parte as linhas de uma tabela: as primeiras na folha do desenho, o resto em folhas de continuação
+export function paginar(linhas, naPrimeira, nasDemais) {
+  var out = [linhas.slice(0, naPrimeira)];
+  for (var i = naPrimeira; i < linhas.length; i += nasDemais) out.push(linhas.slice(i, i + nasDemais));
+  return out;
+}
+
+// itens = [{n, peso, pw}] por modelo. Sem peso ou potência no cadastro, o total não é inventado: fica null.
+export function totais(itens) {
+  var t = { n: 0, kg: 0, W: 0 }, semKg = false, semW = false;
+  itens.forEach(function (i) {
+    t.n += i.n;
+    if (i.peso > 0) t.kg += i.n * i.peso; else semKg = true;
+    if (i.pw > 0) t.W += i.n * i.pw; else semW = true;
+  });
+  return { n: t.n, kg: semKg ? null : t.kg, W: semW ? null : t.W };
+}

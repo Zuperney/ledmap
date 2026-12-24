@@ -4,6 +4,7 @@ import { chave } from "./projetos.js";
 import { cabDe, cabNome } from "./gabinetes.js";
 import { cellEl, ports, routes, autoState, pname } from "./cabeamento.js";
 import { snakePorTela } from "./auto-cabos.js";
+import { desenharComparar } from "./eletrica-comparar.js";
 import { VOLT, voltNome, phaseOf, phaseBalance, acTone, ampCab, typicalPerTile, dividirPorAmp } from "./eletrica-calc.js";
 import { saveFile, csv, pmsg } from "./exportar.js";
 import { histTick } from "./historico.js";
@@ -137,6 +138,13 @@ function desenharMapa(r) {
   });
 }
 
+var comparando = false;
+function renderComparar(r) {
+  var cabos = r.screens.reduce(function (a, s) { return a.concat(s.cabos); }, []);
+  desenharComparar(document.getElementById("e-comp"), { pico: r.total.kVA * 1000, trab: r.total.tkVA * 1000, cabos: cabos, vk: cfg.vk, brilho: cfg.brilho, conteudo: cfg.conteudo },
+    function (vk) { cfg.vk = limpa(Object.assign({}, cfg, { vk: vk })).vk; salvar(); renderEletrica(); });
+}
+
 export function renderEletrica() {
   var root = document.getElementById("e-root");
   if (!root) return;
@@ -147,6 +155,8 @@ export function renderEletrica() {
   if (document.activeElement !== document.getElementById("e-con")) document.getElementById("e-con").value = cfg.conteudo;
   if (document.activeElement !== document.getElementById("e-mar")) document.getElementById("e-mar").value = cfg.margem;
   var nCabos = r.screens.reduce(function (a, s) { return a + s.cabos.length; }, 0), al = alertas(r);
+
+  if (comparando) renderComparar(r);
 
   // barra de cima: veredito e a resposta que importa
   var vd = document.getElementById("e-veredito");
@@ -240,6 +250,15 @@ export function init() {
     });
   });
   abrirAba(abas[0]);
+  Array.prototype.forEach.call(document.querySelectorAll("#e-vista .btn"), function (b) {
+    b.addEventListener("click", function () {
+      comparando = b.getAttribute("data-v") === "comp";
+      Array.prototype.forEach.call(document.querySelectorAll("#e-vista .btn"), function (x) { x.classList.toggle("on", x === b); x.setAttribute("aria-pressed", String(x === b)); });
+      document.getElementById("view-e").classList.toggle("comparando", comparando);
+      renderEletrica();
+      if (!comparando && viewE) viewE.apply();
+    });
+  });
   document.getElementById("e-csv").addEventListener("click", function () {
     if (!tiles.length) { pmsg("Adicione painéis antes de exportar."); return; }
     saveFile("eletrica-cabos.csv", csvCabos());
