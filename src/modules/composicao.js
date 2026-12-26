@@ -107,6 +107,16 @@ function itensDoEscopo() {
   return out;
 }
 
+// onde cada painel está na Entrada e o estilo dos cabos: o mapa de energia desenha a mesma planta (do fundo para a frente)
+export function plantaEntrada() {
+  noPalco = posMont();
+  var S = escalaMont(), minX = Infinity, topo = -Infinity;
+  tiles.forEach(function (t) { minX = Math.min(minX, entX(t)); topo = Math.max(topo, entY(t) + t.h); });
+  var lista = tiles.map(function (t) { return { t: t, z: noPalco[t.id].z, r: geo(t, S, minX, topo).ent }; });
+  lista.sort(function (a, b) { return a.z - b.z; });
+  return { paineis: lista, caixa: lista.length ? caixa(lista.map(function (o) { return o.r; })) : null, estilo: cfg.estilo };
+}
+
 function caixa(rs) {
   var x0 = Infinity, y0 = Infinity, x1 = -Infinity, y1 = -Infinity;
   rs.forEach(function (r) { x0 = Math.min(x0, r.x); y0 = Math.min(y0, r.y); x1 = Math.max(x1, r.x + r.w); y1 = Math.max(y1, r.y + r.h); });

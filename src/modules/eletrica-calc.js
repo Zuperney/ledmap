@@ -13,6 +13,16 @@ export var VOLT = {
   "380_tri":  { div: 380 * SQRT3, label: "Trifásico (F+F+F+N)", ph: 3, g: "380" }
 };
 
+// cores dos condutores. A NBR 5410 reserva azul-claro ao neutro e verde / verde-amarelo à proteção; a das fases é livre
+// (fora essas). O padrão é R vermelho, S preto (grafite) e T marrom, em tom pastel; o usuário pode trocar na Energia.
+export var CORES_PADRAO = { R: "#c97474", S: "#6e737d", T: "#a3836c", N: "#a9cdea" };
+export var COR_FASE = {};
+export function definirCores(c) {
+  Object.keys(CORES_PADRAO).forEach(function (k) { var v = c && c[k]; COR_FASE[k] = /^#[0-9a-f]{6}$/i.test(v) ? v.toLowerCase() : CORES_PADRAO[k]; });
+  ["RS", "ST", "TR"].forEach(function (p) { COR_FASE[p] = COR_FASE[p.charAt(0)]; }); // cabo entre duas fases: a cor da primeira
+}
+definirCores();
+
 export function voltNome(vk) { var v = VOLT[vk] || VOLT["220_tri"]; return v.g + " V · " + v.label; }
 
 // fase do cabo n (1 em diante): rodízio contínuo no palco todo (eletrica.js passa o número corrido, não o da Screen)
@@ -61,7 +71,7 @@ export function correntes(vk, S, partes) {
 function tensaoFase(vk) { return vk === "380_tri" ? 380 / SQRT3 : FASE_V; }
 
 // gerador trifásico mínimo (kVA): quem manda é a fase mais carregada, com 25% de folga
-export function geradorMin(vk, c) { var m = Math.max.apply(null, c.linhas); return (vk === "220_tri" ? SQRT3 : 3) * tensaoFase(vk) * m * 1.25 / 1000; }
+export function geradorMin(vk, c) { var m = Math.max.apply(null, c.linhas); return (VOLT[vk].g === "220" ? SQRT3 : 3) * tensaoFase(vk) * m * 1.25 / 1000; }
 
 // como os cabos do projeto se repartem pelos circuitos nesta ligação (cabos na ordem do rodízio)
 export function partesDoPalco(cabos, vk) {
