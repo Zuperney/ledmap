@@ -93,6 +93,7 @@ export function pacoteResolume(d, pasta, pngs) {
   var leia = ["Export do Led Map para o Resolume Arena", "",
     "1. Descompacte TUDO em: " + pasta + " (a composição procura as imagens ali).",
     "2. No Arena: Composition > Open > " + n + ".avc. Coluna 1: painéis com o nome. Coluna 2: cabeamento com os números.",
+    "   Se as imagens aparecerem faltando, use Relocate e aponte para a pasta \"imagens\" e clique em Fix All, que traz todas de uma vez (o Windows pode não achar o caminho).",
     "3. Copie \"" + n + " - Advanced Output.xml\" para Documentos\\Resolume Arena\\Presets\\Advanced Output.",
     "4. No Arena: Output > Advanced > Preset > " + n + ". Depois escolha em cada Screen a saída (monitor) do processador.", "",
     "Composição: " + d.w + " x " + d.h + " px. " + d.paineis.length + " painéis.", ""].join("\r\n");

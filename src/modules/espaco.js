@@ -152,6 +152,84 @@ export function encaixar(r, outros, alcance) {
   });
 }
 
+// Arrasto na Entrada com guias: bordas e meios do retângulo r colam nos de "outros" (a até "alcance"); o eixo sem guia
+// cola na grade de "passo" (0 = sem grade). gx / gy são a linha a desenhar, ou null.
+export function guiar(r, outros, alcance, passo) {
+  var sai = {};
+  [["x", "w", "gx"], ["y", "h", "gy"]].forEach(function (e) {
+    var p = r[e[0]], t = r[e[1]], d = null, linha = null;
+    outros.forEach(function (o) {
+      var a = o[e[0]], n = o[e[1]];
+      [[a, p], [a + n, p], [a, p + t], [a + n, p + t], [a + n / 2, p + t / 2]].forEach(function (par) {
+        var dif = par[0] - par[1];
+        if (Math.abs(dif) <= alcance && (d === null || Math.abs(dif) < Math.abs(d))) { d = dif; linha = par[0]; }
+      });
+    });
+    sai[e[0]] = Math.round(d !== null ? p + d : passo ? Math.round(p / passo) * passo : p);
+    sai[e[2]] = linha;
+  });
+  return sai;
+}
+
+// Arranjo espelhado: retângulos {x, y, w, h} (posição no palco, y para cima). Os de mesma medida formam pares, um de cada
+// lado; o que não tem igual vai para o centro, um abaixo do outro, na ordem de altura do palco. Devolve [{x, y}] (y para baixo).
+export function espelhar(rets) {
+  var tipos = {}, pares = [], sos = [];
+  rets.forEach(function (r, i) { var k = Math.round(r.w * 1000) + "x" + Math.round(r.h * 1000); (tipos[k] = tipos[k] || []).push(i); });
+  Object.keys(tipos).forEach(function (k) {
+    var l = tipos[k].sort(function (a, b) { return rets[a].x - rets[b].x; });
+    while (l.length > 1) pares.push([l.shift(), l.pop()]); // o mais à esquerda no palco continua à esquerda
+    if (l.length) sos.push(l[0]);
+  });
+  sos.sort(function (a, b) { return (rets[b].y + rets[b].h) - (rets[a].y + rets[a].h) || rets[b].w - rets[a].w; });
+  pares.sort(function (a, b) { var p = rets[a[0]], q = rets[b[0]]; return q.w * q.h - p.w * p.h || q.h - p.h || q.w - p.w; });
+  var C = 0, Hc = 0;
+  sos.forEach(function (i) { C = Math.max(C, rets[i].w); Hc += rets[i].h; });
+  // os pares enchem colunas de dentro para fora; a altura limite é a que deixa o conjunto mais enxuto e perto de 16:9
+  var limites = [Hc], soma = 0, melhor = null;
+  pares.forEach(function (p) { soma += rets[p[0]].h; limites.push(soma, rets[p[0]].h); });
+  limites.forEach(function (L) {
+    var cols = [], col = null;
+    pares.forEach(function (p) {
+      var r = rets[p[0]];
+      if (!col || col.h + r.h > L + 1e-6) cols.push(col = { pares: [], w: 0, h: 0 });
+      col.pares.push(p); col.w = Math.max(col.w, r.w); col.h += r.h;
+    });
+    var lado = cols.reduce(function (n, c) { return n + c.w; }, 0);
+    var W = C + 2 * lado, H = cols.reduce(function (n, c) { return Math.max(n, c.h); }, Hc);
+    var nota = W * H * (1 + Math.abs(Math.log(W / H / (16 / 9))) * 0.5);
+    if (!melhor || nota < melhor.nota) melhor = { nota: nota, cols: cols, lado: lado };
+  });
+  var pos = [], y = 0, dentro = 0;
+  if (!melhor) melhor = { cols: [], lado: 0 };
+  sos.forEach(function (i) { pos[i] = { x: melhor.lado + (C - rets[i].w) / 2, y: y }; y += rets[i].h; });
+  melhor.cols.forEach(function (c) {
+    var alto = 0;
+    c.pares.forEach(function (p) {
+      var w = rets[p[0]].w;
+      pos[p[0]] = { x: melhor.lado - dentro - w, y: alto }; // encostado no lado de dentro, como num espelho
+      pos[p[1]] = { x: melhor.lado + C + dentro, y: alto };
+      alto += rets[p[0]].h;
+    });
+    dentro += c.w;
+  });
+  return pos;
+}
+
+// Pares [i, j] de retângulos que se sobrepõem (encostar não conta). "mesmo(i, j)" tira os que são uma peça só.
+export function sobrepostos(rets, mesmo) {
+  var sai = [];
+  rets.forEach(function (a, i) {
+    for (var j = i + 1; j < rets.length; j++) {
+      var b = rets[j];
+      if (mesmo && mesmo(i, j)) continue;
+      var w = Math.min(a.x + a.w, b.x + b.w) - Math.max(a.x, b.x), hh = Math.min(a.y + a.h, b.y + b.h) - Math.max(a.y, b.y);
+      if (w > 1 && hh > 1) sai.push({ i: i, j: j, x: Math.max(a.x, b.x), y: Math.max(a.y, b.y), w: w, h: hh });
+    }
+  });
+  return sai;
+}
+
 // ---- as 4 vistas: u = direita na tela, v = cima na tela, w = na direção de quem olha (a câmera fica em +w) ----
 // "eixo" é o giro que se ajusta nessa vista (o que gira no plano da tela) e "sinal" converte o giro anti-horário na tela
 export var VISTAS = {

@@ -1,5 +1,5 @@
 // Bancada do espaço do palco (giro, vistas, quadros e migração das vistas antigas): node testes/espaco.mjs
-import { matriz, aplicar, noMundo, afim, casco, caixa, deslocQuadro, trocarPivo, deVistaAntiga, limpaGiro, encara, profundidadeNaVista, extensao, deMatriz, matrizDe, matrizEixo, definirPai, paiDeGrupo, pivo, medidaNoPin, agrupar, noPalco, noEspacoDe, trocarPinGrupo, migrarGrupoAntigo, caixaNoGrupo, multiplicar, posicoesMontagem, encaixar } from "../src/modules/espaco.js";
+import { matriz, aplicar, noMundo, afim, casco, caixa, deslocQuadro, trocarPivo, deVistaAntiga, limpaGiro, encara, profundidadeNaVista, extensao, deMatriz, matrizDe, matrizEixo, definirPai, paiDeGrupo, pivo, medidaNoPin, agrupar, noPalco, noEspacoDe, trocarPinGrupo, migrarGrupoAntigo, caixaNoGrupo, multiplicar, posicoesMontagem, encaixar, guiar, espelhar, sobrepostos } from "../src/modules/espaco.js";
 
 var falhas = 0;
 function perto(a, b, msg) {
@@ -98,6 +98,17 @@ perto(par.e.x - par.d.x, 2, "vizinhos com o mesmo giro continuam encostados");
 var viz = [{ x: 0, y: 0, w: 100, h: 50 }];
 perto(encaixar({ x: 104, y: 3, w: 40, h: 20 }, viz, 8), [100, 0], "gruda na borda direita e no topo do vizinho");
 perto(encaixar({ x: 130.4, y: 80.6, w: 40, h: 20 }, viz, 8), [130, 81], "longe de tudo não gruda");
+
+var g1 = guiar({ x: 27, y: 62, w: 40, h: 20 }, viz, 8, 25);
+perto([g1.x, g1.y], [30, 50], "guia cola no meio do vizinho em X; em Y, sem borda perto, cola na grade");
+perto([g1.gx, g1.gy === null ? 1 : 0], [50, 1], "a linha guia só aparece no eixo que colou num vizinho");
+var cx = [{ x: 0, y: 0, w: 2, h: 2 }, { x: 3, y: 2, w: 6, h: 3 }, { x: 10, y: 0, w: 2, h: 2 }, { x: 4, y: 0, w: 4, h: 1 }];
+var es = espelhar(cx), postos = cx.map(function (r, i) { return { x: es[i].x, y: es[i].y, w: r.w, h: r.h }; });
+perto(sobrepostos(postos).length, 0, "o espelho não sobrepõe painéis");
+var meioX = function (i) { return postos[i].x + postos[i].w / 2; };
+perto([meioX(1), meioX(3)], [(meioX(0) + meioX(2)) / 2, (meioX(0) + meioX(2)) / 2], "os sem par ficam no centro, entre o par");
+perto([postos[0].y, postos[3].y], [postos[2].y, 3], "o par fica na mesma altura; o único mais baixo no palco vem abaixo");
+perto(sobrepostos([{ x: 0, y: 0, w: 10, h: 10 }, { x: 10, y: 0, w: 10, h: 10 }, { x: 5, y: 5, w: 10, h: 10 }]).length, 2, "encostar não é sobrepor");
 
 console.log(falhas ? falhas + " falha(s)." : "Espaço: tudo certo.");
 process.exitCode = falhas ? 1 : 0;

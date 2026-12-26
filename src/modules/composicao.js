@@ -3,7 +3,7 @@
 //   Composição (saída): os painéis nas posições da aba Screen, em px nativos — o que vai para o processador.
 // Não tem posição própria: test card por painel, regiões das duas pontas e proporção.
 import { tiles, groups, gname, members, res, nf, fmt, painelById, pnome, existe, posMont, blocosDe, gabPx, CW, CH } from "./core.js";
-import { encaixar } from "./espaco.js";
+import { guiar, espelhar, sobrepostos } from "./espaco.js";
 import { semPaineisNaComposicao } from "./modelo.js";
 import { corPainel, casaEscura, arcoIris } from "./cores.js";
 import { FUNDOS, TEXTOS, LIGAS, limpaCamadas, camadasDe, limpaMeus, listaPresets, chaveDe, limpaEstilo, FAIXAS } from "./preset-mapa.js";
@@ -281,11 +281,85 @@ function porProfundidade(items) {
   return items.map(function (it) { return { it: it, z: noPalco[it.t.id].z }; }).sort(function (a, b) { return a.z - b.z; }).map(function (o) { return o.it; });
 }
 
+// ---- Entrada: organizar sozinho, grade e guias ----
+var GRADE_KEY = "ledmap-entrada-grade", comGrade = true;
+// a grade anda de meio em meio metro da montagem (a largura do gabinete mais comum)
+function passoGrade() { return Math.max(1, Math.round(escalaMont() * 0.5)); }
+
+// como: "espelho" faz pares iguais dos dois lados e o resto no centro, "linha" põe lado a lado na ordem do palco, "palco" volta ao desenho do palco.
+// Painéis de um mesmo grupo andam juntos, como estão no palco.
+export function organizarEntrada(como) {
+  noPalco = posMont();
+  var lista = cfg.escopo ? members(cfg.escopo) : tiles.slice();
+  if (!lista.length) return;
+  if (como === "palco") { lista.forEach(function (t) { delete cfg.entrada[t.id]; }); salvar(); renderComp(); return; }
+  var us = [], porPn = {};
+  lista.forEach(function (t) {
+    var pn = t.pn && painelById(t.pn) ? t.pn : "", u = pn && porPn[pn];
+    if (!u) { u = { ts: [] }; us.push(u); if (pn) porPn[pn] = u; }
+    u.ts.push(t);
+  });
+  us.forEach(function (u) {
+    u.x = Math.min.apply(null, u.ts.map(function (t) { return noPalco[t.id].x; }));
+    u.y = Math.min.apply(null, u.ts.map(function (t) { return noPalco[t.id].y; }));
+    u.w = Math.max.apply(null, u.ts.map(function (t) { return noPalco[t.id].x + t.w; })) - u.x;
+    u.h = Math.max.apply(null, u.ts.map(function (t) { return noPalco[t.id].y + t.h; })) - u.y;
+  });
+  var pos;
+  if (como === "linha") {
+    var x = 0;
+    us.sort(function (a, b) { return a.x - b.x || a.y - b.y; });
+    var alto = Math.max.apply(null, us.map(function (u) { return u.h; }));
+    pos = us.map(function (u) { var p = { x: x, y: alto - u.h }; x += u.w; return p; });
+  } else pos = espelhar(us);
+  var teto = Math.max.apply(null, us.map(function (u, i) { return pos[i].y + u.h; }));
+  us.forEach(function (u, i) {
+    var dx = pos[i].x - u.x, dy = teto - pos[i].y - u.h - u.y; // no palco o y cresce para cima
+    u.ts.forEach(function (t) { cfg.entrada[t.id] = { x: noPalco[t.id].x + dx, y: noPalco[t.id].y + dy }; });
+  });
+  salvar(); renderComp();
+}
+
+// grade do fundo (como no Palco), alinhada à imagem; na Entrada também por cima dela, para alinhar
+function desenharGrade(cv) {
+  var box = cv.parentNode, sobre = box.querySelector(".n-grade"), v = vistaPrevia, mont = cfg.modo === "mont";
+  if (!sobre) { sobre = h("div", "n-grade"); box.appendChild(sobre); }
+  var liga = comGrade && v && !cv.hidden, passo = liga ? passoGrade() * v.k : 0;
+  while (liga && passo < 12) passo *= 2;
+  box.classList.toggle("com-grade", !!liga);
+  sobre.hidden = !(liga && mont);
+  if (!liga) return;
+  var x = cv.offsetLeft - v.b.x * v.k, y = cv.offsetTop - v.b.y * v.k;
+  box.style.backgroundSize = passo + "px " + passo + "px"; box.style.backgroundPosition = x + "px " + y + "px";
+  var s = sobre.style;
+  s.left = cv.offsetLeft + "px"; s.top = cv.offsetTop + "px"; s.width = cv.offsetWidth + "px"; s.height = cv.offsetHeight + "px";
+  s.backgroundSize = box.style.backgroundSize; s.backgroundPosition = (x - cv.offsetLeft) + "px " + (y - cv.offsetTop) + "px";
+}
+
+// aviso de painéis um em cima do outro na imagem: os dois desenhariam os mesmos pixels
+function avisarSobrepostos(cv, r) {
+  var box = cv.parentNode, aviso = document.getElementById("n-aviso"), mont = cfg.modo === "mont";
+  [].slice.call(box.querySelectorAll(".n-choque")).forEach(function (e) { e.remove(); });
+  var l = r ? r.telas : [];
+  var choques = sobrepostos(l, function (i, j) { return l[i].t === l[j].t || (mont && l[i].t.pn && l[i].t.pn === l[j].t.pn); });
+  aviso.hidden = !choques.length;
+  if (!choques.length) return;
+  var nomes = choques.map(function (c) { return l[c.i].t.name + " × " + l[c.j].t.name; });
+  aviso.textContent = (choques.length === 1 ? "Sobrepostos: " + nomes[0] : choques.length + " sobreposições");
+  aviso.title = nomes.join("\n");
+  choques.forEach(function (c) {
+    var m = h("div", "n-choque"), k = vistaPrevia.k;
+    m.style.left = (cv.offsetLeft + c.x * k) + "px"; m.style.top = (cv.offsetTop + c.y * k) + "px";
+    m.style.width = (c.w * k) + "px"; m.style.height = (c.h * k) + "px";
+    box.appendChild(m);
+  });
+}
+
 // Entrada: arrastar um painel (o grupo vai junto) escolhe o lugar dele na imagem do conteúdo. Durante o arrasto anda só
 // o contorno; ao soltar grava e redesenha.
 function ligarArrasto(cv) {
   var drag = null;
-  function solta() { if (drag) { drag.marca.remove(); drag = null; } }
+  function solta() { if (drag) { drag.marca.remove(); drag.linhas.forEach(function (l) { l.remove(); }); drag = null; } }
   function pego(e) {
     var v = vistaPrevia, x = v.b.x + e.offsetX / v.k, y = v.b.y + e.offsetY / v.k;
     return porProfundidade(v.items).filter(function (it) { var r = it.clip || it; return x >= r.x && x < r.x + r.w && y >= r.y && y < r.y + r.h; }).pop();
@@ -298,16 +372,22 @@ function ligarArrasto(cv) {
     var outros = vistaPrevia.items.filter(function (o) { return meus.indexOf(o) < 0; }).map(function (o) { return o.ent; });
     var marca = h("div"); marca.style.cssText = "position:absolute;pointer-events:none;border:2px dashed #fff;outline:1px solid #000;";
     cv.parentNode.style.position = "relative"; cv.parentNode.appendChild(marca);
-    drag = { x: e.clientX, y: e.clientY, r: caixa(meus.map(function (o) { return o.ent; })), ids: pn ? tiles.filter(function (t) { return t.pn === pn; }) : [it.t], outros: outros, marca: marca, dx: 0, dy: 0 };
+    drag = { x: e.clientX, y: e.clientY, r: caixa(meus.map(function (o) { return o.ent; })), ids: pn ? tiles.filter(function (t) { return t.pn === pn; }) : [it.t], outros: outros.concat([vistaPrevia.b]), marca: marca, linhas: [h("div", "n-guia v"), h("div", "n-guia h")], dx: 0, dy: 0 };
+    drag.linhas.forEach(function (l) { l.hidden = true; cv.parentNode.appendChild(l); });
     cv.setPointerCapture(e.pointerId); e.preventDefault();
   });
   cv.addEventListener("pointermove", function (e) {
     if (!drag) { if (cfg.modo === "mont" && vistaPrevia) cv.style.cursor = pego(e) ? "grab" : ""; else cv.style.cursor = ""; return; }
     var v = vistaPrevia, r = drag.r;
-    var p = encaixar({ x: r.x + (e.clientX - drag.x) / v.k, y: r.y + (e.clientY - drag.y) / v.k, w: r.w, h: r.h }, drag.outros, 8 / v.k);
-    drag.dx = p[0] - r.x; drag.dy = p[1] - r.y;
+    // Alt solta o ímã (guias e grade)
+    var p = guiar({ x: r.x + (e.clientX - drag.x) / v.k, y: r.y + (e.clientY - drag.y) / v.k, w: r.w, h: r.h }, e.altKey ? [] : drag.outros, 8 / v.k, e.altKey || !comGrade ? 0 : passoGrade());
+    drag.dx = p.x - r.x; drag.dy = p.y - r.y;
+    var lv = drag.linhas[0], lh = drag.linhas[1];
+    lv.hidden = p.gx == null; lh.hidden = p.gy == null;
+    if (p.gx != null) lv.style.left = (cv.offsetLeft + (p.gx - v.b.x) * v.k) + "px";
+    if (p.gy != null) lh.style.top = (cv.offsetTop + (p.gy - v.b.y) * v.k) + "px";
     var s = drag.marca.style;
-    s.left = (cv.offsetLeft + (p[0] - v.b.x) * v.k) + "px"; s.top = (cv.offsetTop + (p[1] - v.b.y) * v.k) + "px";
+    s.left = (cv.offsetLeft + (p.x - v.b.x) * v.k) + "px"; s.top = (cv.offsetTop + (p.y - v.b.y) * v.k) + "px";
     s.width = r.w * v.k + "px"; s.height = r.h * v.k + "px";
   });
   cv.addEventListener("pointerup", function () {
@@ -417,6 +497,7 @@ function exportarResolume() {
   var r = dadosResolume();
   Promise.all(r.canvases.map(function (col) { return Promise.all(col.map(png)); })).then(function (pngs) {
     saveFile(nomeArquivo(r.d.nome) + " - Resolume.zip", new Blob([criarZip(pacoteResolume(r.d, pasta, pngs), new Date())], { type: "application/zip" }));
+    pmsg("Pacote baixado. Se o Arena não achar as imagens ao abrir, use Relocate e aponte para a pasta imagens e clique em Fix All.");
   }, function () { pmsg("Não consegui gerar as imagens para o Resolume."); });
 }
 
@@ -448,19 +529,23 @@ export function renderComp() {
   var mont = cfg.modo === "mont";
   document.getElementById("n-m-mont").setAttribute("aria-pressed", String(mont));
   document.getElementById("n-m-comp").setAttribute("aria-pressed", String(!mont));
+  document.getElementById("n-org").hidden = !mont;
+  document.getElementById("n-grade").setAttribute("aria-pressed", String(comGrade));
   root.textContent = "";
   var cv = document.getElementById("n-cv"), stat = document.getElementById("n-stat");
-  if (!tiles.length) { cv.hidden = true; stat.textContent = ""; root.appendChild(h("p", "empty", "Adicione painéis para montar a composição.")); root.appendChild((function () { var b = h("button", "btn pri", "Ir ao Palco e adicionar o primeiro painel"); b.type = "button"; b.addEventListener("click", function () { document.getElementById("tab-m").click(); }); return b; })()); return; }
+  if (!tiles.length) { cv.hidden = true; vistaPrevia = null; desenharGrade(cv); avisarSobrepostos(cv, null); stat.textContent = ""; root.appendChild(h("p", "empty", "Adicione painéis para montar a composição.")); root.appendChild((function () { var b = h("button", "btn pri", "Ir ao Palco e adicionar o primeiro painel"); b.type = "button"; b.addEventListener("click", function () { document.getElementById("tab-m").click(); }); return b; })()); return; }
   cv.hidden = false;
 
-  var box = cv.parentNode, W = Math.max(200, box.clientWidth - 18), r = linhasRegioes(), b = r.b;
+  var box = cv.parentNode, folga = mont ? 80 : 18, W = Math.max(200, box.clientWidth - folga), r = linhasRegioes(), b = r.b;
   // tela larga: a prévia ocupa a área do desenho (altura fixa da aba); estreita: até metade da tela
-  var maxH = window.innerWidth >= 900 && box.clientHeight > 200 ? box.clientHeight - 18 : Math.max(160, Math.min(window.innerHeight * 0.55, 520));
+  var maxH = window.innerWidth >= 900 && box.clientHeight > 200 ? box.clientHeight - folga : Math.max(160, Math.min(window.innerHeight * 0.55, 520));
   var k = Math.min(W / b.w, maxH / b.h), dpr = Math.min(2, window.devicePixelRatio || 1);
   desenhar(cv, k * dpr);
   vistaPrevia = { k: k, b: b, items: r.items };
   cv.style.touchAction = mont ? "none" : "";
   cv.style.width = Math.round(b.w * k) + "px"; cv.style.height = Math.round(b.h * k) + "px";
+  desenharGrade(cv);
+  avisarSobrepostos(cv, r);
   stat.textContent = (mont ? "Entrada · " : "Saída · ") + nf(b.w) + " × " + nf(b.h) + " px · " + proporcao(b.w, b.h) + " · " + r.telas.length + (r.telas.length === 1 ? " painel" : " painéis") + (mont ? " · " + fmt(Math.round(escalaMont() * 10) / 10) + " px/m" : "");
 
   var c = h("div", "card");
@@ -632,6 +717,9 @@ function ligarMontador() {
 }
 
 export function init() {
+  try { comGrade = localStorage.getItem(GRADE_KEY) !== "0"; } catch (e) {}
+  document.getElementById("n-grade").addEventListener("click", function () { comGrade = !comGrade; try { localStorage.setItem(GRADE_KEY, comGrade ? "1" : "0"); } catch (e) {} renderComp(); });
+  ["espelho", "linha", "palco"].forEach(function (c) { document.getElementById("n-org-" + c).addEventListener("click", function () { organizarEntrada(c); }); });
   CSTORE = chave("comp");
   var sv = null;
   try { sv = JSON.parse(localStorage.getItem(CSTORE) || "null"); } catch (e) {}
