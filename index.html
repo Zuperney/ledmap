@@ -247,6 +247,16 @@
         <button class="btn" id="n-m-mont" aria-pressed="false" title="Entrada: os painéis como o público vê, onde o conteúdo é feito">Entrada</button>
         <button class="btn" id="n-m-comp" aria-pressed="true" title="Saída: o canvas que vai para o processador">Saída</button>
       </div>
+      <div class="dd" id="n-org">
+        <button class="btn dd-b" type="button">Organizar ▾</button>
+        <div class="dd-m" hidden>
+          <button type="button" class="mi" id="n-org-espelho" title="Painéis de mesma medida um de cada lado; os sem par no centro">Espelhado</button>
+          <button type="button" class="mi" id="n-org-linha" title="Lado a lado, na ordem do palco">Em linha</button>
+          <button type="button" class="mi" id="n-org-palco">Como no palco</button>
+        </div>
+      </div>
+      <button class="btn" type="button" id="n-grade" aria-pressed="true" title="Grade de meio metro; o arrasto cola nela">Grade</button>
+      <span id="n-aviso" role="status" hidden></span>
       <div class="dd n-exp">
         <button class="btn dd-b pri">Exportar ▾</button>
         <div class="dd-m keep right n-montar" hidden>
@@ -255,6 +265,7 @@
           <button type="button" class="mi" id="n-copy">Copiar regiões</button>
           <div class="n-res"><b>Pacote Resolume</b>
           <label class="fld">Pasta onde o zip será aberto <input type="text" id="n-res-pasta"></label>
+          <p class="n-alerta"><b>Imagens faltando no Arena?</b> Ao abrir a composição, use <b>Relocate</b> e aponte para a pasta <b>imagens</b> do pacote e clique em <b>Fix All</b>, que traz todas as imagens de uma vez. O Windows pode não achar o caminho sozinho.</p>
           <button type="button" class="btn pri" id="n-resolume">Baixar pacote (.zip)</button>
           </div>
         </div>
