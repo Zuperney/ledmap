@@ -2,7 +2,7 @@
 //   Montagem (entrada): os painéis nas posições do Rig, numa escala única (px por metro) — onde o conteúdo é feito.
 //   Composição (saída): os painéis nas posições da aba Screen, em px nativos — o que vai para o processador.
 // Não tem posição própria: test card por painel, regiões das duas pontas e proporção.
-import { tiles, groups, gname, members, res, nf, fmt, painelById, pnome, existe, posMont, blocosDe, gabPx } from "./core.js";
+import { tiles, groups, gname, members, res, nf, fmt, painelById, pnome, existe, posMont, blocosDe, gabPx, CW, CH } from "./core.js";
 import { encaixar } from "./espaco.js";
 import { semPaineisNaComposicao } from "./modelo.js";
 import { corPainel, casaEscura, arcoIris } from "./cores.js";
@@ -13,6 +13,8 @@ import { ports, routes, cellEl, owners, pcolor, portById } from "./cabeamento.js
 import { saveFile, csv, pmsg } from "./exportar.js";
 import { histTick } from "./historico.js";
 import { gravarDados } from "./gravacao.js";
+import { pacoteResolume, nomeArquivo } from "./resolume.js";
+import { criarZip } from "./zip.js";
 
 var CSTORE, cfg = { preset: "mapa", camadas: camadasDe("mapa"), escopo: "", modo: "comp", cores: {}, entrada: {} };
 var MEUS_KEY = "ledmap-presets-mapa", meus = []; // presets salvos: valem para todos os projetos deste aparelho
@@ -343,6 +345,56 @@ export function imagemMontagem(preset, maxLado) {
   } finally { cfg.modo = salvo.modo; cfg.escopo = salvo.escopo; cfg.camadas = salvo.camadas; }
 }
 
+// ---- export para o Resolume (resolume.js): BG, uma imagem por painel no tamanho da região e as duas pontas de cada uma
+export function dadosResolume() {
+  var salvo = { modo: cfg.modo, escopo: cfg.escopo, camadas: cfg.camadas };
+  cfg.modo = "mont"; cfg.escopo = "";
+  try {
+    var items = itensDoEscopo();
+    if (!items.length) return null;
+    var b = caixa(items.map(function (it) { return it.ent; })), paineis = [], ids = [], telas = [], porGrupo = {};
+    porProfundidade(items).forEach(function (it) {
+      if (ids.indexOf(it.t.id) < 0) { ids.push(it.t.id); paineis.push({ nome: it.t.name, x: it.x - b.x, y: it.y - b.y }); }
+    });
+    // uma lista por coluna (MAPAS de resolume.js): BG e um por painel
+    var canvases = ["cores", "cabos"].map(function (preset) {
+      var texturas = imagemMontagem(preset, 1e9).texturas, bg = document.createElement("canvas");
+      cfg.modo = "mont"; cfg.escopo = ""; cfg.camadas = camadasDe(preset, meus); // imagemMontagem devolveu a configuração da aba
+      desenhar(bg, 1);
+      return [bg].concat(ids.map(function (id) { return texturas[id]; }));
+    });
+    paineis.forEach(function (p, i) { p.w = canvases[0][i + 1].width; p.h = canvases[0][i + 1].height; });
+    items.forEach(function (it) {
+      var g = groups.filter(function (o) { return o.id === it.t.grp; })[0], k = g ? g.id : "";
+      if (!porGrupo[k]) telas.push(porGrupo[k] = { nome: g ? gname(g) : "Sem Screen", w: CW, h: CH, fatias: [] });
+      porGrupo[k].fatias.push({ nome: it.t.name + (it.bloco ? " - bloco " + it.bloco : ""), ent: { x: it.ent.x - b.x, y: it.ent.y - b.y, w: it.ent.w, h: it.ent.h }, sai: it.sai });
+    });
+    var nome = (projetoAtivo() || {}).nome || "Led Map";
+    return { d: { nome: nome, w: b.w, h: b.h, paineis: paineis, telas: telas }, canvases: canvases };
+  } finally { cfg.modo = salvo.modo; cfg.escopo = salvo.escopo; cfg.camadas = salvo.camadas; }
+}
+
+function png(cv) {
+  return new Promise(function (ok, erro) { cv.toBlob(function (bl) { if (bl) bl.arrayBuffer().then(function (a) { ok(new Uint8Array(a)); }, erro); else erro(new Error("imagem")); }, "image/png"); });
+}
+
+// o caminho das imagens vai dentro da composição: a pasta onde o zip será aberto é pedida antes e fica guardada
+function pastaResolume() {
+  var v = "";
+  try { v = localStorage.getItem(chave("resolume")) || ""; } catch (e) {}
+  return v || "C:\\Resolume\\" + nomeArquivo((projetoAtivo() || {}).nome || "Led Map");
+}
+
+function exportarResolume() {
+  if (!tiles.length) { pmsg("Adicione painéis antes de exportar."); return; }
+  var pasta = document.getElementById("n-res-pasta").value.trim() || pastaResolume();
+  gravarDados(chave("resolume"), pasta);
+  var r = dadosResolume();
+  Promise.all(r.canvases.map(function (col) { return Promise.all(col.map(png)); })).then(function (pngs) {
+    saveFile(nomeArquivo(r.d.nome) + " - Resolume.zip", new Blob([criarZip(pacoteResolume(r.d, pasta, pngs), new Date())], { type: "application/zip" }));
+  }, function () { pmsg("Não consegui gerar as imagens para o Resolume."); });
+}
+
 function h(tag, cls, txt) { var e = document.createElement(tag); if (cls) e.className = cls; if (txt != null) e.textContent = txt; return e; }
 
 // regiões relativas ao canto de cima à esquerda de cada ponta (entrada e saída)
@@ -535,6 +587,8 @@ export function init() {
   cfg = limpa(sv);
   ligarArrasto(document.getElementById("n-cv"));
   ligarMontador();
+  document.getElementById("n-res-pasta").value = pastaResolume();
+  document.getElementById("n-resolume").addEventListener("click", exportarResolume);
   [["n-m-mont", "mont"], ["n-m-comp", "comp"]].forEach(function (m) {
     document.getElementById(m[0]).addEventListener("click", function () { if (cfg.modo !== m[1]) { cfg.modo = m[1]; salvar(); renderComp(); } });
   });

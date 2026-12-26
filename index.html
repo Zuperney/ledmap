@@ -267,6 +267,13 @@
       </div>
       <select id="n-escopo" aria-label="Painéis na composição"></select>
       <button class="btn" id="n-copy">Copiar regiões</button>
+      <div class="dd">
+        <button class="btn dd-b" title="Composição, imagens por painel e Advanced Output">Resolume ▾</button>
+        <div class="dd-m keep n-montar" hidden>
+          <label class="fld">Pasta onde o zip será aberto <input type="text" id="n-res-pasta"></label>
+          <button type="button" class="btn pri" id="n-resolume">Baixar pacote (.zip)</button>
+        </div>
+      </div>
       <div class="dd" hidden>
         <button class="btn dd-b">Exportar ▾</button>
         <div class="dd-m right" hidden>
@@ -511,6 +518,7 @@
           <button class="mi" data-clica="scr-csv">Screens (CSV)</button>
           <button class="mi" data-clica="scr-png">Screens (PNG)</button>
           <button class="mi" data-clica="n-png">Composição (PNG)</button>
+          <button class="mi" data-clica="n-resolume">Resolume: composição e Advanced Output (.zip)</button>
           <button class="mi" data-clica="n-csv">Regiões da composição (CSV)</button>
           <div class="cap">Imagens do palco</div>
           <button class="mi" data-clica="m-export">Pixel map (PNG)</button>
