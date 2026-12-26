@@ -6,7 +6,7 @@ import { tiles, groups, gname, members, res, nf, fmt, painelById, pnome, existe,
 import { encaixar } from "./espaco.js";
 import { semPaineisNaComposicao } from "./modelo.js";
 import { corPainel, casaEscura, arcoIris } from "./cores.js";
-import { FUNDOS, TEXTOS, LIGAS, limpaCamadas, camadasDe, limpaMeus, listaPresets, chaveDe } from "./preset-mapa.js";
+import { FUNDOS, TEXTOS, LIGAS, limpaCamadas, camadasDe, limpaMeus, listaPresets, chaveDe, limpaEstilo, FAIXAS } from "./preset-mapa.js";
 import { chave, projetoAtivo } from "./projetos.js";
 import { cabDe } from "./gabinetes.js";
 import { ports, routes, cellEl, owners, pcolor, portById } from "./cabeamento.js";
@@ -16,7 +16,7 @@ import { gravarDados } from "./gravacao.js";
 import { pacoteResolume, nomeArquivo } from "./resolume.js";
 import { criarZip } from "./zip.js";
 
-var CSTORE, cfg = { preset: "mapa", camadas: camadasDe("mapa"), escopo: "", modo: "comp", cores: {}, entrada: {} };
+var CSTORE, cfg = { preset: "mapa", camadas: camadasDe("mapa"), estilo: limpaEstilo(), escopo: "", modo: "comp", cores: {}, entrada: {} };
 var MEUS_KEY = "ledmap-presets-mapa", meus = []; // presets salvos: valem para todos os projetos deste aparelho
 var vistaPrevia = null; // { k, b, items } da prévia na tela, para o arrasto na Entrada
 var MONO = "IBM Plex Mono, ui-monospace, Menlo, Consolas, monospace";
@@ -39,7 +39,7 @@ function limpa(c) {
   });
   // o arquivo guarda as camadas; sem elas (projeto antigo) valem as do preset escolhido
   var camadas = c.camadas ? limpaCamadas(c.camadas) : camadasDe(c.preset, meus) || camadasDe("mapa");
-  return { preset: chaveDe(camadas, c.preset, meus), camadas: camadas, escopo: esc, modo: c.modo === "mont" ? "mont" : "comp", cores: cores, entrada: entrada };
+  return { preset: chaveDe(camadas, c.preset, meus), camadas: camadas, estilo: limpaEstilo(c.estilo), escopo: esc, modo: c.modo === "mont" ? "mont" : "comp", cores: cores, entrada: entrada };
 }
 
 export function compState() { return cfg; }
@@ -129,7 +129,7 @@ function rotulo(ctx, linhas, x, y, w, h) {
   ctx.font = "700 100px " + DISP;
   var larg = Math.max.apply(null, linhas.map(function (l, i) { return ctx.measureText(l).width * (i ? 0.5 : 1); }));
   var fat = linhas.map(function (_, i) { return i ? 0.5 : 1; }), soma = fat.reduce(function (a, v) { return a + v * 1.15; }, 0);
-  var fs = Math.min(100 * w * 0.8 / larg, h * 0.55 / soma);
+  var est = cfg.estilo, fs = Math.min(Math.min(100 * w * 0.8 / larg, h * 0.55 / soma) * est.nomeTam, 100 * w * 0.96 / larg, h * 0.92 / soma);
   if (fs < 6) return;
   ctx.textAlign = "center"; ctx.textBaseline = "middle"; ctx.lineJoin = "round";
   var cur = y + (h - fs * soma) / 2;
@@ -137,8 +137,8 @@ function rotulo(ctx, linhas, x, y, w, h) {
     var s = fs * fat[i], cy = cur + s * 1.15 / 2;
     cur += s * 1.15;
     ctx.font = "700 " + s + "px " + DISP;
-    ctx.lineWidth = s * 0.14; ctx.strokeStyle = "rgba(0,0,0,0.85)"; ctx.strokeText(l, x + w / 2, cy);
-    ctx.fillStyle = "#fff"; ctx.fillText(l, x + w / 2, cy);
+    ctx.lineWidth = s * 0.14; ctx.strokeStyle = contorno(est.nomeCor, 0.85); ctx.strokeText(l, x + w / 2, cy);
+    ctx.fillStyle = est.nomeCor; ctx.fillText(l, x + w / 2, cy);
   });
 }
 
@@ -146,6 +146,8 @@ function textOn(hex) {
   var r = parseInt(hex.slice(1, 3), 16), g = parseInt(hex.slice(3, 5), 16), b = parseInt(hex.slice(5, 7), 16);
   return (0.299 * r + 0.587 * g + 0.114 * b) / 255 > 0.6 ? "#111" : "#fff";
 }
+
+function contorno(cor, a) { return textOn(cor) === "#111" ? "rgba(0,0,0," + a + ")" : "rgba(255,255,255," + a + ")"; }
 
 function geometria(ctx, x, y, w, h) {
   var lw = Math.max(2, Math.min(w, h) * 0.006), rr = Math.min(w, h) * 0.08;
@@ -183,9 +185,10 @@ function tela(ctx, it, ox, oy, own, semSobre) {
       if (k.numeros && (k.fundo !== "cabos" || o)) {
         // nos cabos é a ordem do gabinete no cabo, como na aba Cabeamento; nos outros, a contagem no painel (discreta)
         var num = String(o ? o.i + 1 : n), tx = cx + q.cw * 0.08, ty = cy + q.ch * 0.07;
-        ctx.font = "700 " + (q.ch * (o ? 0.3 : 0.2)) + "px " + MONO; ctx.textAlign = "left"; ctx.textBaseline = "top"; ctx.lineJoin = "round";
-        ctx.lineWidth = q.ch * (o ? 0.06 : 0.035); ctx.strokeStyle = "rgba(0,0,0,0.75)"; ctx.strokeText(num, tx, ty);
-        ctx.fillStyle = o ? "#fff" : "rgba(255,255,255,0.85)"; ctx.fillText(num, tx, ty);
+        var est = cfg.estilo, fn = Math.min(q.ch * (o ? 0.3 : 0.2) * est.numTam, q.cw * 0.88 / (num.length * 0.6)); // não sai do gabinete
+        ctx.font = "700 " + fn + "px " + MONO; ctx.textAlign = "left"; ctx.textBaseline = "top"; ctx.lineJoin = "round";
+        ctx.lineWidth = fn * (o ? 0.2 : 0.175); ctx.strokeStyle = contorno(est.numCor, 0.75); ctx.strokeText(num, tx, ty);
+        ctx.globalAlpha = o ? 1 : 0.85; ctx.fillStyle = est.numCor; ctx.fillText(num, tx, ty); ctx.globalAlpha = 1;
       }
       n++;
     }
@@ -234,6 +237,7 @@ function sobreGrupo(ctx, u, ox, oy) {
 }
 
 function rotasDeCabo(ctx, ox, oy, noEscopo) {
+  var inicios = []; // as etiquetas vão por cima de todos os cabos
   ports.forEach(function (pt) {
     var pts = (routes[pt.id] || []).filter(function (k) { return cellEl[k] && noEscopo[cellEl[k].t.id]; }).map(function (k) {
       var e = cellEl[k], it = noEscopo[e.t.id], q = it.q;
@@ -241,14 +245,29 @@ function rotasDeCabo(ctx, ox, oy, noEscopo) {
       return [it.x - ox + (e.c + 0.5) * q.cw * it.sx, it.y - oy + (e.r + 0.5) * q.ch * it.sy, Math.min(q.cw * it.sx, q.ch * it.sy)];
     });
     if (!pts.length) return;
-    ctx.strokeStyle = "#fff"; ctx.lineWidth = Math.max(3, pts[0][2] * 0.06); ctx.lineJoin = "round"; ctx.lineCap = "round";
-    ctx.beginPath(); pts.forEach(function (a, i) { if (i) ctx.lineTo(a[0], a[1]); else ctx.moveTo(a[0], a[1]); }); ctx.stroke();
-    var a0 = pts[0], rr = a0[2] * 0.24;
-    ctx.fillStyle = pcolor(pt); ctx.beginPath(); ctx.arc(a0[0], a0[1], rr, 0, Math.PI * 2); ctx.fill();
-    ctx.lineWidth = Math.max(2, a0[2] * 0.02); ctx.stroke();
-    ctx.fillStyle = "#fff"; ctx.font = "700 " + (a0[2] * 0.26) + "px " + DISP; ctx.textAlign = "center"; ctx.textBaseline = "middle";
-    ctx.fillText(String(pt.n), a0[0], a0[1]);
+    ctx.strokeStyle = cfg.estilo.caboCor; ctx.lineWidth = Math.max(3, pts[0][2] * 0.06) * cfg.estilo.caboEsp; ctx.lineJoin = "round"; ctx.lineCap = "round";
+    tracarCabo(ctx, pts); ctx.stroke();
+    inicios.push({ pt: pt, a: pts[0] });
   });
+  inicios.forEach(function (o) {
+    var est = cfg.estilo, a = o.a, lado = a[2] * est.etqTam, rr = lado * 0.29, aro = Math.max(2, lado * 0.055);
+    ctx.fillStyle = est.etqCor; ctx.beginPath(); ctx.arc(a[0], a[1], rr, 0, Math.PI * 2); ctx.fill();
+    ctx.strokeStyle = cfg.estilo.caboCor; ctx.lineWidth = aro; ctx.stroke();
+    ctx.strokeStyle = pcolor(o.pt); ctx.beginPath(); ctx.arc(a[0], a[1], rr - aro, 0, Math.PI * 2); ctx.stroke();
+    ctx.fillStyle = textOn(est.etqCor); ctx.font = "700 " + (lado * 0.3) + "px " + DISP; ctx.textAlign = "center"; ctx.textBaseline = "middle";
+    ctx.fillText(String(o.pt.n), a[0], a[1]);
+  });
+}
+
+// o caminho do cabo com as curvas arredondadas; o raio não passa da metade de nenhum dos dois trechos da curva
+function tracarCabo(ctx, pts) {
+  ctx.beginPath(); ctx.moveTo(pts[0][0], pts[0][1]);
+  for (var i = 1; i < pts.length - 1; i++) {
+    var a = pts[i - 1], b = pts[i], c = pts[i + 1];
+    var raio = Math.min(b[2] * 0.4, Math.hypot(b[0] - a[0], b[1] - a[1]) / 2, Math.hypot(c[0] - b[0], c[1] - b[1]) / 2);
+    ctx.arcTo(b[0], b[1], c[0], c[1], raio);
+  }
+  if (pts.length > 1) ctx.lineTo(pts[pts.length - 1][0], pts[pts.length - 1][1]);
 }
 
 function porProfundidade(items) {
@@ -540,6 +559,7 @@ function desenharMontador() {
   document.getElementById("n-texto").value = cfg.camadas.texto;
   LIGAS.forEach(function (l) { document.getElementById("n-c-" + l[0]).checked = cfg.camadas[l[0]]; });
   document.getElementById("n-excluir").hidden = cfg.preset.indexOf("meu:") !== 0;
+  CAMPOS_ESTILO.forEach(function (c) { var el = document.getElementById(c[0]); el.value = String(cfg.estilo[c[1]]); mostrarPct(el); });
 }
 
 // cada mudança vale na hora; o nome do preset acompanha (vira "Personalizado" quando não bate com nenhum)
@@ -552,6 +572,29 @@ function mudarCamadas(c) {
 function gravarMeus(lista) {
   meus = limpaMeus(lista);
   gravarDados(MEUS_KEY, JSON.stringify(meus));
+}
+
+// menu Estilo: aparência do mapa, à parte do preset
+var CAMPOS_ESTILO = [["n-cabo-cor", "caboCor"], ["n-cabo-esp", "caboEsp"], ["n-num-cor", "numCor"], ["n-num-tam", "numTam"], ["n-nome-cor", "nomeCor"], ["n-nome-tam", "nomeTam"], ["n-etq-cor", "etqCor"], ["n-etq-tam", "etqTam"]];
+var quadroEstilo = 0;
+// o slider mostra quanto é do padrão
+function mostrarPct(el) { if (el.type === "range") el.title = el.nextElementSibling.textContent = Math.round(el.value * 100) + "%"; }
+function mudarEstilo(e) { cfg.estilo = limpaEstilo(Object.assign({}, cfg.estilo, e)); salvar(); renderComp(); }
+function ligarEstilo() {
+  CAMPOS_ESTILO.forEach(function (c) {
+    var el = document.getElementById(c[0]), f = FAIXAS[c[1]];
+    var novo = function () { var e = {}; e[c[1]] = el.value; return e; };
+    if (f) {
+      el.min = f[0]; el.max = f[1]; el.step = 0.05;
+      // arrastando: só redesenha, um quadro por vez; ao soltar grava (um passo só no desfazer)
+      el.addEventListener("input", function () {
+        cfg.estilo = limpaEstilo(Object.assign({}, cfg.estilo, novo())); mostrarPct(el);
+        if (!quadroEstilo) quadroEstilo = requestAnimationFrame(function () { quadroEstilo = 0; renderComp(); });
+      });
+    }
+    el.addEventListener("change", function () { mudarEstilo(novo()); });
+  });
+  document.getElementById("n-estilo-padrao").addEventListener("click", function () { cfg.estilo = limpaEstilo(); salvar(); renderComp(); });
 }
 
 function ligarMontador() {
@@ -587,6 +630,7 @@ export function init() {
   cfg = limpa(sv);
   ligarArrasto(document.getElementById("n-cv"));
   ligarMontador();
+  ligarEstilo();
   document.getElementById("n-res-pasta").value = pastaResolume();
   document.getElementById("n-resolume").addEventListener("click", exportarResolume);
   [["n-m-mont", "mont"], ["n-m-comp", "comp"]].forEach(function (m) {

@@ -4,6 +4,16 @@ export var FUNDOS = [["painel", "Uma cor por painel"], ["gabinete", "Arco-íris 
 export var TEXTOS = [["", "Sem texto"], ["nome", "Nome"], ["medidas", "Nome e medidas"]];
 export var LIGAS = [["grade", "Grade dos gabinetes"], ["numeros", "Números"], ["geometria", "Círculos e diagonais"], ["barras", "Barras de cor"]];
 
+// aparência do mapa (menu Estilo): vale para qualquer preset. caboEsp multiplica a espessura padrão do caminho
+// tamanhos são fatores sobre o padrão (1), em sliders: [mínimo, máximo]
+export var FAIXAS = { caboEsp: [0.25, 4], numTam: [0.5, 3], nomeTam: [0.3, 3], etqTam: [0.5, 2.5] };
+export function limpaEstilo(e) {
+  e = e && typeof e === "object" ? e : {};
+  var cor = function (v, padrao) { return /^#[0-9a-f]{6}$/i.test(v) ? v.toLowerCase() : padrao || "#ffffff"; };
+  var tam = function (chave) { var v = parseFloat(e[chave]), f = FAIXAS[chave]; return isFinite(v) ? Math.min(f[1], Math.max(f[0], v)) : 1; };
+  return { caboCor: cor(e.caboCor), caboEsp: tam("caboEsp"), numCor: cor(e.numCor), numTam: tam("numTam"), nomeCor: cor(e.nomeCor), nomeTam: tam("nomeTam"), etqCor: cor(e.etqCor, "#0b0d10"), etqTam: tam("etqTam") };
+}
+
 function tem(lista, v) { return lista.some(function (o) { return o[0] === v; }); }
 
 export function limpaCamadas(c) {

@@ -265,6 +265,18 @@
           <button type="button" class="btn" id="n-excluir" hidden>Excluir este preset</button>
         </div>
       </div>
+      <div class="dd">
+        <button class="btn dd-b" title="Aparência do mapa: cabo, números, nomes e etiquetas de porta">Estilo ▾</button>
+        <div class="dd-m keep n-montar" hidden>
+          <div class="n-estilo">
+          <span>Cabo</span><input type="color" id="n-cabo-cor" aria-label="Cor do cabo"><input type="range" id="n-cabo-esp" aria-label="Espessura do cabo"><output></output>
+          <span>Números</span><input type="color" id="n-num-cor" aria-label="Cor dos números"><input type="range" id="n-num-tam" aria-label="Tamanho dos números"><output></output>
+          <span>Nomes</span><input type="color" id="n-nome-cor" aria-label="Cor dos nomes"><input type="range" id="n-nome-tam" aria-label="Tamanho dos nomes"><output></output>
+          <span>Portas</span><input type="color" id="n-etq-cor" aria-label="Fundo das etiquetas de porta"><input type="range" id="n-etq-tam" aria-label="Tamanho das etiquetas de porta"><output></output>
+          </div>
+          <button type="button" class="btn" id="n-estilo-padrao">Voltar ao padrão</button>
+        </div>
+      </div>
       <select id="n-escopo" aria-label="Painéis na composição"></select>
       <button class="btn" id="n-copy">Copiar regiões</button>
       <div class="dd">
