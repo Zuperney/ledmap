@@ -13,7 +13,7 @@ import { cellEl, ports, routes, pcolor, pname } from "./cabeamento.js";
 import { pmsg } from "./exportar.js";
 
 function $(id) { return document.getElementById(id); }
-var CHAVE = "ledmap-multiview", n = 1;
+var CHAVE = "ledmap-multiview-v2", n = 1; // v2: passou a abrir numa vista só
 var OPCOES = ["frente", "tras", "esq", "dir", "topo", "3d"];
 var vistas = ["frente", "3d", "topo", "dir"]; // o que cada quadro mostra
 var cams = [null, null, null, null]; // o trecho à vista em cada quadro (unidades do desenho)
@@ -23,8 +23,7 @@ var chipAtivo = null;
 
 function guardar() { try { localStorage.setItem(CHAVE, JSON.stringify({ n: n, v: vistas })); } catch (e) {} }
 function ler() {
-  var larga = window.matchMedia && matchMedia("(min-width: 1100px)").matches;
-  n = larga ? 2 : 1;
+  n = 1;
   try {
     var s = JSON.parse(localStorage.getItem(CHAVE));
     if (s === 1 || s === 2 || s === 4) n = s; // formatos antigos: só o número, ou as vistas sem a principal
@@ -268,5 +267,8 @@ export function init() {
   if (n > 1) {
     if (vistas[ativo] === "3d") vistas[ativo] = vistaM; else if (vistas[ativo] !== vistaM) mostrarVista(vistas[ativo]);
     montar();
+  } else if (document.body.getAttribute("data-aba") === "m") {
+    // numa vista só: ao abrir o app no Palco, o desenho já vem inteiro na tela
+    setTimeout(function () { if (document.body.getAttribute("data-aba") === "m" && !document.body.classList.contains("rig-3d")) viewM.enquadrar(); }, 220);
   }
 }

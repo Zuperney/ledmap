@@ -87,4 +87,9 @@ b.igual(s({ portas: 401, w: 3840, h: 2160 }), null, "acima do maior chassi: sem 
 // px por porta da ficha, para o limite do cabeamento (o menor entre ele e o do painel Sinal)
 b.igual([pxPortaDaFicha({ modelo: "h9", cartao: "H_20xRJ45" }), pxPortaDaFicha({ modelo: "vx1000" }), pxPortaDaFicha(null)], [{ 8: 650000, 10: 320000 }, null, null], "ficha dá px por porta só na série H com cartão de RJ45");
 
+// capacidade da VX2000 Pro acompanha a taxa (layout conferido no Unico)
+const tx = (hz) => usoDosProcessadores([{ id: "p1", modelo: "vx2000pro" }], [{ nome: "Palco", processador: "p1", usadas: 17, min: 16, w: 5120, h: 2688, hz }])[0].problemas;
+b.igual(tx(50).length, 0, "a 50 Hz o retângulo de 13,7 M cabe");
+b.ok(tx(60).length === 1 && tx(60)[0].texto.includes("56 Hz ou menos"), "a 60 Hz o erro fica e diz a taxa que cabe");
+
 b.fim();

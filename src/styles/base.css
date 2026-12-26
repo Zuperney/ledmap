@@ -127,7 +127,7 @@ body.p-desenho #view-m .stage, body.p-desenho #view-m .stage .scr { cursor: cros
 .legend i { width: 12px; height: 12px; border-radius: 2px; display: inline-block; }
 .tablewrap { background: var(--panel); border: 1px solid var(--line); border-radius: 6px; overflow-x: auto; }
 table { border-collapse: collapse; width: 100%; font-size: 13px; font-variant-numeric: tabular-nums; }
-th { text-align: left; font-weight: 500; font-size: 11px; letter-spacing: .08em; text-transform: uppercase; color: var(--muted); padding: 10px 12px; border-bottom: 1px solid var(--line); white-space: nowrap; }
+th { text-align: left; font-weight: 500; font-size: 12px; letter-spacing: .08em; text-transform: uppercase; color: var(--muted); padding: 10px 12px; border-bottom: 1px solid var(--line); white-space: nowrap; }
 td { padding: 9px 12px; border-bottom: 1px solid var(--line); white-space: nowrap; }
 td.gsel { padding-block: 5px; }
 td.gsel select { padding: 5px 6px; max-width: 150px; }
@@ -163,7 +163,7 @@ td.r, th.r { text-align: right; }
 .port .bar .mg { position: absolute; top: 0; bottom: 0; width: 2px; margin-left: -1px; background: var(--fg); opacity: .55; }
 .k-alerta { color: var(--cpiece); }
 .k-excede { color: var(--bad); }
-.pill { font-size: 11px; padding: 3px 9px; border-radius: 999px; border: 1px solid var(--line); color: var(--muted); white-space: nowrap; }
+.pill { font-size: 12px; padding: 3px 9px; border-radius: 999px; border: 1px solid var(--line); color: var(--muted); white-space: nowrap; }
 .pill.ok { color: var(--fg); }
 .pill.oc, .pill.alerta { color: var(--cpiece); border-color: var(--cpiece); }
 .pill.bad { color: var(--bad); border-color: var(--bad); }
@@ -192,31 +192,31 @@ td.r, th.r { text-align: right; }
 .medit label { display: flex; align-items: center; gap: 4px; color: var(--muted); }
 .medit input[type=number] { width: 78px; font: 500 13px var(--font-data); color: var(--fg); background: var(--bg); border: 1px solid var(--line); border-radius: 4px; padding: 6px; }
 .medit .who { color: var(--fg); font-weight: 500; }
-.xdel { font: 500 11px var(--font-data); margin-left: 8px; padding: 3px 8px; color: var(--fg); background: var(--panel); border: 1px solid var(--line); border-radius: 4px; cursor: pointer; }
+.xdel { font: 500 12px var(--font-data); margin-left: 8px; padding: 3px 8px; color: var(--fg); background: var(--panel); border: 1px solid var(--line); border-radius: 4px; cursor: pointer; }
 .xdel[data-arm="1"] { background: var(--bad); color: #fff; border-color: var(--bad); }
 @media (max-width: 640px) {
   body { padding-inline: 8px; padding-block: 10px 24px; }
   .wrap { gap: 9px; }
   h1 { font-size: 24px; }
   h2 { font-size: 17px; }
-  .sub, .hint, .note, .ro, .msg, .legend, .stat, .snap, .empty, .paste, .detail .st, .port .mt, .zoom span, .medit, .modal .fld, .modal .prev { font-size: 10px; }
-  .tab { font-size: 11px; padding: 7px 11px; }
-  .btn, .chip, select, .xdel { font-size: 10px; }
+  .sub, .hint, .note, .ro, .msg, .legend, .stat, .snap, .empty, .paste, .detail .st, .port .mt, .zoom span, .medit, .modal .fld, .modal .prev { font-size: 12px; }
+  .tab { font-size: 12px; padding: 7px 11px; }
+  .btn, .chip, select, .xdel { font-size: 12px; }
   .btn { padding: 6px 8px; }
   .chip { padding: 5px 9px; }
-  select, input[type="text"] { font-size: 10px; padding: 5px 6px; }
-  input[type="text"] { font-size: 11px; }
+  select, input[type="text"] { font-size: 12px; padding: 5px 6px; }
+  input[type="text"] { font-size: 12px; }
   .bar { gap: 5px; }
-  table { font-size: 10px; }
-  th { font-size: 8.5px; padding: 6px 7px; }
+  table { font-size: 12px; }
+  th { font-size: 12px; padding: 6px 7px; }
   td { padding: 6px 7px; }
   .n { font-size: 15px; min-width: 22px; height: 22px; }
-  .port { font-size: 11px; }
-  .pill { font-size: 9px; padding: 2px 7px; }
+  .port { font-size: 12px; }
+  .pill { font-size: 12px; padding: 2px 7px; }
   .screens { padding: 8px; gap: 7px; }
   .stage.pan { max-height: 78vh; }
-  .medit input[type=number] { font-size: 11px; width: 66px; padding: 4px; }
-  .toast { font-size: 11px; }
+  .medit input[type=number] { font-size: 12px; width: 66px; padding: 4px; }
+  .toast { font-size: 12px; }
 }
 /* painel escondido atrás de outro na vista: sem rótulos (não embaralha com os do painel da frente) */
 .scr.coberto .rotulos { display: none; }

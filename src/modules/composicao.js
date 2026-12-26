@@ -23,7 +23,6 @@ var MONO = "IBM Plex Mono, ui-monospace, Menlo, Consolas, monospace";
 var DISP = "Barlow Condensed, Arial Narrow, sans-serif";
 
 var CORES = ["#e6194b", "#3cb44b", "#ffe119", "#4363d8", "#f58231", "#911eb4", "#46f0f0", "#f032e6", "#bcf60c", "#fabebe", "#008080", "#9a6324"];
-var BARRAS = ["#ffffff", "#ffff00", "#00ffff", "#00ff00", "#ff00ff", "#ff0000", "#0000ff"];
 var FORMATOS = [[16, 9], [4, 3], [1, 1], [21, 9], [32, 9], [9, 16], [3, 1], [4, 1], [5, 4], [2, 1]];
 
 function limpa(c) {
@@ -158,7 +157,7 @@ function geometria(ctx, x, y, w, h) {
   ctx.strokeRect(x + lw / 2, y + lw / 2, w - lw, h - lw);
 }
 
-// semSobre: o painel faz parte de um grupo que vira uma imagem só; barras, geometria e info vão sobre o grupo
+// semSobre: o painel faz parte de um grupo que vira uma imagem só; geometria e info vão sobre o grupo
 function tela(ctx, it, ox, oy, own, semSobre) {
   var t = it.t, q = it.q, x = 0, y = 0, k = cfg.camadas, r, c, n = 1;
   var iGrupo = t.pn && painelById(t.pn) ? tiles.filter(function (o) { return o.pn === t.pn; }).indexOf(t) : -1;
@@ -170,8 +169,7 @@ function tela(ctx, it, ox, oy, own, semSobre) {
     for (c = 0; c < q.cols; c++) {
       var cx = x + c * q.cw, cy = y + r * q.ch, cor, o = null;
       if (!existe(q, c, r)) { ctx.fillStyle = "#000"; ctx.fillRect(cx, cy, q.cw, q.ch); continue; } // recortado: fica preto
-      if (k.fundo === "branco") cor = "#ffffff";
-      else if (k.fundo === "preto") cor = "#000000";
+      if (k.fundo === "preto") cor = "#000000";
       else if (k.fundo === "alinhamento") cor = CORES[(r + c) % 2 ? 3 : 0];
       else if (k.fundo === "cabos") { o = own[t.id + ":" + c + ":" + r]; cor = o ? pcolor(portById(o.pid)) : "#2a2a2a"; }
       else if (k.fundo === "gabinete") cor = arcoIris(c, r, q.cols, q.rows);
@@ -203,15 +201,13 @@ function tela(ctx, it, ox, oy, own, semSobre) {
   ctx.restore();
 }
 
-// o que vai por cima de um painel (ou grupo): círculos, barras e o texto; com texto, as barras descem para não cobri-lo
+// o que vai por cima de um painel (ou grupo): círculos e o texto
 function sobre(ctx, linhas, x, y, w, h) {
   var k = cfg.camadas;
   if (k.geometria) geometria(ctx, x, y, w, h);
-  if (k.barras) barras(ctx, x, y, w, h, linhas.length > 0);
   if (linhas.length) rotulo(ctx, linhas, x, y, w, h);
 }
 
-function barras(ctx, x, y, w, h, embaixo) { var bh = h * (embaixo ? 0.14 : 0.2), bw = w / BARRAS.length; BARRAS.forEach(function (col, i) { ctx.fillStyle = col; ctx.fillRect(x + i * bw, y + (embaixo ? h - bh - h * 0.06 : (h - bh) / 2), bw + 0.5, bh); }); }
 
 // na Montagem, cada grupo de painéis (com 2 ou mais no escopo) é uma imagem só
 function unidades(items) {
@@ -459,13 +455,12 @@ export function renderComp() {
 
   var c = h("div", "card");
   var hd = h("div", "ecab");
-  hd.appendChild(h("h2", null, mont ? "Regiões na montagem (entrada)" : "Regiões na composição (saída)"));
+  hd.appendChild(h("h2", null, mont ? "Cores dos painéis · entrada" : "Cores dos painéis · saída"));
   hd.appendChild(h("span", "sb", mont
-    ? "Canvas do conteúdo: os painéis como o público vê, todos na mesma escala (" + fmt(Math.round(escalaMont() * 10) / 10) + " px por metro, a maior densidade do projeto). x e y a partir do canto de cima à esquerda. Saída mostra para onde cada região vai."
-    : "Canvas do processador: as posições da aba Screen, em px nativos. x e y a partir do canto de cima à esquerda" + (b.x || b.y ? " (no canvas do processador ela começa em " + b.x + ", " + b.y + ")" : "") + "."));
+    ? "Como o público vê, a " + fmt(Math.round(escalaMont() * 10) / 10) + " px por metro. Arraste um painel na imagem para mudar o lugar dele."
+    : "Onde cada painel está no canvas do processador" + (b.x || b.y ? " (a imagem começa em " + b.x + ", " + b.y + ")" : "") + "."));
   c.appendChild(hd);
   if (mont) {
-    c.appendChild(h("p", "sb", "Arraste um painel na imagem para escolher o lugar dele. Grupo anda junto."));
     if (Object.keys(cfg.entrada).length) {
       var rp = h("button", "btn", "Voltar às posições do palco");
       rp.type = "button";
@@ -475,9 +470,12 @@ export function renderComp() {
   }
   var tw = h("div", "tablewrap"), tb = h("table"), th = h("thead"), tr = h("tr");
   tr.appendChild(h("th", null, "Cor"));
-  ["Painel", "Screen", "x", "y", "L × A (px)", "Proporção", mont ? "Saída (x, y · L × A)" : "Entrada (x, y · L × A)"].forEach(function (s, i) { tr.appendChild(h("th", i > 1 ? "r" : null, s)); });
+  ["Painel", "X", "Y", "L × A"].forEach(function (s, i) { tr.appendChild(h("th", i ? "r" : null, s)); });
   th.appendChild(tr); tb.appendChild(th);
   var bd = h("tbody");
+  // quatro colunas cabem sem rolar; proporção, screen e a outra ponta ficam na dica da linha (e no CSV)
+  function celulas(l, vals, dica) { vals.forEach(function (s, i) { l.appendChild(h("td", i ? "r" : null, s)); }); l.title = dica; bd.appendChild(l); }
+  var outra = mont ? "Saída " : "Entrada ";
   // amostra de cor: toque para trocar
   function amostra(l, t) {
     var td = h("td", "ncor");
@@ -495,20 +493,17 @@ export function renderComp() {
     groups.forEach(function (g) {
       var m = r.items.filter(function (it) { return it.t.grp === g.id; }); if (!m.length) return;
       var gb = caixa(m), go = caixa(m.map(function (it) { return mont ? it.sai : it.ent; })), bo = mont ? r.bs : r.be, l = amostra(h("tr", "grow"), null);
-      [gname(g), "screen", nf(gb.x - b.x), nf(gb.y - b.y), nf(gb.w) + " × " + nf(gb.h), proporcao(gb.w, gb.h), nf(go.x - bo.x) + ", " + nf(go.y - bo.y) + " · " + nf(go.w) + " × " + nf(go.h)].forEach(function (s, i) { l.appendChild(h("td", i > 1 ? "r" : null, s)); });
-      bd.appendChild(l);
+      celulas(l, [gname(g) + " (screen)", nf(gb.x - b.x), nf(gb.y - b.y), nf(gb.w) + " × " + nf(gb.h)], proporcao(gb.w, gb.h) + " · " + outra + nf(go.x - bo.x) + ", " + nf(go.y - bo.y) + " · " + nf(go.w) + " × " + nf(go.h));
     });
   }
   // grupos de painel: na Montagem cada um é uma imagem só (uma região de entrada); os painéis dele seguem embaixo
   unidades(r.items).forEach(function (u) {
     var l = amostra(h("tr", "grow"), null);
-    [pnome(u.p), "grupo", nf(u.r.x - b.x), nf(u.r.y - b.y), nf(u.r.w) + " × " + nf(u.r.h), proporcao(u.r.w, u.r.h), "painéis " + u.items.map(function (it) { return it.t.id; }).join(", ")].forEach(function (s, i) { l.appendChild(h("td", i > 1 ? "r" : null, s)); });
-    bd.appendChild(l);
+    celulas(l, [pnome(u.p) + " (grupo)", nf(u.r.x - b.x), nf(u.r.y - b.y), nf(u.r.w) + " × " + nf(u.r.h)], proporcao(u.r.w, u.r.h) + " · painéis " + u.items.map(function (it) { return it.t.id; }).join(", "));
   });
   r.telas.forEach(function (x) {
     var g = x.t.grp ? groups.filter(function (o) { return o.id === x.t.grp; })[0] : null, l = amostra(h("tr"), x.t), o = mont ? x.sai : x.ent;
-    [x.t.id + " · " + x.t.name + (x.bloco ? " · bloco " + x.bloco : ""), g ? gname(g) : "—", nf(x.x), nf(x.y), nf(x.w) + " × " + nf(x.h), proporcao(x.w, x.h), nf(o.x) + ", " + nf(o.y) + " · " + nf(o.w) + " × " + nf(o.h)].forEach(function (s, i) { l.appendChild(h("td", i > 1 ? "r" : null, s)); });
-    bd.appendChild(l);
+    celulas(l, [x.t.id + " · " + x.t.name + (x.bloco ? " · bloco " + x.bloco : ""), nf(x.x), nf(x.y), nf(x.w) + " × " + nf(x.h)], (g ? "Screen " + gname(g) + " · " : "") + proporcao(x.w, x.h) + " · " + outra + nf(o.x) + ", " + nf(o.y) + " · " + nf(o.w) + " × " + nf(o.h));
   });
   tb.appendChild(bd); tw.appendChild(tb); c.appendChild(tw);
   if (Object.keys(cfg.cores).length) {
@@ -578,7 +573,11 @@ function gravarMeus(lista) {
 var CAMPOS_ESTILO = [["n-cabo-cor", "caboCor"], ["n-cabo-esp", "caboEsp"], ["n-num-cor", "numCor"], ["n-num-tam", "numTam"], ["n-nome-cor", "nomeCor"], ["n-nome-tam", "nomeTam"], ["n-etq-cor", "etqCor"], ["n-etq-tam", "etqTam"]];
 var quadroEstilo = 0;
 // o slider mostra quanto é do padrão
-function mostrarPct(el) { if (el.type === "range") el.title = el.nextElementSibling.textContent = Math.round(el.value * 100) + "%"; }
+function mostrarPct(el) {
+  if (el.type !== "range") return;
+  el.title = el.nextElementSibling.textContent = Math.round(el.value * 100) + "%";
+  el.style.setProperty("--p", (el.value - el.min) / ((el.max - el.min) || 1) * 100 + "%"); // o trecho preenchido do trilho
+}
 function mudarEstilo(e) { cfg.estilo = limpaEstilo(Object.assign({}, cfg.estilo, e)); salvar(); renderComp(); }
 function ligarEstilo() {
   CAMPOS_ESTILO.forEach(function (c) {
@@ -635,6 +634,15 @@ export function init() {
   document.getElementById("n-resolume").addEventListener("click", exportarResolume);
   [["n-m-mont", "mont"], ["n-m-comp", "comp"]].forEach(function (m) {
     document.getElementById(m[0]).addEventListener("click", function () { if (cfg.modo !== m[1]) { cfg.modo = m[1]; salvar(); renderComp(); } });
+  });
+  // o painel da direita tem duas abas: a imagem e as cores dos painéis
+  [["n-t-img", "n-img"], ["n-t-cor", "n-root"]].forEach(function (m) {
+    document.getElementById(m[0]).addEventListener("click", function () {
+      [["n-t-img", "n-img"], ["n-t-cor", "n-root"]].forEach(function (o) {
+        document.getElementById(o[0]).setAttribute("aria-pressed", String(o[0] === m[0]));
+        document.getElementById(o[1]).hidden = o[0] !== m[0];
+      });
+    });
   });
   var es = document.getElementById("n-escopo");
   es.addEventListener("change", function () { cfg.escopo = limpa({ escopo: es.value }).escopo; salvar(); renderComp(); });

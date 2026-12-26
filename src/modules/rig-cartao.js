@@ -7,7 +7,7 @@ import { PIVOS, limpaGiro, limpaPivo, trocarPivo, caixaDe, temGiro, pivo, pivoLo
 import { caixaGrupo, porGrupo, girarGrupoPara, trocarPinDoGrupo, extensaoGrupo, pinNoPalco, giroNoPalco } from "./grupos.js";
 import { placeM, reordenarM, statM, desenharPaineis } from "./rig.js";
 import { cabOn, renderCabM } from "./rig-cabos.js";
-import { cabNome } from "./gabinetes.js";
+import { cabNome, cabDe } from "./gabinetes.js";
 import { tById, pmsg } from "./exportar.js";
 import { select, atualizarTags } from "./tabela.js";
 import { duplicarPainel, excluirPaineis, editarPainel } from "./telas.js";
@@ -98,6 +98,7 @@ function marcarGrade(idGrade, pv) {
 export function renderCartao() {
   var card = $("m-card");
   if (!card) return;
+  $("m-ab-cam").textContent = "Camadas " + tiles.length;
   var varios = mselLista().length >= 2 || modoSelM();
   var t = selected && tById[selected];
   if (membroAberto && membroAberto !== selected) membroAberto = null;
@@ -125,7 +126,10 @@ function cartaoUm(t) {
   if (t.z) tags.appendChild(chip((t.z > 0 ? "recuo " : "avanço ") + fmt(Math.abs(t.z)) + " m"));
   if (temGiro(t)) tags.appendChild(chip("girado · zerar", "", function () { t.rx = t.ry = t.rz = 0; aplicarVivo(t); }));
   if (q.n < q.cols * q.rows) tags.appendChild(chip("recortado"));
-  $("mc-info").textContent = fmt(t.w) + " × " + fmt(t.h) + " m · " + cabNome(t) + " · " + (q.n < q.cols * q.rows ? q.n + " gab." : q.cols + " × " + q.rows + " = " + q.n + " gab.") + " · " + nf(q.w) + " × " + nf(q.h) + " px";
+  var g = cabDe(t), cheio = q.n === q.cols * q.rows;
+  $("mc-info").textContent = cabNome(t) + " · " + nf(g.mw * 100) + " × " + nf(g.mh * 100) + " cm";
+  $("mc-gab").textContent = cheio ? q.cols + "×" + q.rows + " = " + q.n : String(q.n);
+  $("mc-res").textContent = nf(q.w) + "×" + nf(q.h);
   if (document.activeElement !== $("mc-w")) $("mc-w").value = t.w;
   if (document.activeElement !== $("mc-h")) $("mc-h").value = t.h;
   // a posição é sempre a do pin (ele não sai do lugar quando o painel gira nem quando muda de medida)
@@ -138,6 +142,7 @@ function cartaoUm(t) {
   if (document.activeElement !== $("m-y")) $("m-y").value = P[1];
   if (document.activeElement !== $("mc-z")) $("mc-z").value = P[2] || "";
   var e = extensao(t), W = pinNoPalco(t), gp = giroNoPalco(t);
+  $("mc-palco").hidden = !(noGrupo || temGiro(t) || t.z); // de frente e solto, os campos já dizem onde está
   $("mc-palco").textContent = "No palco: X " + faixa(e.x0, e.x1) + " · altura " + faixa(e.y0, e.y1) + " · recuo " + faixa(e.r0, e.r1) + " m" +
     (noGrupo ? " · pin em " + fmt(W[0]) + ", " + fmt(W[1]) + ", " + fmt(W[2]) + " · giro " + fmt(gp.rx) + "° / " + fmt(gp.ry) + "° / " + fmt(gp.rz) + "°" : "");
   ["rx", "ry", "rz"].forEach(function (k) { if (document.activeElement !== $("mc-" + k)) $("mc-" + k).value = G[k] || ""; });

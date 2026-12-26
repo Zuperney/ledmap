@@ -18,7 +18,9 @@ export function init() {
   for (i = 0; i <= CW; i += 256) el("line", { x1: i, y1: 0, x2: i, y2: CH }, gridC);
   for (i = 0; i <= CH; i += 256) el("line", { x1: 0, y1: i, x2: CW, y2: i }, gridC);
   el("rect", { "class": "frame", x: 0, y: 0, width: CW, height: CH }, svgC);
-  for (i = 0; i <= CW; i += 1024) text(svgC, "tick", i, -50, 80, i === 0 ? "0" : String(i)).setAttribute("text-anchor", i === 0 ? "start" : "middle");
+  // a régua acompanha o tamanho do canvas e fica acima do nome das Screens
+  var ek = Math.max(0.3, Math.min(1, Math.max(CW, CH) / 5120));
+  for (i = 0; i <= CW; i += 1024) text(svgC, "tick", i, -92 * ek, Math.round(56 * ek), i === 0 ? "0" : String(i)).setAttribute("text-anchor", i === 0 ? "start" : i === CW ? "end" : "middle");
   occupied = el("rect", { "class": "occupied", x: 0, y: 0, width: 0, height: 0 }, svgC);
   layerC = el("g", {}, svgC);
   tiles.forEach(function (s) {

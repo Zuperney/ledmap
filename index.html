@@ -135,7 +135,23 @@
 </div>
 <div class="wrap">
   <div class="top">
-    <b class="brand">LED·MAP</b>
+    <b class="brand"><svg viewBox="0 0 16 16" width="18" height="18" aria-hidden="true"><path fill="currentColor" d="M0 0h7v7H0zM9 0h7v7H9zM0 9h7v7H0zM9 9h7v7H9z"/></svg>Led Map</b>
+    <span class="top-proj" id="top-proj"></span><span class="top-barra" aria-hidden="true">/</span>
+    <div class="dd pal-dd">
+      <button class="btn dd-b" id="pal-b" title="Palcos do projeto">Palco 1 ▾</button>
+      <div class="dd-m keep pal-m" id="pal-m" hidden>
+        <div class="pal-lista" id="pal-lista"></div>
+        <label class="fld">Nome deste palco <input type="text" id="pal-nome" maxlength="40" autocomplete="off"></label>
+        <div class="pal-acts">
+          <button class="btn" id="pal-novo" title="Palco vazio, com canvas próprio">+ Novo palco</button>
+          <button class="btn" id="pal-dup" title="Cópia deste palco: painéis, Screens, cabos, composição e elétrica">Duplicar</button>
+          <button class="btn" id="pal-trazer" title="Traz os palcos de outro projeto do Led Map para este">Trazer de um arquivo…</button>
+          <button class="btn" id="pal-del" hidden>Excluir este palco</button>
+        </div>
+        <p class="hint">Cada palco tem o seu canvas, Screens, cabos e elétrica. Processadores e gabinetes são do projeto.</p>
+        <input type="file" id="pal-file" accept=".json,application/json" hidden>
+      </div>
+    </div>
     <div class="tabs" role="tablist" aria-label="Áreas" id="tabs">
       <button class="tab" id="tab-p" role="tab" aria-selected="false" aria-controls="view-p"><span class="st-n">1</span><svg class="st-i" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 6a2 2 0 0 1 2-2h4l2 2h6a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2z"/></svg><span class="st-t">Projeto</span></button>
       <button class="tab" id="tab-m" role="tab" aria-selected="true" aria-controls="view-m"><span class="st-n">2</span><svg class="st-i" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3l9 5-9 5-9-5z"/><path d="M3 13l9 5 9-5"/></svg><span class="st-t">Palco</span></button>
@@ -151,28 +167,13 @@
       <button class="tab" id="tab-o" hidden title="Processadores: projeto e modelos" role="tab" aria-selected="false" aria-controls="view-o"><svg class="st-i" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="2" y="6" width="20" height="12" rx="1.5"/><path d="M6 10v4M9.5 10v4M13 10v4"/><circle cx="18" cy="12" r="1.2"/></svg><span class="st-t">Processadores</span></button>
     </div>
     <span class="sp"></span>
-    <div class="dd pal-dd">
-      <button class="btn dd-b" id="pal-b" title="Palcos do projeto">Palco 1 ▾</button>
-      <div class="dd-m keep right pal-m" id="pal-m" hidden>
-        <div class="pal-lista" id="pal-lista"></div>
-        <label class="fld">Nome deste palco <input type="text" id="pal-nome" maxlength="40" autocomplete="off"></label>
-        <div class="pal-acts">
-          <button class="btn" id="pal-novo" title="Palco vazio, com canvas próprio">+ Novo palco</button>
-          <button class="btn" id="pal-dup" title="Cópia deste palco: painéis, Screens, cabos, composição e elétrica">Duplicar</button>
-          <button class="btn" id="pal-trazer" title="Traz os palcos de outro projeto do Led Map para este">Trazer de um arquivo…</button>
-          <button class="btn" id="pal-del" hidden>Excluir este palco</button>
-        </div>
-        <p class="hint">Cada palco tem o seu canvas, Screens, cabos e elétrica. Processadores e gabinetes são do projeto.</p>
-        <input type="file" id="pal-file" accept=".json,application/json" hidden>
-      </div>
-    </div>
     <button class="btn ico" id="gab-top" hidden aria-label="Biblioteca de gabinetes" title="Biblioteca de gabinetes"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="8" height="8" rx="1"/><rect x="13" y="3" width="8" height="8" rx="1"/><rect x="3" y="13" width="8" height="8" rx="1"/><rect x="13" y="13" width="8" height="8" rx="1"/></svg></button>
     <button class="btn ico" id="proc-top" hidden aria-label="Processadores e entradas" title="Processadores e entradas"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="2" y="6" width="20" height="12" rx="1.5"/><path d="M6 10v4M9.5 10v4M13 10v4"/><circle cx="18" cy="12" r="1.2"/></svg></button>
     <button class="btn" id="busca-btn" type="button" title="Buscar qualquer comando"><span class="bl">Buscar </span><kbd>Ctrl K</kbd></button>
     <button class="selo" id="selo" type="button" aria-haspopup="true" aria-expanded="false" title="Checagem pré-show: o que precisa de atenção"><i aria-hidden="true"></i><span id="selo-t">Tudo certo</span></button>
-    <button class="btn" id="undo" aria-label="Desfazer" title="Desfazer (Ctrl+Z)" disabled>↶</button>
-    <button class="btn" id="redo" aria-label="Refazer" title="Refazer (Ctrl+Y)" disabled>↷</button>
-    <a class="btn" id="ajuda-btn" href="manual/index.html" target="_blank" rel="noopener" title="Abrir o manual do Led Map">Ajuda</a>
+    <button class="btn" id="undo" aria-label="Desfazer" title="Desfazer (Ctrl+Z)" disabled><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 14L4 9l5-5"/><path d="M4 9h11a5 5 0 0 1 0 10h-4"/></svg></button>
+    <button class="btn" id="redo" aria-label="Refazer" title="Refazer (Ctrl+Y)" disabled><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 14l5-5-5-5"/><path d="M20 9H9a5 5 0 0 0 0 10h4"/></svg></button>
+    <a class="btn" id="ajuda-btn" href="manual/index.html" target="_blank" rel="noopener" title="Ajuda: abrir o manual do Led Map" aria-label="Ajuda"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M9.5 9.5a2.5 2.5 0 1 1 3.5 2.3c-.7.3-1 .8-1 1.7M12 17h.01"/></svg></a>
     <button class="btn ico" id="cfg-btn" aria-haspopup="dialog" aria-label="Configurações" title="Configurações (tema, atalhos, dados)"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg></button>
     <input type="file" id="proj-file" accept=".json,application/json" hidden>
   </div>
@@ -254,43 +255,16 @@
         <button class="btn" id="n-m-mont" aria-pressed="false" title="Entrada: os painéis como o público vê, onde o conteúdo é feito">Entrada</button>
         <button class="btn" id="n-m-comp" aria-pressed="true" title="Saída: o canvas que vai para o processador">Saída</button>
       </div>
-      <select id="n-preset" aria-label="Preset do mapa"></select>
-      <div class="dd">
-        <button class="btn dd-b" title="Montar o preset: fundo, texto e camadas">Montar ▾</button>
-        <div class="dd-m keep n-montar" hidden>
-          <label class="fld">Fundo <select id="n-fundo"></select></label>
-          <label class="fld">Texto <select id="n-texto"></select></label>
-          <div id="n-ligas"></div>
-          <div class="n-salva"><input type="text" id="n-nome" maxlength="40" placeholder="Nome do preset" aria-label="Nome do preset"><button type="button" class="btn" id="n-salvar">Salvar</button></div>
-          <button type="button" class="btn" id="n-excluir" hidden>Excluir este preset</button>
-        </div>
-      </div>
-      <div class="dd">
-        <button class="btn dd-b" title="Aparência do mapa: cabo, números, nomes e etiquetas de porta">Estilo ▾</button>
-        <div class="dd-m keep n-montar" hidden>
-          <div class="n-estilo">
-          <span>Cabo</span><input type="color" id="n-cabo-cor" aria-label="Cor do cabo"><input type="range" id="n-cabo-esp" aria-label="Espessura do cabo"><output></output>
-          <span>Números</span><input type="color" id="n-num-cor" aria-label="Cor dos números"><input type="range" id="n-num-tam" aria-label="Tamanho dos números"><output></output>
-          <span>Nomes</span><input type="color" id="n-nome-cor" aria-label="Cor dos nomes"><input type="range" id="n-nome-tam" aria-label="Tamanho dos nomes"><output></output>
-          <span>Portas</span><input type="color" id="n-etq-cor" aria-label="Fundo das etiquetas de porta"><input type="range" id="n-etq-tam" aria-label="Tamanho das etiquetas de porta"><output></output>
-          </div>
-          <button type="button" class="btn" id="n-estilo-padrao">Voltar ao padrão</button>
-        </div>
-      </div>
-      <select id="n-escopo" aria-label="Painéis na composição"></select>
-      <button class="btn" id="n-copy">Copiar regiões</button>
-      <div class="dd">
-        <button class="btn dd-b" title="Composição, imagens por painel e Advanced Output">Resolume ▾</button>
-        <div class="dd-m keep n-montar" hidden>
+      <div class="dd n-exp">
+        <button class="btn dd-b pri">Exportar ▾</button>
+        <div class="dd-m keep right n-montar" hidden>
+          <button type="button" class="mi" id="n-png">Imagem (PNG)</button>
+          <button type="button" class="mi" id="n-csv">Regiões (CSV)</button>
+          <button type="button" class="mi" id="n-copy">Copiar regiões</button>
+          <div class="n-res"><b>Pacote Resolume</b>
           <label class="fld">Pasta onde o zip será aberto <input type="text" id="n-res-pasta"></label>
           <button type="button" class="btn pri" id="n-resolume">Baixar pacote (.zip)</button>
-        </div>
-      </div>
-      <div class="dd" hidden>
-        <button class="btn dd-b">Exportar ▾</button>
-        <div class="dd-m right" hidden>
-          <button class="mi" id="n-png">Composição (PNG)</button>
-          <button class="mi" id="n-csv">Regiões (CSV)</button>
+          </div>
         </div>
       </div>
     </div>
@@ -301,7 +275,37 @@
     </div>
     </div>
     <div class="p-estado"><div class="stat" id="n-stat"></div></div>
-    <aside class="of-lado" aria-label="Regiões"><div id="n-root" class="e-root"></div></aside>
+    <aside class="of-lado" aria-label="Mapa de pixels">
+    <div class="seg ntabs" role="group" aria-label="Painel lateral">
+      <button type="button" class="btn" id="n-t-img" aria-pressed="true">Imagem</button>
+      <button type="button" class="btn" id="n-t-cor" aria-pressed="false">Cores dos painéis</button>
+    </div>
+    <div class="ncard" id="n-img">
+      <label class="fld">Modelo <select id="n-preset" aria-label="Preset do mapa"></select></label>
+      <label class="fld">Painéis <select id="n-escopo" aria-label="Painéis na composição"></select></label>
+      <div class="nsec"><h3>Montar</h3>
+        <div class="nsec-c n-montar">
+          <label class="fld">Fundo <select id="n-fundo"></select></label>
+          <label class="fld">Texto <select id="n-texto"></select></label>
+          <div id="n-ligas"></div>
+          <div class="n-salva"><input type="text" id="n-nome" maxlength="40" placeholder="Nome do preset" aria-label="Nome do preset"><button type="button" class="btn" id="n-salvar">Salvar</button></div>
+          <button type="button" class="btn" id="n-excluir" hidden>Excluir este preset</button>
+        </div>
+      </div>
+      <div class="nsec"><h3>Estilo</h3>
+        <div class="nsec-c n-montar">
+          <div class="n-estilo">
+          <span>Cabo</span><input type="color" id="n-cabo-cor" aria-label="Cor do cabo"><input type="range" id="n-cabo-esp" aria-label="Espessura do cabo"><output></output>
+          <span>Números</span><input type="color" id="n-num-cor" aria-label="Cor dos números"><input type="range" id="n-num-tam" aria-label="Tamanho dos números"><output></output>
+          <span>Nomes</span><input type="color" id="n-nome-cor" aria-label="Cor dos nomes"><input type="range" id="n-nome-tam" aria-label="Tamanho dos nomes"><output></output>
+          <span>Portas</span><input type="color" id="n-etq-cor" aria-label="Fundo das etiquetas de porta"><input type="range" id="n-etq-tam" aria-label="Tamanho das etiquetas de porta"><output></output>
+          </div>
+          <button type="button" class="btn" id="n-estilo-padrao">Voltar ao padrão</button>
+        </div>
+      </div>
+    </div>
+    <div id="n-root" class="e-root" hidden></div>
+    </aside>
   </section>
 
   <section class="view hubv" id="view-h" role="tabpanel" aria-labelledby="tab-h" hidden>
@@ -554,7 +558,7 @@
         <label title="Passo do arrasto (também nas setas do 3D)">Passo
           <select id="m-snap"><option value="0.01">1 cm</option><option value="0.1">10 cm</option><option value="0.25">25 cm</option><option value="0.5" selected>50 cm</option><option value="1">1 m</option></select>
         </label>
-        <button class="btn" id="m-magnet" aria-pressed="true" title="Encaixa nas bordas e centros dos outros painéis e no 0">Ímã</button>
+        <button class="btn" id="m-magnet" aria-pressed="true" title="Encaixa nas bordas e centros dos outros painéis e no 0"><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 3v9a6 6 0 0 0 12 0V3h-4v9a2 2 0 0 1-4 0V3zM6 7h4M14 7h4"/></svg>Ímã</button>
       </span>
       <span class="p-grp" data-ctx="selecionar girar 3d">
         <label title="Passo da alça de giro (o círculo acima do painel selecionado) e dos anéis do 3D">Giro
@@ -595,14 +599,14 @@
       <div id="m-edit-panel" hidden></div>
     </div>
     <nav class="p-tools" id="m-tools" aria-label="Ferramentas">
-      <button class="ptool" data-tool="selecionar" title="Selecionar e mover (V)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 3l14 8-6 2-3 6z"/></svg><span class="k">V</span></button>
-      <button class="ptool" data-tool="navegar" title="Navegar: arrastar só move a vista (H)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 13V5a1.5 1.5 0 0 1 3 0v6M11 11V4a1.5 1.5 0 0 1 3 0v7M14 11V6a1.5 1.5 0 0 1 3 0v8a6 6 0 0 1-6 6h-1a6 6 0 0 1-5-3l-2-4a1.5 1.5 0 0 1 2.6-1.5L8 14"/></svg><span class="k">H</span></button>
-      <button class="ptool" data-tool="girar" title="Girar em volta do pivô (R)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 12a8 8 0 1 1-2.3-5.7"/><path d="M20 4v5h-5"/><circle cx="12" cy="12" r="1.5" fill="currentColor"/></svg><span class="k">R</span></button>
+      <button class="ptool" data-tool="selecionar" title="Selecionar e mover (V)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 3l14 8-6 2-3 6z"/></svg><span class="tn">Selecionar</span></button>
+      <button class="ptool" data-tool="navegar" title="Navegar: arrastar só move a vista (H)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 13V5a1.5 1.5 0 0 1 3 0v6M11 11V4a1.5 1.5 0 0 1 3 0v7M14 11V6a1.5 1.5 0 0 1 3 0v8a6 6 0 0 1-6 6h-1a6 6 0 0 1-5-3l-2-4a1.5 1.5 0 0 1 2.6-1.5L8 14"/></svg><span class="tn">Navegar</span></button>
+      <button class="ptool" data-tool="girar" title="Girar em volta do pivô (R)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 12a8 8 0 1 1-2.3-5.7"/><path d="M20 4v5h-5"/><circle cx="12" cy="12" r="1.5" fill="currentColor"/></svg><span class="tn">Girar</span></button>
       <span class="p-div"></span>
-      <button class="ptool" id="add-open" data-tool="painel" title="Painel: arraste no desenho para criar (P) · clique no vazio abre a janela"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="6" width="18" height="12" rx="1"/><path d="M9 6v12M15 6v12M3 12h18"/></svg><span class="k">P</span></button>
-      <button class="ptool ptool-add" id="m-novo" aria-label="Novo painel" title="Novo painel: abre a janela com nome, medida e gabinete (N) · funciona também no 3D"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="1.5"/><path d="M12 9v6M9 12h6"/></svg><span class="k">N</span></button>
-      <button class="ptool" data-tool="medir" title="Medir: arraste de um ponto a outro (M)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 17L17 3l4 4L7 21z"/><path d="M7 13l2 2M10 10l2 2M13 7l2 2"/></svg><span class="k">M</span></button>
-      <button class="ptool" id="m-tool-rec" aria-pressed="false" title="Recortar gabinetes do painel selecionado (C)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="6" cy="6" r="3"/><circle cx="6" cy="18" r="3"/><path d="M20 4 8.1 15.9M14.5 14.5 20 20M8.1 8.1 12 12"/></svg><span class="k">C</span></button>
+      <button class="ptool" id="add-open" data-tool="painel" title="Painel: arraste no desenho para criar (P) · clique no vazio abre a janela"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="6" width="18" height="12" rx="1"/><path d="M9 6v12M15 6v12M3 12h18"/></svg><span class="tn">Desenhar</span></button>
+      <button class="ptool ptool-add" id="m-novo" aria-label="Novo painel" title="Novo painel: abre a janela com nome, medida e gabinete (N) · funciona também no 3D"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="1.5"/><path d="M12 9v6M9 12h6"/></svg><span class="tn">Novo</span></button>
+      <button class="ptool" data-tool="medir" title="Medir: arraste de um ponto a outro (M)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 17L17 3l4 4L7 21z"/><path d="M7 13l2 2M10 10l2 2M13 7l2 2"/></svg><span class="tn">Medir</span></button>
+      <button class="ptool" id="m-tool-rec" aria-pressed="false" title="Recortar gabinetes do painel selecionado (C)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="6" cy="6" r="3"/><circle cx="6" cy="18" r="3"/><path d="M20 4 8.1 15.9M14.5 14.5 20 20M8.1 8.1 12 12"/></svg><span class="tn">Recortar</span></button>
       <span class="p-div"></span>
     </nav>
     <div class="mwrap">
@@ -624,15 +628,16 @@
         <div class="mc-head"><span class="n" id="mc-n"></span><input type="text" id="mc-nome" maxlength="40" autocomplete="off" aria-label="Nome do painel"><button class="btn mc-x" id="mc-fechar" aria-label="Fechar"><svg class="ic" viewBox="0 0 16 16" width="12" height="12" aria-hidden="true"><path d="M3.5 3.5l9 9M12.5 3.5l-9 9" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" fill="none"/></svg></button></div>
         <div class="mc-tags" id="mc-tags"></div>
         <p class="mc-info" id="mc-info"></p>
+        <dl class="mc-dados"><div><dt>Gabinetes</dt><dd id="mc-gab"></dd></div><div><dt>Resolução</dt><dd id="mc-res"></dd></div></dl>
         <p class="mc-info mc-palco" id="mc-palco" title="Onde a frente do painel fica no palco, com o giro: X da esquerda para a direita, altura do chão e recuo (positivo = para trás, negativo = à frente)"></p>
         <button class="btn mc-ref" id="mc-ref" type="button" hidden aria-pressed="false" title="Painel de grupo: os campos mostram e editam os valores relativos ao grupo ou os do palco">Valores: no grupo</button>
         <div class="mc-transf">
+          <b class="mc-sec" id="mc-pos-tit">Posição (m)</b>
           <div class="mc-pin" title="Pin: o ponto do painel onde ele é preso. A posição é a dele, e o giro e a medida acontecem em volta dele">
-            <span>Pin</span><div class="pivo-grade" id="mc-pv-grade" role="group" aria-label="Pin do painel"></div>
+            <div class="pivo-grade" id="mc-pv-grade" role="group" aria-label="Pin do painel"></div><span>Pin</span>
             <span hidden><select id="mc-pv" aria-label="Pin do painel"></select></span>
           </div>
           <div class="mc-campos mc-xyz">
-            <b class="mc-sec" id="mc-pos-tit">Posição (m)</b>
             <label><span id="m-x-l">X</span> <input type="number" id="m-x" step="0.05" inputmode="decimal"></label>
             <label title="Y: altura do pin a partir do chão"><span id="m-y-l">Y</span> <input type="number" id="m-y" step="0.05" inputmode="decimal"></label>
             <label title="Z: profundidade do pin. 0 = frente do palco; positivo vai para o fundo, negativo vem para o público"><span id="mc-z-l">Z</span> <input type="number" id="mc-z" step="0.05" inputmode="decimal" placeholder="0"></label>
@@ -640,18 +645,19 @@
         </div>
         <b class="mc-sec">Rotação (°)</b>
         <div class="mc-campos mc-tres">
-          <label title="Inclina para frente ou para trás">X <input type="number" id="mc-rx" step="1" inputmode="decimal" placeholder="0"></label>
-          <label title="Abre como lateral em V ou L">Y <input type="number" id="mc-ry" step="1" inputmode="decimal" placeholder="0"></label>
-          <label title="Gira no próprio plano">Z <input type="number" id="mc-rz" step="1" inputmode="decimal" placeholder="0"></label>
+          <label title="Inclina para frente ou para trás"><span>X</span> <input type="number" id="mc-rx" step="1" inputmode="decimal" placeholder="0"></label>
+          <label title="Abre como lateral em V ou L"><span>Y</span> <input type="number" id="mc-ry" step="1" inputmode="decimal" placeholder="0"></label>
+          <label title="Gira no próprio plano"><span>Z</span> <input type="number" id="mc-rz" step="1" inputmode="decimal" placeholder="0"></label>
         </div>
-        <div class="mc-campos">
-          <label>Largura (m) <input type="number" id="mc-w" step="0.05" min="0.05" inputmode="decimal"></label>
-          <label>Altura (m) <input type="number" id="mc-h" step="0.05" min="0.05" inputmode="decimal"></label>
+        <b class="mc-sec">Tamanho (m)</b>
+        <div class="mc-campos mc-tam">
+          <label title="Largura"><span>L</span> <input aria-label="Largura em metros" type="number" id="mc-w" step="0.05" min="0.05" inputmode="decimal"></label>
+          <label title="Altura"><span>A</span> <input aria-label="Altura em metros" type="number" id="mc-h" step="0.05" min="0.05" inputmode="decimal"></label>
         </div>
-        <div class="mc-acts">
+        <div class="mc-acts mc-principais">
           <button class="btn" id="m-prop">Editar</button>
           <button class="btn" id="m-dup">Duplicar</button>
-          <button class="btn" id="m-del">Excluir</button>
+          <button class="btn" id="m-del" title="Excluir painel" aria-label="Excluir painel">Excluir</button>
         </div>
         <details class="mc-mais" id="mc-mais-acoes"><summary>Mais ações</summary>
         <div class="mc-acts">
@@ -660,9 +666,9 @@
           <button class="btn" id="m-esp" title="Eixo X, eixo Y ou no próprio eixo">Espelhar ›</button>
           <button class="btn" id="m-desp" title="Cópia espelhada: eixo X, eixo Y ou no próprio eixo">Duplicar espelhado ›</button>
           <button class="btn" id="mc-sel" title="Selecionar vários painéis para agrupar ou excluir (no computador também dá Shift + clique)">Selecionar vários</button>
+          <button class="btn" id="mc-ir" type="button">Ir até o painel</button>
         </div>
         </details>
-        <button class="btn lnk" id="mc-ir" type="button">Ir até o painel</button>
       </div>
       <div id="mc-varios" hidden>
         <div class="mc-head"><b id="mc-vtit"></b><button class="btn mc-x" id="mc-vfechar" aria-label="Cancelar seleção"><svg class="ic" viewBox="0 0 16 16" width="12" height="12" aria-hidden="true"><path d="M3.5 3.5l9 9M12.5 3.5l-9 9" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" fill="none"/></svg></button></div>
@@ -732,18 +738,6 @@
           <button class="mi" id="scr-png">Screens (PNG)</button>
         </div>
       </div>
-      <div class="dd">
-        <button class="btn dd-b" id="cv-b" title="Tamanho do canvas do processador neste palco">Canvas ▾</button>
-        <div class="dd-m keep cv-m" hidden>
-          <div class="cv-f">
-            <label class="fld">Largura (px) <input type="number" id="cv-w" min="256" max="32768" step="1" inputmode="numeric"></label>
-            <label class="fld">Altura (px) <input type="number" id="cv-h" min="256" max="32768" step="1" inputmode="numeric"></label>
-          </div>
-          <div class="cv-pre" id="cv-pre"></div>
-          <p class="hint" id="cv-info"></p>
-          <button class="btn" id="cv-ok">Aplicar</button>
-        </div>
-      </div>
       <button class="btn" id="btn-dentro" hidden title="Leva para dentro do canvas os painéis que estão fora">Trazer para dentro</button>
     </div>
     <div class="medit" id="c-edit-panel" hidden>
@@ -775,6 +769,20 @@
 </div></div>
     </div>
     <aside class="of-lado" aria-label="Propriedades da Screen">
+    <div class="screens">
+      <div class="screens-head">
+        <h2>Screens</h2>
+        <button class="btn" id="btn-new-screen">+ Nova screen</button>
+      </div>
+      <div class="chips" id="chips"></div>
+      <div class="detail" id="detail" hidden>
+        <label class="snap" for="screen-name">Nome <input type="text" id="screen-name" maxlength="40" autocomplete="off"></label>
+        <label class="snap" for="screen-proc">Processador <select id="screen-proc"></select></label>
+        <button class="btn" id="btn-group-move" aria-pressed="true">Mover screen inteira</button>
+        <button class="btn" id="btn-del-screen">Excluir screen</button>
+        <div class="st" id="screen-stat"></div>
+      </div>
+    </div>
     <aside class="mcard" id="c-card" hidden aria-label="Painel selecionado no canvas">
       <div id="cc-um">
         <div class="mc-head"><span class="n" id="cc-n"></span><input type="text" id="cc-nome" maxlength="40" autocomplete="off" aria-label="Nome do painel"><button class="btn mc-x" id="cc-fechar" aria-label="Fechar"><svg class="ic" viewBox="0 0 16 16" width="12" height="12" aria-hidden="true"><path d="M3.5 3.5l9 9M12.5 3.5l-9 9" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" fill="none"/></svg></button></div>
@@ -816,20 +824,16 @@
         <p class="mc-info">Com Mover ligado, arrastar um deles leva todos juntos.</p>
       </div>
     </aside>
-
-    <div class="screens">
-      <div class="screens-head">
-        <h2>Screens</h2>
-        <button class="btn" id="btn-new-screen">+ Nova screen</button>
+    <div class="screens ccanvas">
+      <div class="screens-head"><h2>Canvas</h2></div>
+      <label class="fld">Resolução <select id="cv-pre"></select></label>
+      <div class="cv-f">
+        <label class="fld">Largura (px) <input type="number" id="cv-w" min="256" max="32768" step="1" inputmode="numeric"></label>
+        <label class="fld">Altura (px) <input type="number" id="cv-h" min="256" max="32768" step="1" inputmode="numeric"></label>
       </div>
-      <div class="chips" id="chips"></div>
-      <div class="detail" id="detail" hidden>
-        <label class="snap" for="screen-name">Nome <input type="text" id="screen-name" maxlength="40" autocomplete="off"></label>
-        <label class="snap" for="screen-proc">Processador <select id="screen-proc"></select></label>
-        <button class="btn" id="btn-group-move" aria-pressed="true">Mover screen inteira</button>
-        <button class="btn" id="btn-del-screen">Excluir screen</button>
-        <div class="st" id="screen-stat"></div>
-      </div>
+      <p class="hint" id="cv-info"></p>
+      <p class="cv-hz" id="cv-hz" hidden></p>
+      <div class="kacts"><button type="button" class="btn" id="cv-reset">Restaurar</button><button type="button" class="btn pri" id="cv-match" title="Ajusta o canvas ao tamanho ocupado pelos painéis">Match Screen</button></div>
     </div>
     </aside>
   </section>
@@ -838,6 +842,7 @@
     <div class="of-topo">
     <div class="bar">
       <button class="btn kcabear" id="ka-go">Cabear</button>
+      <span class="kproc" id="k-proc"></span>
       <button class="btn" id="k-fit" hidden title="Há porta acima do limite de pixels. Divide de novo com a estratégia escolhida, para cada porta caber; o total de portas pode passar do que o processador tem (substitui as rotas; Ctrl+Z desfaz)">Recabear portas cheias</button>
       <div class="kdir">
         <button class="btn kic" id="k-trace" aria-pressed="false" aria-label="Traçar à mão" title="Traçar à mão: toque ou arraste sobre os gabinetes, na ordem do cabo. Desligado, clicar num painel o põe em foco."><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 20l1-4L16 5l3 3L8 19z"/><path d="M14 7l3 3"/></svg></button>
@@ -855,6 +860,9 @@
           <label class="fld">px/porta (60 Hz) <input type="number" id="ks-cap" min="0" step="1000" inputmode="numeric" placeholder="auto"></label>
           </div>
           <div class="kprevia" id="ks-previa" role="alert" hidden></div>
+          <label class="chk" title="VX400, VX1000 e VX2000 Pro: a porta conta só os gabinetes que existem; o espaço vazio do retângulo não pesa na carga."><input type="checkbox" id="ka-livre"> Free Topology (vazios não contam na carga)</label>
+          <label class="chk"><input type="checkbox" id="ka-paineis"> Respeitar painéis: nenhuma porta atravessa a emenda entre dois painéis</label>
+          <label class="fld">Cabo pode pular vão de até (m) <input type="number" id="ka-salto" min="0" max="3" step="0.05" inputmode="decimal" placeholder="0 = só gabinetes que se encostam"></label>
           <details class="pj-mais">
             <summary>Mais opções de sinal</summary>
           <label class="fld">Aplicar a <select id="ks-escopo"></select></label>
@@ -874,7 +882,24 @@
     <div class="mwrap">
     <div class="stagebox">
     <div class="vazio-guia" id="k-vazio" hidden><b>Ainda não há painéis para cabear.</b><span>Monte o palco na etapa 2 (Palco). Depois volte aqui e toque em Cabear.</span><button class="btn" id="k-vazio-ir" type="button">Ir ao Palco</button></div>
-    <div class="kavisos"><p class="msg" id="k-msg" role="status"></p><div class="kfoco" id="k-foco" role="group" aria-label="Painel em foco" hidden></div><div class="kpbar" id="k-pbar" role="group" aria-label="Portas de sinal" hidden></div></div>
+    <div class="kavisos"><p class="msg" id="k-msg" role="status"></p><div class="kfoco" id="k-foco" role="group" aria-label="Painel em foco" hidden></div><div class="detail" id="k-detail" role="group" aria-label="Porta selecionada">
+          <input type="text" id="k-name" maxlength="24" autocomplete="off" aria-label="Nome da porta">
+          <button class="btn" id="k-reverse" title="Inverte o sentido do cabo desta porta: o início vira o fim">Inverter</button>
+          <button class="btn" id="k-clear">Limpar rota</button>
+          <button class="btn" id="k-plock" aria-pressed="false" title="Porta travada não muda na distribuição automática">Travar porta</button>
+          <div class="dd">
+            <button class="btn dd-b" aria-label="Mais ações da porta" title="Mais ações da porta">⋯</button>
+            <div class="dd-m" hidden>
+              <button class="mi" id="k-undo">Desfazer último</button>
+              <div class="mi snap" data-keep><span>Juntar com</span> <select id="k-join" aria-label="Porta para juntar"></select></div>
+              <button class="mi" id="k-join-go">Juntar</button>
+              <div class="mi snap" data-keep><span>Mover para</span> <select id="k-move" aria-label="Porta de destino"></select></div>
+              <button class="mi" id="k-move-go" title="Leva a cadeia inteira para a porta escolhida. Se ela já tiver cabo, as duas trocam de lugar.">Mover cadeia</button>
+              <button class="mi" id="k-del">Excluir porta</button>
+              <button class="mi" id="k-clearall" title="Tira todos os gabinetes de todas as portas (as portas ficam)">Limpar tudo</button>
+            </div>
+          </div>
+        </div><div class="kpbar" id="k-pbar" role="group" aria-label="Portas de sinal" hidden></div></div>
     <div class="stage pan"><svg id="svg-k" viewBox="0 0 6000 2000" role="img" aria-label="Cabeamento de dados por gabinete"></svg></div>
     </div>
     </div>
@@ -889,10 +914,6 @@
     </div>
     <aside class="of-lado" aria-label="Propriedades do cabeamento">
     <div class="screens kpanel">
-      <div class="ktabs" role="tablist" aria-label="Seções do cabeamento">
-        <button type="button" class="ktab" role="tab" id="kt-dist" data-kt="dist" aria-selected="true">Cabear automático</button>
-        <button type="button" class="ktab" role="tab" id="kt-portas" data-kt="portas" aria-selected="false">Portas</button>
-        <button type="button" class="ktab" role="tab" id="kt-sinal" data-kt="sinal" aria-selected="false">Carga e backup</button>
         <div class="dd" hidden>
           <button class="btn dd-b">Exportar ▾</button>
           <div class="dd-m right" hidden>
@@ -900,61 +921,16 @@
             <button class="mi" id="k-png">Cabeamento (PNG)</button>
           </div>
         </div>
-      </div>
-
-      <div class="kpane" id="kp-portas" role="tabpanel" aria-labelledby="kt-portas" hidden>
-        <div class="kacts">
-          <button class="btn" id="k-new">+ Nova porta</button>
-        </div>
-        <div class="detail kcard" id="k-detail">
-          <h3 class="kh">Porta selecionada</h3>
-          <label class="snap" for="k-name">Nome <input type="text" id="k-name" maxlength="24" autocomplete="off"></label>
-          <div class="kacts">
-            <button class="btn" id="k-undo">Desfazer último</button>
-            <button class="btn" id="k-reverse" title="Inverte o sentido do cabo desta porta: o início vira o fim">Inverter</button>
-            <button class="btn" id="k-clear">Limpar rota</button>
-            <div class="dd">
-              <button class="btn dd-b" aria-label="Mais ações da porta" title="Mais ações da porta">⋯</button>
-              <div class="dd-m right" hidden>
-                <button class="mi" id="k-plock" aria-pressed="false" title="Porta travada não muda na distribuição automática">Travar porta</button>
-                <div class="mi snap" data-keep><span>Juntar com</span> <select id="k-join" aria-label="Porta para juntar"></select></div>
-                <button class="mi" id="k-join-go">Juntar</button>
-                <div class="mi snap" data-keep><span>Mover para</span> <select id="k-move" aria-label="Porta de destino"></select></div>
-                <button class="mi" id="k-move-go" title="Leva a cadeia inteira para a porta escolhida. Se ela já tiver cabo, as duas trocam de lugar.">Mover cadeia</button>
-                <button class="mi" id="k-del">Excluir porta</button>
-              </div>
-            </div>
-          </div>
-        </div>
-        <div class="ports" id="ports"></div>
-        <div class="kacts kperigo"><button class="btn" id="k-clearall" title="Tira todos os gabinetes de todas as portas (as portas ficam)">Limpar tudo</button></div>
-      </div>
-
-      <div hidden><input type="checkbox" id="ks-vj"><input type="checkbox" id="ks-genlock"></div>
-      <div class="kpane" id="kp-sinal" role="tabpanel" aria-labelledby="kt-sinal" hidden>
-        <section class="sinal kcard" id="k-procs">
-          <h3 class="kh">Carga e backup</h3>
-          <div class="sinal-box">
-          <div id="ks-lista"></div>
-            <div class="kacts">
-              <button class="btn" id="ks-procs">Processadores e entradas…</button>
-              <button class="btn" id="ks-hub">Hub do fluxo…</button>
-            </div>
-          </div>
-        </section>
-      </div>
-
-      <div class="kpane kdist" id="kp-dist" role="tabpanel" aria-labelledby="kt-dist">
-        <label class="chk kvivo" title="Com portas já criadas, trocar estratégia, sentido ou ordem recabeia na hora (portas travadas não mudam)."><input type="checkbox" id="ka-live" checked><span>Aplicar na hora</span></label>
+      <div class="kpane kdist" id="kp-dist">
         <section class="sinal kcard" id="k-auto">
           <h3 class="kh">Estratégia</h3>
           <div class="sinal-box">
           <p class="kalvo" id="ka-alvo" role="status"></p>
             <div class="kestr" id="ka-cards" role="radiogroup" aria-label="Estratégia de distribuição">
-              <button type="button" class="kest" data-v="continuo" role="radio" title="Menos portas: enche cada porta até o limite, seguindo o caminho escolhido abaixo (na serpentina, o app pode trocar o sentido se isso poupar uma porta)"><svg viewBox="0 0 40 24" aria-hidden="true"><path d="M5 21V3h10v18h10V3h10v18" stroke="currentColor" stroke-width="2.4" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg><b>Menos portas</b><small>enche cada porta ao máximo</small></button>
-              <button type="button" class="kest" data-v="linha" role="radio" title="Linha: cada porta é uma faixa horizontal"><svg viewBox="0 0 40 24" aria-hidden="true"><rect x="3" y="3" width="34" height="5" rx="1"/><rect x="3" y="10" width="34" height="5" rx="1"/><rect x="3" y="17" width="34" height="5" rx="1"/></svg><b>Linha</b><small>faixas horizontais</small></button>
-              <button type="button" class="kest" data-v="coluna" role="radio" title="Coluna: cada porta é uma faixa vertical"><svg viewBox="0 0 40 24" aria-hidden="true"><rect x="3" y="3" width="9" height="18" rx="1"/><rect x="15.5" y="3" width="9" height="18" rx="1"/><rect x="28" y="3" width="9" height="18" rx="1"/></svg><b>Coluna</b><small>faixas verticais</small></button>
-              <button type="button" class="kest" data-v="bloco" role="radio" title="Bloco: cada porta é um retângulo quase quadrado"><svg viewBox="0 0 40 24" aria-hidden="true"><rect x="3" y="3" width="15" height="8" rx="1"/><rect x="22" y="3" width="15" height="8" rx="1"/><rect x="3" y="14" width="15" height="8" rx="1"/><rect x="22" y="14" width="15" height="8" rx="1"/></svg><b>Bloco</b><small>retângulos quase quadrados</small></button>
+              <button type="button" class="kest" data-v="continuo" role="radio" title="Menos portas: enche cada porta até o limite, seguindo o caminho escolhido abaixo (na serpentina, o app pode trocar o sentido se isso poupar uma porta)"><svg class="kest-i" viewBox="0 0 24 24" aria-hidden="true"><rect x="10" y="3" width="4" height="4" rx="1"/><rect x="3" y="17" width="4" height="4" rx="1"/><rect x="17" y="17" width="4" height="4" rx="1"/><path d="M10 5H5M14 5h5M10 6C7 8 5 11 5 17M14 6c3 2 5 5 5 11"/><circle cx="4" cy="5" r="1"/><circle cx="20" cy="5" r="1"/></svg><b>Menos portas</b><small>enche cada porta ao máximo</small></button>
+              <button type="button" class="kest" data-v="linha" role="radio" title="Linha: cada porta é uma faixa horizontal"><svg class="kest-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 7h14M5 12h14M5 17h14"/></svg><b>Linha</b><small>faixas horizontais</small></button>
+              <button type="button" class="kest" data-v="coluna" role="radio" title="Coluna: cada porta é uma faixa vertical"><svg class="kest-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5v14M15 5v14"/></svg><b>Coluna</b><small>faixas verticais</small></button>
+              <button type="button" class="kest" data-v="bloco" role="radio" title="Bloco: cada porta é um retângulo quase quadrado"><svg class="kest-i" viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="4" width="16" height="16" rx="2"/><path d="M12 4v16M4 12h16"/></svg><b>Bloco</b><small>retângulos quase quadrados</small></button>
             </div>
           <label class="fld" hidden>Estratégia
           <select id="ka-estrategia">
@@ -969,12 +945,8 @@
         <section class="sinal kcard">
           <h3 class="kh">Tipo de cabeamento</h3>
           <div class="sinal-box">
-          <span class="kl">1. Caminho do cabo (verde = início, ○ fim)</span>
-          <div class="seg kmodo" id="ka-modo" role="radiogroup" aria-label="Como o cabo volta">
-            <button type="button" class="btn" data-z="0" role="radio" title="Sobe e desce: cada faixa volta no sentido contrário (serpentina)">Sobe e desce</button>
-            <button type="button" class="btn" data-z="1" role="radio" title="Zigzag: cada faixa recomeça do mesmo lado">Zigzag</button>
-          </div>
-          <div class="ktopo" id="ka-topo" role="radiogroup" aria-label="Caminho do cabo dentro da porta"></div>
+          <span class="kl">Caminho do cabo (<i class="qt-a"></i> começa, <i class="qt-b"></i> termina)</span>
+          <div class="ktopo qtopo" id="ka-topo" role="radiogroup" aria-label="Caminho do cabo dentro da porta"></div>
           <p class="hint ktopo-desc" id="ka-topo-desc"></p>
           
           
@@ -982,13 +954,13 @@
           <label class="fld">Cabo entra em <select id="ka-canto"><option value="bl">Embaixo à esquerda</option><option value="br">Embaixo à direita</option><option value="tl">Em cima à esquerda</option><option value="tr">Em cima à direita</option></select></label>
           <label class="fld">Dentro do cabo <select id="ka-sentido"><option value="updown">Serpentina vertical (coluna a coluna)</option><option value="zigzag">Serpentina horizontal (linha a linha)</option><option value="updown-z">Z vertical</option><option value="zigzag-z">Z horizontal</option></select></label>
           </div>
-          <span class="kl">2. Onde entra o próximo cabo</span>
+          <span class="kl">Onde entra o próximo cabo (1 a 4)</span>
           <div class="seg kmodo" id="ka-ordem-modo" role="radiogroup" aria-label="Como as portas voltam">
             <button type="button" class="btn" data-z="0" role="radio" title="Sobe e desce: cada fileira de portas volta no sentido contrário">Sobe e desce</button>
             <button type="button" class="btn" data-z="1" role="radio" title="Zigzag: cada fileira de portas recomeça do mesmo lado">Zigzag</button>
           </div>
           <input type="hidden" id="ka-ordem-canto">
-          <div class="ktopo" id="ka-ordem-ic" role="radiogroup" aria-label="Onde entra o próximo cabo"></div>
+          <div class="ktopo qord" id="ka-ordem-ic" role="radiogroup" aria-label="Onde entra o próximo cabo"></div>
           <p class="hint ktopo-desc" id="ka-ordem-desc"></p>
           <label class="fld" hidden>Ordem das portas
           <select id="ka-ordem">
@@ -1000,25 +972,48 @@
           </label>
           </div>
         </section>
-        <details class="sinal kcard" id="k-avanc">
-          <summary class="kh">Avançado</summary>
+        <section class="sinal kcard" id="k-screen">
+          <h3 class="kh">Canvas</h3>
           <div class="sinal-box">
-          <label class="chk"><input type="checkbox" id="ka-paineis"> Respeitar painéis: nenhuma porta atravessa a emenda entre dois painéis</label>
-          <label class="fld">Cabo pode pular vão de até (m) <input type="number" id="ka-salto" min="0" max="3" step="0.05" inputmode="decimal" placeholder="0 = só gabinetes que se encostam"></label>
-          <p class="hint">A carga de cada porta é a área do retângulo que envolve os gabinetes dela (o processador reserva o retângulo inteiro), e o plano já sai dentro da margem de carga (90% por padrão), sem passar do limite de px por porta (ou do overclock, se ligado). Em bloco, painéis encostados contam como uma área só. Substitui as rotas do painel em foco (ou de todos, sem foco).</p>
+          <span class="kl">Tamanho do processador (px)</span>
+          <div class="cv-f">
+            <label class="fld">Largura <input type="number" id="cvk-w" min="256" max="32768" step="1" inputmode="numeric"></label>
+            <label class="fld">Altura <input type="number" id="cvk-h" min="256" max="32768" step="1" inputmode="numeric"></label>
           </div>
-        </details>
+          <div class="kacts">
+            <button type="button" class="btn" id="cvk-reset" title="Volta ao canvas padrão">Restaurar</button>
+            <button type="button" class="btn pri" id="cvk-match" title="Ajusta o canvas ao tamanho ocupado pelos painéis">Match Screen</button>
+          </div>
+          </div>
+        </section>
         <div class="ka-comp" id="ka-comp-res" hidden></div>
         <div class="kfoot ka-acoes">
           <button class="btn" id="ka-comp" title="Roda as quatro estratégias no painel em foco (ou em todos, sem foco), com o tipo de cabeamento, a ordem e o salto escolhidos, sem mudar nada">Comparar estratégias</button>
                   </div>
-      </div>
+      </div>      <div hidden><input type="checkbox" id="ks-vj"><input type="checkbox" id="ks-genlock"></div>
+      <details class="kpane" id="kp-sinal">
+        <summary class="kh">Carga e backup</summary>
+        <section class="sinal kcard" id="k-procs">
+          <div class="sinal-box">
+          <div id="ks-lista"></div>
+            <div class="kacts">
+              <button class="btn" id="ks-procs">Processadores e entradas…</button>
+              <button class="btn" id="ks-hub">Hub do fluxo…</button>
+            </div>
+          </div>
+        </section>
+      </details>
+
+      <div hidden><button class="btn" id="k-new">+ Nova porta</button><div class="ports" id="ports"></div></div>
+
     </div>
     </aside>
   </section>
 
   <nav class="passo-bar" id="passo-bar" aria-label="Passo a passo">
     <button class="btn" id="passo-ant" type="button">← Anterior</button>
+    <span class="passo-tot" id="passo-tot"></span>
+    <span class="passo-slot" id="passo-slot"></span>
     <span class="passo-st" id="passo-st"></span>
     <button class="btn pri" id="passo-prox" type="button">Próximo: Palco →</button>
   </nav>

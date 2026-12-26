@@ -24,8 +24,12 @@ export function balancedChunks(arr, budget) {
 //   ax, ay, aw, ah = canvas do processador (Screen), em px: área reservada pela porta.
 
 // área (px) do retângulo que envolve as células no canvas: é o que o processador reserva para a porta.
+// Free Topology (VX400/1000/2000 Pro): a porta conta só os gabinetes que existem, não o retângulo que os envolve
+let livre = false;
+export function topologiaLivre(v) { livre = !!v; }
 export function areaRet(cells) {
   if (!cells.length) return 0;
+  if (livre) return cells.reduce(function (a, c) { return a + c.aw * c.ah; }, 0);
   var x0 = Infinity, y0 = Infinity, x1 = -Infinity, y1 = -Infinity;
   cells.forEach(function (c) { x0 = Math.min(x0, c.ax); y0 = Math.min(y0, c.ay); x1 = Math.max(x1, c.ax + c.aw); y1 = Math.max(y1, c.ay + c.ah); });
   return (x1 - x0) * (y1 - y0);

@@ -153,7 +153,7 @@ function desenharBackup() {
   });
 }
 
-// catálogo de modelos (só leitura): "Usar" abre a ficha de um processador novo com aquele modelo
+// catálogo de modelos (só leitura): "Usar" adiciona um processador com aquele modelo
 function desenharModelos() {
   var box = $("proc-modelos");
   box.textContent = "";
@@ -167,11 +167,21 @@ function desenharModelos() {
       : "Série H, modular · até " + m.cartoesMax + " cartões de saída";
     nm.appendChild(sb); b.appendChild(nm); li.appendChild(b);
     var u = document.createElement("button"); u.type = "button"; u.className = "btn"; u.textContent = "Usar";
-    u.title = "Abre a ficha de um processador novo com este modelo";
-    u.addEventListener("click", function () { paraScreen = ""; editar(null, { modelo: m.id, cartao: null, cartoes: 1 }); });
+    u.title = "Adiciona este modelo ao projeto";
+    u.addEventListener("click", function () { usarModelo(m.id); });
     li.appendChild(u);
     box.appendChild(li);
   });
+}
+
+// "Usar" já grava o processador (antes só abria a ficha, e sair sem Salvar perdia a escolha); a ficha abre para ajuste.
+// Vindo de uma Screen ("+ Novo processador…"), grava, liga à Screen e volta.
+function usarModelo(id) {
+  var antes = lista().map(function (x) { return x.id; });
+  editar(null, { modelo: id, cartao: null, cartoes: 1 });
+  salvar();
+  var novo = lista().filter(function (x) { return antes.indexOf(x.id) < 0; })[0];
+  if (novo && curTab === "o") editar(novo);
 }
 
 function preencherModelos() {

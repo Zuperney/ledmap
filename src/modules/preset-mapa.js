@@ -1,8 +1,8 @@
 // Montador de preset do mapa de gabinetes (Composição e Vista 3D): um preset é um fundo, um texto e camadas liga/desliga.
 // Só dados, sem DOM: o desenho fica em composicao.js. Testado em testes/preset-mapa.mjs.
-export var FUNDOS = [["painel", "Uma cor por painel"], ["gabinete", "Arco-íris por gabinete"], ["alinhamento", "Xadrez vermelho e azul"], ["cabos", "Cabos"], ["preto", "Preto"], ["branco", "Branco"]];
+export var FUNDOS = [["painel", "Uma cor por painel"], ["gabinete", "Arco-íris por gabinete"], ["alinhamento", "Xadrez vermelho e azul"], ["cabos", "Cabos"], ["preto", "Preto"]];
 export var TEXTOS = [["", "Sem texto"], ["nome", "Nome"], ["medidas", "Nome e medidas"]];
-export var LIGAS = [["grade", "Grade dos gabinetes"], ["numeros", "Números"], ["geometria", "Círculos e diagonais"], ["barras", "Barras de cor"]];
+export var LIGAS = [["grade", "Grade dos gabinetes"], ["numeros", "Números"], ["geometria", "Círculos e diagonais"]];
 
 // aparência do mapa (menu Estilo): vale para qualquer preset. caboEsp multiplica a espessura padrão do caminho
 // tamanhos são fatores sobre o padrão (1), em sliders: [mínimo, máximo]
@@ -27,9 +27,7 @@ export var PRONTOS = {
   mapa: ["Mapa de gabinetes", { fundo: "painel", texto: "medidas", grade: true, numeros: true }],
   cores: ["Cor por painel", { fundo: "painel", texto: "nome", grade: true }],
   alinhamento: ["Alinhamento", { fundo: "alinhamento", grade: true, geometria: true }],
-  cabos: ["Mapa de cabos (sinal)", { fundo: "cabos", grade: true, numeros: true }],
-  barras: ["Barras de cor", { fundo: "preto", barras: true }],
-  branco: ["Branco sólido", { fundo: "branco" }]
+  cabos: ["Mapa de cabos (sinal)", { fundo: "cabos", grade: true, numeros: true }]
 };
 
 // presets salvos pelo usuário: [{ nome, c }]

@@ -30,6 +30,8 @@ export function checagemPreShow(d) {
   var excede = portas.filter(function (p) { return p.estado === "bad"; });
   if (excede.length) add("erro", "Sinal", plural(excede.length, "porta passa", "portas passam") + " do limite de pixels: " + lista(excede.map(function (p) { return p.nome + " (" + p.pct + "%)"; })) + ".", excede.map(function (p) { return p.nome; }));
   if (d.semPorta > 0) add("erro", "Sinal", plural(d.semPorta, "gabinete está", "gabinetes estão") + " sem porta de sinal.");
+  // nada cabeado ainda é etapa por fazer, não engano: a tela mostra como "Falta cabear"; o relatório segue contando erro
+  if (d.semPorta > 0 && !portas.length) itens[itens.length - 1].falta = true;
   var estouro = (d.screens || []).filter(function (s) { return s.usadas > s.max; });
   if (estouro.length) add("erro", "Sinal", "Mais portas que o processador tem: " + lista(estouro.map(function (s) { return s.nome + " (" + s.usadas + " de " + s.max + ")"; })) + ".");
   (d.processadores || []).forEach(function (u) {
