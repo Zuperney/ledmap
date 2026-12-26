@@ -67,12 +67,11 @@ body{font-size:11pt}main{max-width:none;padding:0}h2{break-before:page;border:0;
   </table>
   <p class="atencao"><b>Atenção:</b> o projeto fica guardado neste navegador. Salve em arquivo para ter uma cópia e para levar a outro aparelho.</p>
 
-  <h3>Dados do evento e premissas elétricas</h3>
+  <h3>Dados do evento</h3>
   <ol class="passos">
     <li>Em <b>Evento</b>, preencha <b>Nome</b>, <b>Cliente</b>, <b>Local</b> e <b>Data</b>. Abra <b>Observações</b> para anotar o resto.</li>
-    <li>Em <b>Premissas</b>, escolha a <b>Tensão da rede</b> do local.</li>
-    <li>Se precisar, abra <b>Mais premissas</b>.</li>
   </ol>
+  <p>A tensão da rede e as outras premissas elétricas ficam na etapa <b>Energia</b>.</p>
   <table>
     <thead><tr><th>Campo</th><th>O que significa</th></tr></thead>
     <tbody>
@@ -81,7 +80,7 @@ body{font-size:11pt}main{max-width:none;padding:0}h2{break-before:page;border:0;
       <tr><td><b>Margem do cabo (%)</b></td><td>Parte da corrente do conector que o cabo pode usar. A regra para carga contínua é 80%.</td></tr>
     </tbody>
   </table>
-  <figure><img src="img/a-projeto.jpg" alt="Etapa Projeto com Evento, Premissas, Resumo e Biblioteca" loading="lazy"><figcaption>À direita, o <b>Resumo</b> (painéis, gabinetes, pixels e pico de energia) e a <b>Biblioteca</b>.</figcaption></figure>
+  <figure><img src="img/a-projeto.jpg" alt="Etapa Projeto com Evento, Resumo e Biblioteca" loading="lazy"><figcaption>À direita, o <b>Resumo</b> (painéis, gabinetes, pixels e pico de energia) e a <b>Biblioteca</b>.</figcaption></figure>
 </section>
 
 <section id="palco">
@@ -421,13 +420,13 @@ body{font-size:11pt}main{max-width:none;padding:0}h2{break-before:page;border:0;
 
   <h3>Ler o mapa</h3>
   <p>O cálculo sai sozinho a partir dos painéis do Palco. Cada linha no mapa é um cabo de energia (<b>C1</b>, <b>C2</b>…), que alimenta um grupo de gabinetes. Os cabos acompanham o caminho das portas de sinal e são divididos para não passar da margem escolhida.</p>
-  <figure><img src="img/c-energia.jpg" alt="Mapa de energia do modelo simples com cabos C1 a C10 coloridos por fase e o resumo ao lado" loading="lazy"><figcaption>Modelo simples: 10 cabos. No alto, o gerador mínimo; à direita, alertas, pico, típico e corrente por fase.</figcaption></figure>
-  <p>A cor mostra a <b>fase</b> (o fio da rede em que o cabo é ligado). A numeração e o rodízio de fases seguem pelo palco todo.</p>
+  <figure><img src="img/c-energia.jpg" alt="Mapa de energia do modelo simples com cabos 1 a 10 e o resumo ao lado" loading="lazy"><figcaption>Modelo simples: 10 cabos. No alto, o gerador mínimo; à direita, alertas, pico, típico e corrente por fase.</figcaption></figure>
+  <p>O mapa usa a mesma planta da <b>Entrada</b> do Mapa de pixels. A cor mostra a <b>fase</b> (o fio da rede em que o cabo é ligado). A numeração e o rodízio de fases seguem pelo palco todo. O neutro aparece em azul-claro. A NBR 5410 reserva o azul-claro ao neutro e o verde ou verde-amarelo à proteção; para as fases a cor é livre, e o app vem com vermelho (R), preto (S) e marrom (T). Se o seu padrão for outro, troque em <b>Cores dos condutores</b>, no fim do resumo da Energia: a escolha vale para todos os projetos neste aparelho.</p>
   <table>
     <tr><th>Cor</th><th>220 V trifásico</th><th>380 V</th></tr>
-    <tr><td>Laranja</td><td>RS</td><td>R</td></tr>
-    <tr><td>Verde</td><td>ST</td><td>S</td></tr>
-    <tr><td>Azul</td><td>TR</td><td>T (só trifásico)</td></tr>
+    <tr><td>Vermelho</td><td>RS</td><td>R</td></tr>
+    <tr><td>Preto (grafite na tela)</td><td>ST</td><td>S</td></tr>
+    <tr><td>Marrom</td><td>TR</td><td>T (só trifásico)</td></tr>
   </table>
   <p>Em 380 V monofásico e 220 V bifásico não há rodízio de fases.</p>
 
@@ -462,15 +461,14 @@ body{font-size:11pt}main{max-width:none;padding:0}h2{break-before:page;border:0;
   <ol class="passos">
     <li>No alto, toque em <b>Comparar tensões</b>.</li>
     <li>Em <b>O local oferece:</b>, deixe marcadas só as ligações que existem no local.</li>
-    <li>Veja a recomendação e a corrente por fio de cada opção.</li>
-    <li>Para trocar a tensão do projeto, toque em <b>Usar esta</b>. Confirme antes com o eletricista.</li>
+    <li>Veja a recomendação e toque em uma ligação para ver a corrente em cada fio: quanto mais grosso o desenho, mais corrente.</li>
+    <li>Para trocar a tensão do projeto, toque em <b>Usar no projeto</b>. Confirme antes com o eletricista.</li>
   </ol>
   <figure><img src="img/c-comparar.jpg" alt="Comparação das cinco ligações, com 380 V trifásico recomendado" loading="lazy"><figcaption>No modelo simples, 380 V trifásico dá 41 A por fase no pico; em 220 V trifásico são 70 A.</figcaption></figure>
   <p>Em <b>Entender o desequilíbrio</b> você arrasta a carga de um circuito para outro e vê o efeito na corrente e no gerador. É só uma simulação.</p>
 
   <h3>Premissas</h3>
-  <p>Premissas são os dados que o cálculo assume. Elas ficam na etapa <b>Projeto</b>, no quadro <b>Premissas</b>. Na Energia, o botão <b>Premissas em Projeto</b> leva até lá.</p>
-  <figure><img src="img/c-premissas.jpg" alt="Quadro Premissas com tensão, brilho, conteúdo e margem do cabo" loading="lazy"><figcaption>Brilho, conteúdo e margem ficam dentro de Mais premissas.</figcaption></figure>
+  <p>Premissas são os dados que o cálculo assume. Elas ficam no alto do resumo da <b>Energia</b>. No alto à direita, <b>Exportar cabos (CSV)</b> baixa a lista de cabos.</p>
   <table>
     <tr><th>Campo</th><th>Vem com</th><th>O que muda</th></tr>
     <tr><td><b>Tensão da rede</b></td><td>220 V trifásico</td><td>Correntes e fases.</td></tr>

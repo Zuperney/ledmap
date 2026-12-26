@@ -60,7 +60,7 @@ function comandos() {
     { t: "Exportar: Screens (PNG)", k: "imagem", f: function () { clicar("scr-png"); } },
     { t: "Exportar: Composição (PNG)", k: "imagem", f: function () { clicar("n-png"); } },
     { t: "Exportar: Cabos de energia (CSV)", k: "elétrica lista", f: function () { clicar("e-csv"); } },
-    { t: "Premissas do projeto (tensão, brilho, margem do cabo)", k: "sinal energia brilho margem", f: function () { showTab("p"); var c = $("p-premissas"); if (c && c.scrollIntoView) c.scrollIntoView({ block: "start" }); } },
+    { t: "Premissas de energia (tensão, brilho, margem do cabo)", k: "sinal energia brilho margem", f: function () { showTab("e"); clicar("et-resumo"); var c = $("e-vk"); if (c && c.closest("label")) c.closest("label").scrollIntoView({ block: "nearest" }); } },
     { t: "Novo painel", k: "adicionar", f: function () { showTab("m"); setTimeout(function () { clicar("m-novo"); }, 50); } },
     { t: "Exportar: Materiais (CSV)", k: "lista", f: function () { clicar("r-mat"); } }
   ];
@@ -114,12 +114,6 @@ export function init() {
   try { var salvo = localStorage.getItem("ledmap-entrega-modo"); if (salvo === "ed") modoEntrega(salvo); } catch (e) {}
   $("k-vazio-ir").addEventListener("click", function () { showTab("m"); });
   $("busca-btn").addEventListener("click", function () { abrirPal(); });
-  // premissas do cálculo de energia moram no Projeto, com os mesmos campos e ligações; à vista só a tensão
-  var en = document.querySelector("#ep-prem > section");
-  if (en) $("pp-corpo").appendChild(en);
-  var vk = $("e-vk") && $("e-vk").closest("label");
-  if (vk) { if (vk.firstChild.nodeType === 3) vk.firstChild.textContent = "Tensão da rede "; $("pp-vista").appendChild(vk); }
-  $("e-prem-ir").addEventListener("click", function () { showTab("p"); var c = $("p-premissas"); if (c && c.scrollIntoView) c.scrollIntoView({ block: "start" }); });
   // busca de comandos
   pal = document.createElement("div"); pal.className = "modal"; pal.id = "cmd-modal"; pal.hidden = true;
   pal.setAttribute("role", "dialog"); pal.setAttribute("aria-modal", "true"); pal.setAttribute("aria-label", "Buscar comando");

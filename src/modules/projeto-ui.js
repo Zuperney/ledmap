@@ -45,7 +45,6 @@ function desenharSeletor() {
 // o que está recolhido aparece resumido na própria linha, para não precisar abrir
 function resumirRecolhidos() {
   var v = function (id) { var e = document.getElementById(id); return e ? e.value : ""; };
-  document.getElementById("pp-res").textContent = "brilho " + v("e-bri") + "% · conteúdo " + v("e-con") + "% · margem do cabo " + v("e-mar") + "%";
   var obs = v("p-obs").trim();
   document.getElementById("p-obs-res").textContent = obs ? obs.split("\n")[0] : "nenhuma";
 }

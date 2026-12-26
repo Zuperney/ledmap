@@ -22,7 +22,7 @@
 <div class="modal" id="cfg-modal" role="dialog" aria-modal="true" aria-labelledby="cfg-title" hidden>
   <div class="box cfg-box">
     <h2 id="cfg-title">Configurações</h2>
-    <p class="hint">Preferências do app. Tensão, brilho, conteúdo e margem do cabo ficam em Projeto, em Premissas; bits e Hz, no botão de sinal do Endereçamento.</p>
+    <p class="hint">Preferências do app. Tensão, brilho, conteúdo e margem do cabo ficam em Energia, em Premissas; bits e Hz, no botão de sinal do Endereçamento.</p>
     <section class="cfg-sec"><h3 class="cap">Aparência</h3>
       <label class="fld">Tema de cores <select id="theme-sel" aria-label="Tema de cores"></select></label></section>
     <section class="cfg-sec" hidden><h3 class="cap">Biblioteca</h3>
@@ -224,14 +224,6 @@
             <textarea id="p-obs" rows="4" maxlength="2000" aria-label="Observações"></textarea>
           </details>
         </div>
-        <div class="card" id="p-premissas">
-          <h3 class="cap">Premissas</h3>
-          <div class="pj-duas" id="pp-vista"></div>
-          <details class="pj-mais" id="pp-mais">
-            <summary>Mais premissas <span id="pp-res"></span></summary>
-            <div id="pp-corpo"></div>
-          </details>
-        </div>
       </div>
       <div class="pj-col">
         <div class="card">
@@ -334,9 +326,7 @@
     <div class="bar">
       <div class="seg" id="e-vista" role="group" aria-label="O que mostrar"><button class="btn on" type="button" data-v="mapa" aria-pressed="true">Mapa</button><button class="btn" type="button" data-v="comp" aria-pressed="false">Comparar tensões</button></div>
       <span class="everd" id="e-veredito" role="status"></span>
-      <span class="kbar-sep" aria-hidden="true"></span>
-      <span class="eger" id="e-ger"></span>
-      <button class="btn" id="e-prem-ir" type="button" title="Tensão, brilho, conteúdo e margem do cabo ficam em Projeto">Premissas em Projeto</button>
+      <button class="btn pri e-exp" id="e-csv" type="button" title="Cabos de energia em planilha">Exportar cabos (CSV)</button>
     </div>
     </div>
     <div class="mwrap">
@@ -355,29 +345,32 @@
     </div>
     <aside class="of-lado" aria-label="Energia">
     <div class="screens kpanel">
-      <div class="ktabs" role="tablist" aria-label="Seções da energia">
+      <div class="ktabs seg" role="tablist" aria-label="Seções da energia">
         <button type="button" class="ktab" role="tab" id="et-resumo" data-kt="resumo" aria-selected="true" aria-controls="ep-resumo">Resumo</button>
         <button type="button" class="ktab" role="tab" id="et-cabos" data-kt="cabos" aria-selected="false" aria-controls="ep-cabos">Cabos</button>
-        <button type="button" class="ktab" role="tab" id="et-prem" data-kt="prem" aria-selected="false" aria-controls="ep-prem" hidden>Premissas</button>
       </div>
-      <div class="kpane" id="ep-resumo" role="tabpanel" aria-labelledby="et-resumo"><div id="e-root" class="e-root"></div></div>
-      <div class="kpane" id="ep-cabos" role="tabpanel" aria-labelledby="et-cabos" hidden><div id="e-cabos" class="e-root"></div></div>
-      <div class="kpane" id="ep-prem" role="tabpanel" aria-labelledby="et-prem" hidden>
-        <section class="sinal kcard">
-          <h3 class="kh">Premissas do cálculo</h3>
-          <div class="sinal-box">
-            <label class="fld">Tipo de energia <select id="e-vk" aria-label="Tipo de energia"></select></label>
-            <label class="fld">Brilho (%) <input type="number" id="e-bri" min="0" max="100" step="1" inputmode="numeric"></label>
-            <p class="hint">Brilho com que o conteúdo roda no processador. Só afeta o consumo típico.</p>
-            <label class="fld">Conteúdo (%) <input type="number" id="e-con" min="0" max="100" step="1" inputmode="numeric"></label>
-            <p class="hint">Quanto do painel fica aceso, em média. Só afeta o consumo típico.</p>
-            <label class="fld">Margem do cabo (%) <input type="number" id="e-mar" min="50" max="100" step="1" inputmode="numeric"></label>
-            <p class="hint">Parte da corrente do conector que o cabo pode usar. 80% é a regra para carga contínua.</p>
-            <p class="note">Cabos e gerador usam sempre o consumo máximo. O app entrega corrente e kVA e não sugere disjuntor: a proteção é do eletricista do quadro.</p>
-            <button class="btn" id="e-csv" hidden>Exportar cabos de energia (CSV)</button>
+      <div class="kpane" id="ep-resumo" role="tabpanel" aria-labelledby="et-resumo">
+        <section class="sinal kcard" id="e-prem">
+          <h3 class="kh">Premissas</h3>
+          <label class="fld">Tensão da rede <select id="e-vk" aria-label="Tensão da rede"></select></label>
+          <div class="e-tres">
+            <label class="fld" title="Brilho com que o conteúdo roda no processador. Só afeta o consumo típico.">Brilho % <input type="number" id="e-bri" min="0" max="100" step="1" inputmode="numeric"></label>
+            <label class="fld" title="Quanto do painel fica aceso, em média. Só afeta o consumo típico.">Conteúdo % <input type="number" id="e-con" min="0" max="100" step="1" inputmode="numeric"></label>
+            <label class="fld" title="Parte da corrente do conector que o cabo pode usar. 80% é a regra para carga contínua.">Margem % <input type="number" id="e-mar" min="50" max="100" step="1" inputmode="numeric"></label>
           </div>
         </section>
-      </div>
+        <div id="e-root" class="e-root"></div>
+        <section class="sinal kcard" id="e-cores">
+          <h3 class="kh">Cores dos condutores</h3>
+          <div class="e-cores">
+            <label>Fase R <input type="color" id="e-cor-r" aria-label="Cor da fase R"></label>
+            <label>Fase S <input type="color" id="e-cor-s" aria-label="Cor da fase S"></label>
+            <label>Fase T <input type="color" id="e-cor-t" aria-label="Cor da fase T"></label>
+            <label>Neutro <input type="color" id="e-cor-n" aria-label="Cor do neutro"></label>
+          </div>
+          <button class="btn" type="button" id="e-cor-padrao">Voltar ao padrão</button>
+        </section></div>
+      <div class="kpane" id="ep-cabos" role="tabpanel" aria-labelledby="et-cabos" hidden><div id="e-cabos" class="e-root"></div></div>
     </div>
     </aside>
   </section>

@@ -5,7 +5,7 @@ import { cabDe } from "./gabinetes.js";
 import { ports, routes, cellEl, pname, pcolor } from "./cabeamento.js";
 import { desenharPlanta, medidaPlanta, MARGENS_MM } from "./planta.js";
 import { calcularSeguro, eletricaState } from "./eletrica.js";
-import { voltNome } from "./eletrica-calc.js";
+import { COR_FASE, voltNome } from "./eletrica-calc.js";
 import { projetoAtivo } from "./projetos.js";
 import { palcosState } from "./palcos.js";
 import { escalaQueCabe, paginar, totais, daEquipe } from "./obra-dados.js";
@@ -13,7 +13,6 @@ import { desenharVistas, desenharCamera, desenharLocalizador, nomeTela } from ".
 import { extensao } from "./espaco.js";
 import { telaMarcada } from "./documentos.js";
 
-var FASE_COR = { RS: "#f5a524", ST: "#3ecf8e", TR: "#4a97f0", R: "#f5a524", S: "#3ecf8e", T: "#4a97f0" };
 
 function h(tag, cls, txt) { var e = document.createElement(tag); if (cls) e.className = cls; if (txt != null) e.textContent = txt; return e; }
 function f1(v) { return fmt(Math.round(v * 10) / 10); }
@@ -21,7 +20,7 @@ function hoje() { return new Date().toLocaleDateString("pt-BR"); }
 function onde(t, c, r) { return nomeTela(t) + " · col " + (c + 1) + ", lin " + (r + 1); }
 // nas etiquetas, "Porta 3" vira "P 3" (nome dado pelo usuário fica como está)
 function curta(nome) { return nome.replace(/^Porta (?=\d+$)/, "P "); }
-function corCabo(k) { return FASE_COR[k.fase] || "#b0b7c3"; }
+function corCabo(k) { return COR_FASE[k.fase] || "#b0b7c3"; }
 
 // tudo o que as folhas de uma Screen precisam
 export function telas(cadeia, resumo) {
@@ -257,7 +256,7 @@ function etiquetas(lista, equipe) {
     etqs.forEach(function (x) {
       for (var k = 0; k < 2; k++) {
         var el = h("div", "obra-etq"), barra = h("i"), tx = h("span");
-        barra.style.background = x.cor; tx.appendChild(h("b", "", x.id)); tx.appendChild(h("small", "", x.t)); tx.appendChild(h("small", "", x.o));
+        barra.style.background = x.cor; barra.style.boxShadow = "inset 0 0 0 1px #111"; tx.appendChild(h("b", "", x.id)); tx.appendChild(h("small", "", x.t)); tx.appendChild(h("small", "", x.o));
         el.appendChild(barra); el.appendChild(tx); g.appendChild(el);
       }
     });
