@@ -1,7 +1,8 @@
 // Navegação entre as etapas: "Anterior / Próximo" no rodapé, selo de alertas da Checagem em todas as abas e
 // "← Voltar" da biblioteca de Gabinetes, que devolve à aba de onde o usuário veio.
 import { showTab, aoMudarAba, PASSOS, NOME_MODO, irCadeia } from "./abas.js";
-import { tiles } from "./core.js";
+import { tiles, res } from "./core.js";
+import { projetoAtivo } from "./projetos.js";
 import { checagemPreShow } from "./checagem.js";
 import { dadosChecagem } from "./caderno.js";
 
@@ -11,15 +12,17 @@ var IDS = ["p", "m", "x", "h", "e", "r"];
 var atual = 1, aba = "m", origemLib = "p", resumo = { erros: 0, alertas: 0, itens: [] }, tmr = null, gav = null;
 
 function etapaDe(w) { return w === "p" || w === "g" ? 0 : w === "m" ? 1 : (w === "o" || w === "c" || w === "k" || w === "n") ? 2 : w === "h" ? 3 : w === "e" ? 4 : 5; }
-// dentro do Sinal, o rodapé anda pelos passos (Processador → Endereçamento → Screens) antes de mudar de etapa
-function passoVizinho(d) { return atual === 2 ? PASSOS[PASSOS.indexOf(aba === "n" ? "c" : aba) + d] : undefined; }
+// dentro do Sinal, o rodapé anda pelos passos (Processador → Endereçamento → Screens → Mapa de pixels) antes de mudar de etapa
+function passoVizinho(d) { return atual === 2 ? PASSOS[PASSOS.indexOf(aba) + d] : undefined; }
 function irEtapa(i) { if (IDS[i] === "x") $("tab-x").click(); else showTab(IDS[i]); }
 function destinoDaArea(area) { return { Canvas: "c", "Elétrica": "e", Gabinetes: "g" }[area] || "k"; }
 
+function faltas() { return resumo.itens.filter(function (i) { return i.falta; }).length; }
 function texto() {
-  var e = resumo.erros, a = resumo.alertas;
-  if (!e && !a) return "Tudo certo";
+  var f = faltas(), e = resumo.erros - f, a = resumo.alertas;
+  if (!e && !a && !f) return "Tudo certo";
   var p = [];
+  if (f) p.push("Falta cabear");
   if (e) p.push(e + (e === 1 ? " erro" : " erros"));
   if (a) p.push(a + (a === 1 ? " alerta" : " alertas"));
   return p.join(" e ");
@@ -27,14 +30,60 @@ function texto() {
 
 function pintarSelo() {
   var s = $("selo");
-  s.classList.toggle("alerta", resumo.alertas > 0 && !resumo.erros);
-  s.classList.toggle("erro", resumo.erros > 0);
+  var erros = resumo.erros - faltas();
+  s.classList.toggle("erro", erros > 0);
+  s.classList.toggle("alerta", resumo.alertas > 0 && !erros);
+  s.classList.toggle("falta", faltas() > 0 && !erros && !resumo.alertas);
+  pintarEtapas();
   $("selo-t").textContent = texto();
   pintarPasso();
   if (gav && !gav.hidden) desenharGaveta();
 }
 
+// bolinha em cada etapa com o que há para resolver nela (vermelho erro, âmbar alerta, azul falta fazer)
+var PESO = { falta: 1, alerta: 2, erro: 3 }, ROTULO = { falta: "falta fazer", alerta: "com alerta", erro: "com erro" };
+function abaDaArea(area) { return { "Elétrica": "e", Hub: "h", Gabinetes: "p", "Meio físico": "r" }[area] || "x"; }
+function pintarEtapas() {
+  var st = {};
+  resumo.itens.forEach(function (i) {
+    var w = abaDaArea(i.area), n = i.falta ? "falta" : i.nivel;
+    if (!st[w] || PESO[n] > PESO[st[w]]) st[w] = n;
+  });
+  IDS.forEach(function (w) {
+    var b = $("tab-" + w);
+    b.classList.toggle("feita", tiles.length > 0 && !st[w] && IDS.indexOf(w) < atual); // etapa já passada, sem nada a resolver
+    if (st[w]) { b.setAttribute("data-st", st[w]); b.title = ETAPAS[IDS.indexOf(w)] + ": " + ROTULO[st[w]]; }
+    else { b.removeAttribute("data-st"); b.removeAttribute("title"); }
+  });
+}
+
+// nome do projeto no topo e totais no rodapé do Palco
+function pintarTotais() {
+  var p = projetoAtivo();
+  $("top-proj").textContent = p ? p.nome : "";
+  var el = $("passo-tot"); el.textContent = "";
+  if (aba !== "m" || !tiles.length) return;
+  var g = 0, px = 0;
+  tiles.forEach(function (t) { var q = res(t); g += q.n; px += q.total; });
+  [[tiles.length, tiles.length === 1 ? "painel" : "painéis"], [g, "gabinetes"], [px, "px"]].forEach(function (x) {
+    var s = document.createElement("span"), b = document.createElement("b");
+    b.textContent = x[0].toLocaleString("pt-BR"); s.appendChild(b); s.appendChild(document.createTextNode(" " + x[1])); el.appendChild(s);
+  });
+}
+
+// No Palco, em tela larga, o conjunto e o zoom descem para a barra do rodapé: uma linha em vez de duas. Em tela cheia
+// (sem rodapé) e em tela estreita eles voltam para junto do desenho.
+var estadoM = null;
+function juntarRodape() {
+  if (!estadoM) estadoM = document.querySelector("#view-m > .p-estado");
+  if (!estadoM) return;
+  var junto = aba === "m" && window.innerWidth >= 1100 && !document.body.classList.contains("fs");
+  var casa = junto ? $("passo-slot") : $("view-m");
+  if (estadoM.parentNode !== casa) casa.appendChild(estadoM);
+}
+
 function pintarPasso() {
+  juntarRodape(); pintarTotais();
   var ant = $("passo-ant"), prox = $("passo-prox"), pend = resumo.erros + resumo.alertas;
   ant.style.visibility = atual === 0 ? "hidden" : "visible";
   $("passo-st").textContent = "Etapa " + (atual + 1) + " de " + ETAPAS.length;
@@ -58,8 +107,8 @@ function desenharGaveta() {
   var t = document.createElement("h4"); t.textContent = "Checagem pré-show"; gav.appendChild(t);
   if (!resumo.itens.length) { var p = document.createElement("p"); p.className = "hint"; p.textContent = tiles.length ? "Nada a apontar: sinal, canvas, meio físico e energia dentro dos limites." : "Ainda não há painéis para checar."; gav.appendChild(p); }
   resumo.itens.forEach(function (i) {
-    var li = document.createElement("div"); li.className = "chk-it " + i.nivel;
-    var b = document.createElement("b"); b.textContent = (i.nivel === "erro" ? "Erro" : "Alerta") + " · " + i.area; li.appendChild(b);
+    var li = document.createElement("div"); li.className = "chk-it " + (i.falta ? "falta" : i.nivel);
+    var b = document.createElement("b"); b.textContent = (i.falta ? "Falta fazer" : i.nivel === "erro" ? "Erro" : "Alerta") + " · " + i.area; li.appendChild(b);
     var s = document.createElement("span"); s.textContent = i.texto; li.appendChild(s);
     var v = document.createElement("button"); v.type = "button"; v.className = "btn"; v.textContent = "Ver onde";
     v.addEventListener("click", function () { fecharGaveta(); if (i.area === "Meio físico") irCadeia(); else showTab(destinoDaArea(i.area)); });
@@ -99,7 +148,9 @@ export function init() {
   aoMudarAba(function (w, anterior) {
     aba = w; atual = etapaDe(w);
     if (w === "g" && anterior && anterior !== "g") origemLib = anterior;
-    pintarPasso(); fecharGaveta(); agendar();
+    pintarPasso(); pintarEtapas(); fecharGaveta(); agendar();
   });
+  new MutationObserver(juntarRodape).observe(document.body, { attributes: true, attributeFilter: ["class"] });
+  window.addEventListener("resize", juntarRodape);
   atual = etapaDe(aba); pintarPasso(); agendar();
 }

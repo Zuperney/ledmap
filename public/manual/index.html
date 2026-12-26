@@ -193,7 +193,7 @@ body{font-size:11pt}main{max-width:none;padding:0}h2{break-before:page;border:0;
 <section id="sinal">
   <h2>3. Sinal</h2>
   <p class="resumo">Aqui você diz qual processador alimenta os painéis, por onde passa cada cabo de sinal e onde cada painel fica na imagem.</p>
-  <p>No topo da etapa há três botões, na ordem do trabalho: <b>1 · Processador</b>, <b>2 · Endereçamento</b> e <b>3 · Screens</b>. Sem nenhum processador no projeto, a etapa abre no primeiro. Depois, abre no último que você usou.</p>
+  <p>No topo da etapa há quatro botões, na ordem do trabalho: <b>1 · Processador</b>, <b>2 · Endereçamento</b>, <b>3 · Screens</b> e <b>4 · Mapa de pixels</b>. Sem nenhum processador no projeto, a etapa abre no primeiro. Depois, abre no último que você usou.</p>
   <table>
     <tr><th>Termo</th><th>O que é</th></tr>
     <tr><td>Processador</td><td>O aparelho (controladora) que recebe o vídeo e manda o sinal para os gabinetes.</td></tr>
@@ -205,8 +205,7 @@ body{font-size:11pt}main{max-width:none;padding:0}h2{break-before:page;border:0;
   <ol class="passos">
     <li>Toque em <b>1 · Processador</b>.</li>
     <li>Na lista <b>Modelos</b>, toque em <b>Usar</b> no aparelho que você tem.</li>
-    <li>Se quiser, preencha <b>Nome (opcional)</b> e <b>Portas de reserva</b> (portas que você quer deixar livres de propósito).</li>
-    <li>Toque em <b>Salvar</b>.</li>
+    <li>O processador já entra no projeto. Se quiser ajustar, preencha <b>Nome (opcional)</b> e <b>Portas de reserva</b> (portas que você quer deixar livres de propósito) e toque em <b>Salvar</b>.</li>
   </ol>
   <p>Os painéis que ainda não tinham Screen passam para uma Screen nova, ligada a esse processador. Se não houver painel solto, ele é ligado às Screens que estavam sem processador. Para mudar um processador, toque nele em <b>Neste projeto</b>.</p>
   <figure><img src="img/b-processador.jpg" alt="Lista de processadores e a ficha do VX1000" loading="lazy"><figcaption>À esquerda, os modelos. Na ficha, as portas em uso aparecem acesas, e embaixo vêm capacidade, fibra, entradas e a ficha da NovaStar usada.</figcaption></figure>
@@ -227,7 +226,7 @@ body{font-size:11pt}main{max-width:none;padding:0}h2{break-before:page;border:0;
   <h3>Endereçamento: cabear sozinho</h3>
   <ol class="passos">
     <li>Toque em <b>2 · Endereçamento</b>.</li>
-    <li>Na aba <b>Cabear automático</b>, escolha a estratégia e o caminho do cabo.</li>
+    <li>No painel da direita, escolha a estratégia e o caminho do cabo.</li>
     <li>Toque em <b>Cabear</b>. Se já houver cabos, o botão pede <b>Confirmar?</b>, porque vai substituir as rotas. Ctrl+Z desfaz.</li>
   </ol>
   <figure><img src="img/b-enderecamento.jpg" alt="Painéis cabeados, cada porta de uma cor" loading="lazy"><figcaption>Cada cor é uma porta. A bolinha cheia é o começo do cabo, o anel é o fim e os números são a ordem.</figcaption></figure>
@@ -244,31 +243,31 @@ body{font-size:11pt}main{max-width:none;padding:0}h2{break-before:page;border:0;
   <h3>Os desenhos de caminho do cabo</h3>
   <figure><img src="img/b-icones.jpg" alt="Ícones de caminho do cabo e de ordem das portas" loading="lazy"><figcaption>Passe o mouse sobre um desenho (ou toque nele) para ler a frase que o explica.</figcaption></figure>
   <ul>
-    <li><b>1. Caminho do cabo (verde = início, ○ fim)</b>: de que canto o cabo entra na porta e se anda por coluna ou por linha.</li>
-    <li><b>2. Onde entra o próximo cabo</b>: a ordem das portas. Os números 1 a 4 mostram os quatro primeiros cabos.</li>
-    <li><b>Sobe e desce</b>: cada faixa volta no sentido contrário (serpentina). <b>Zigzag</b>: cada faixa recomeça do mesmo lado.</li>
-    <li>Com <b>Aplicar na hora</b> marcado, trocar um desenho já refaz o cabeamento automático. Cabos mexidos à mão só mudam se você tocar em <b>Cabear</b>.</li>
+    <li><b>Caminho do cabo</b>: a bolinha azul é o começo e a laranja é o fim. À esquerda, por linha; à direita, por coluna. Em cima, sobe e desce (serpentina); embaixo, zigzag.</li>
+    <li><b>Onde entra o próximo cabo</b>: a ordem das portas. Os números 1 a 4 mostram os quatro primeiros cabos; o 4, em laranja, abre a fileira seguinte. Escolha <b>Sobe e desce</b> ou <b>Zigzag</b> acima dos desenhos.</li>
+    <li>Escolher um desenho já refaz o cabeamento. Cabos mexidos à mão só mudam se você tocar em <b>Cabear</b>.</li>
   </ul>
-  <p>Em <b>Avançado</b> há <b>Respeitar painéis</b> (nenhuma porta passa de um painel para outro) e <b>Cabo pode pular vão de até (m)</b>.</p>
+  <p>Em <b>8 bits · 60 Hz</b>, no alto, há também <b>Free Topology</b> (conta na carga das portas só os gabinetes que existem; VX400, VX1000 e VX2000 Pro). A capacidade do processador continua sendo a do retângulo da tela e acompanha a taxa: a 50 Hz cabe mais do que a 60 Hz, <b>Respeitar painéis</b> (nenhuma porta passa de um painel para outro) e <b>Cabo pode pular vão de até (m)</b>.</p>
+  <p>No card <b>Canvas</b>, <b>Match Screen</b> ajusta o canvas ao tamanho dos painéis e <b>Restaurar</b> volta ao padrão.</p>
 
   <h3>Mexer em um painel só</h3>
   <p>Com mais de um painel, toque no painel no desenho, ou no nome dele embaixo. Ele fica em foco: <b>Cabear</b> muda só ele. Toque em <b>Todos</b> para voltar.</p>
 
   <h3>Traçar à mão</h3>
   <ol class="passos">
-    <li>Na aba <b>Portas</b>, escolha a porta ou toque em <b>+ Nova porta</b>.</li>
+    <li>Embaixo do desenho, toque na porta ou em <b>+</b> para criar uma.</li>
     <li>Ligue o lápis (<b>Traçar à mão</b>), no alto à direita.</li>
     <li>Toque ou arraste sobre os gabinetes, na ordem em que o cabo passa.</li>
     <li>Ao terminar, desligue o lápis.</li>
   </ol>
   <p>Toque no último gabinete para desfazer. Toque num gabinete anterior para cortar o cabo ali. No celular ou tablet, use dois dedos para mover e dar zoom.</p>
   <table>
-    <tr><th>Aba Portas</th><th>O que faz</th></tr>
+    <tr><th>Ações da porta</th><th>O que faz</th></tr>
     <tr><td><b>Nome</b></td><td>Renomeia a porta selecionada.</td></tr>
-    <tr><td><b>Desfazer último</b></td><td>Tira o último gabinete da rota.</td></tr>
     <tr><td><b>Inverter</b></td><td>O começo do cabo vira o fim.</td></tr>
-    <tr><td><b>Limpar rota</b> / <b>Limpar tudo</b></td><td>Esvazia esta porta / todas as portas.</td></tr>
-    <tr><td><b>⋯</b></td><td><b>Travar porta</b> (o cabeamento automático não mexe nela), <b>Juntar</b>, <b>Mover cadeia</b> e <b>Excluir porta</b>.</td></tr>
+    <tr><td><b>Limpar rota</b></td><td>Esvazia esta porta.</td></tr>
+    <tr><td><b>Travar porta</b></td><td>O cabeamento automático não mexe nela.</td></tr>
+    <tr><td><b>⋯</b></td><td><b>Desfazer último</b>, <b>Juntar</b>, <b>Mover cadeia</b>, <b>Excluir porta</b> e <b>Limpar tudo</b>.</td></tr>
   </table>
 
   <h3>Botões do alto</h3>
@@ -283,7 +282,7 @@ body{font-size:11pt}main{max-width:none;padding:0}h2{break-before:page;border:0;
   <p><b>Bits</b> é a profundidade de cor. <b>Hz</b> é quantos quadros por segundo. Quanto maiores os dois, menos pixels cabem em cada porta. A 60 Hz, o app usa 655.360 pixels por porta em 8 bits e 327.680 em 10 bits.</p>
   <p>O campo <b>px/porta (60 Hz)</b> fica em automático. Preencha só se o seu equipamento pedir outro valor. Na série H, o app usa o menor entre esse valor e o da ficha.</p>
   <p>Se a mudança fizer alguma porta passar do limite, o app avisa antes de gravar. Escolha <b>Aplicar mesmo assim</b> ou <b>Cancelar</b>. Em <b>Mais opções de sinal</b> você aplica a configuração a uma Screen só e muda o ponto do alerta.</p>
-  <p class="dica"><b>Importante:</b> a conta de uma porta usa o retângulo inteiro que envolve os gabinetes dela, e não só a soma dos gabinetes.</p>
+  <p class="dica"><b>Importante:</b> a conta de uma porta usa o retângulo inteiro que envolve os gabinetes dela. Só com <b>Free Topology</b> ligado vale a soma dos gabinetes.</p>
 
   <h3>OK, Alerta e Excede</h3>
   <table>
@@ -300,7 +299,7 @@ body{font-size:11pt}main{max-width:none;padding:0}h2{break-before:page;border:0;
   <p class="atencao"><b>Atenção:</b> depois de recabear, confira se o total de portas ainda cabe no processador. O app avisa se não couber.</p>
 
   <h3>Carga e backup</h3>
-  <p>A aba <b>Carga e backup</b> mostra quantas portas de cada processador estão em uso e quantas estão livres. Ali você também troca o processador da Screen e escolhe o backup.</p>
+  <p>A seção <b>Carga e backup</b>, no fim do painel, mostra quantas portas de cada processador estão em uso e quantas estão livres. Ali você também troca o processador da Screen e escolhe o backup.</p>
   <table>
     <tr><th>Backup de porta</th><th>O que acontece</th></tr>
     <tr><td><b>Sem backup de porta</b></td><td>Um cabo com defeito apaga parte da tela.</td></tr>
@@ -318,7 +317,7 @@ body{font-size:11pt}main{max-width:none;padding:0}h2{break-before:page;border:0;
     <li>Arraste o painel. Você pode mudar o <b>Passo</b> e usar o <b>Ímã</b>, que encosta nas bordas.</li>
     <li>Para um valor exato, toque no painel e digite <b>X no canvas (px)</b> e <b>Y no canvas (px)</b>.</li>
   </ol>
-  <p>Contorno vermelho tracejado quer dizer painéis sobrepostos. Se algum ficar fora do canvas, aparece <b>Trazer para dentro</b>. Para mudar o tamanho do canvas, toque em <b>Canvas</b>, escolha ou digite a medida e toque em <b>Aplicar</b>.</p>
+  <p>Contorno vermelho tracejado quer dizer painéis sobrepostos. Se algum ficar fora do canvas, aparece <b>Trazer para dentro</b>. Para mudar o tamanho do canvas, use o card <b>Canvas</b> à direita: escolha a resolução, digite a medida ou toque em <b>Match Screen</b>. O card mostra a taxa máxima que o processador aguenta nesse tamanho.</p>
 
   <h3>Criar uma Screen e ligar ao processador</h3>
   <ol class="passos">
@@ -330,14 +329,13 @@ body{font-size:11pt}main{max-width:none;padding:0}h2{break-before:page;border:0;
   <p>Com uma Screen selecionada e <b>Mover screen inteira</b> ligado, arrastar um painel dela leva todos (com <b>Mover</b> ligado). <b>Excluir screen</b> não apaga os painéis: eles ficam sem Screen.</p>
   <figure><img src="img/b-festival.jpg" alt="Canvas do modelo de festival com várias Screens" loading="lazy"><figcaption>Num festival há várias Screens, cada uma com contorno tracejado e nome. Os botões no alto à direita filtram uma por vez.</figcaption></figure>
 
-  <h3>Mapa de pixels, Entrada e Saída</h3>
+  <h3>4 · Mapa de pixels: Entrada e Saída</h3>
   <table>
     <tr><th>Vista</th><th>Para que serve</th></tr>
-    <tr><td><b>Mapa de pixels</b></td><td>Onde você arruma os painéis no canvas.</td></tr>
     <tr><td><b>Entrada</b></td><td>Os painéis como o público vê. É nessa imagem que o conteúdo é feito.</td></tr>
     <tr><td><b>Saída</b></td><td>O canvas que vai para o processador.</td></tr>
   </table>
-  <p>Em <b>Entrada</b> e <b>Saída</b> você escolhe uma imagem de teste (por exemplo, <b>Mapa de gabinetes</b>) e vê a posição de cada região. <b>Copiar regiões</b> copia essas medidas como texto, útil para quem prepara o vídeo.</p>
+  <p>Em <b>Entrada</b> e <b>Saída</b> você escolhe uma imagem de teste (por exemplo, <b>Mapa de gabinetes</b>) e vê a posição de cada região. À direita, a aba <b>Imagem</b> tem o modelo, os painéis, <b>Montar</b> e <b>Estilo</b>, e a aba <b>Cores dos painéis</b> tem a posição e a cor de cada um. No alto à direita, <b>Exportar</b> reúne o PNG, o CSV, o pacote do Resolume e Copiar regiões. <b>Copiar regiões</b> copia essas medidas como texto, útil para quem prepara o vídeo.</p>
 </section>
 
 <section id="hub">

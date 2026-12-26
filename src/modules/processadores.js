@@ -256,11 +256,13 @@ export function usoDosProcessadores(instancias, telas, opcoes) {
     var u = uso[id], r = u.proc, probs = [];
     if (u.usadas > r.uteis) probs.push({ nivel: "erro", texto: u.usadas + " portas em uso" + (u.backup ? " (" + u.backup + " de backup)" : "") + ", o processador tem " + r.uteis + (r.reserva ? " (" + r.reserva + " de reserva)" : "") + "." });
     else if (u.min > r.uteis) probs.push({ nivel: "erro", texto: "Precisa de pelo menos " + u.min + " portas pela área, o processador tem " + r.uteis + (r.reserva ? " (" + r.reserva + " de reserva)" : "") + "." });
-    if (u.area > r.capacidade) probs.push({ nivel: "erro", texto: "O retângulo da tela tem " + u.area + " px, acima da capacidade de " + r.capacidade + " px." });
+    // VX: a capacidade da ficha é a 60 Hz e acompanha a taxa (conferido no Unico: 5120 × 2688 passa a 50 Hz e não a 60)
+    var hz = r.pxPorta || !u.hz.length ? 60 : Math.max.apply(null, u.hz), teto = Math.round(r.capacidade * 60 / hz);
+    if (u.area > teto) probs.push({ nivel: "erro", texto: "O retângulo da tela tem " + u.area + " px, acima da capacidade de " + teto + " px a " + hz + " Hz." + (!r.pxPorta ? " Cabe com " + Math.floor(r.capacidade * 60 / u.area) + " Hz ou menos." : "") });
     if (r.maxW && u.w > r.maxW) probs.push({ nivel: "erro", texto: "Largura de " + u.w + " px, acima do máximo de " + r.maxW + " px." });
     if (r.maxH && u.h > r.maxH) probs.push({ nivel: "erro", texto: "Altura de " + u.h + " px, acima do máximo de " + r.maxH + " px." });
     probs = probs.concat(verificarEntradas(r, opcoes)).concat(fluxoDasEntradas(r, { hzTelas: u.hz }).problemas);
-    return { id: id, nome: r.nome, descricao: r.descricao, screens: u.screens, usadas: u.usadas, backup: u.backup, min: u.min, uteis: r.uteis, portas: r.portas, reserva: r.reserva, area: u.area, capacidade: r.capacidade, livres: Math.max(0, r.uteis - u.usadas), problemas: probs };
+    return { id: id, nome: r.nome, descricao: r.descricao, screens: u.screens, usadas: u.usadas, backup: u.backup, min: u.min, uteis: r.uteis, portas: r.portas, reserva: r.reserva, area: u.area, hz: hz, hzMax: !r.pxPorta && u.area ? Math.floor(r.capacidade * 60 / u.area) : 0, capacidade: teto, livres: Math.max(0, r.uteis - u.usadas), problemas: probs };
   });
 }
 

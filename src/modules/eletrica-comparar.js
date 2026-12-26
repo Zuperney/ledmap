@@ -156,7 +156,7 @@ function entender() {
   }
   function atualizar() {
     var p = parte || doPalco, S = regime === "pico" ? dados.pico : dados.trab;
-    saidas.forEach(function (s, i) { s[0].value = Math.round(p[i] * 100); s[1].textContent = Math.round(p[i] * 100) + "%"; });
+    saidas.forEach(function (s, i) { s[0].value = Math.round(p[i] * 100); s[0].style.setProperty("--p", s[0].value + "%"); s[1].textContent = Math.round(p[i] * 100) + "%"; });
     var c = correntes(lig, S, p), eq = correntes(lig, S, iguais(lig)), teto = S / 220;
     var itens = c.linhas.map(function (v, i) { return { v: v, nome: "Fase " + c.nomes[i], cor: cor(c.nomes[i]) }; });
     if (c.neutro != null) itens.push({ v: c.neutro, nome: "Neutro", cor: COR.N });

@@ -34,10 +34,10 @@ function comandos() {
   return [
     { t: "Ir para Projeto", k: "etapa", f: function () { showTab("p"); } },
     { t: "Ir para Palco", k: "etapa", f: function () { showTab("m"); } },
-    { t: "Ir para Sinal: Screen (mapa de pixels)", k: "etapa", f: function () { showTab("c"); } },
+    { t: "Ir para Sinal: Screens", k: "etapa", f: function () { showTab("c"); } },
     { t: "Ir para Sinal: Processador", k: "etapa processadores novastar", f: function () { showTab("o"); } },
     { t: "Ir para Sinal: Endereçamento", k: "etapa cabeamento cabos portas", f: function () { showTab("k"); } },
-    { t: "Ir para Sinal: Composição", k: "etapa", f: function () { showTab("n"); } },
+    { t: "Ir para Sinal: Mapa de pixels (Entrada e Saída)", k: "etapa", f: function () { showTab("n"); } },
     { t: "Ir para Hub", k: "etapa fluxo fontes conversor fibra", f: function () { showTab("h"); } },
     { t: "Ir para Energia", k: "etapa elétrica", f: function () { showTab("e"); } },
     { t: "Ir para Documentos", k: "etapa entrega caderno relatório pranchas etiquetas", f: function () { showTab("r"); } },

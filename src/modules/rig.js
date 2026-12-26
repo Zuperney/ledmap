@@ -98,8 +98,9 @@ export function statM() {
   if (vazio) vazio.hidden = !!tiles.length;
   if (!tiles.length) { document.getElementById("stat-m").textContent = "Sem painéis"; return; }
   var c = caixaDe(tiles, vistaM), V = VISTAS[vistaM];
-  document.getElementById("stat-m").innerHTML = "<b>" + V.nome + "</b> (" + LEGENDA[vistaM] + ") · conjunto <b>" + fmt(c.u1 - c.u0) + " m</b> de " + (V.h === "X" ? "largura" : "fundo") + " × <b>" + fmt(c.v1 - c.v0) + " m</b> de " + V.vt +
-    (nb ? ' · <span class="warn">' + nb + " painéis sobrepostos</span>" : "");
+  var el = document.getElementById("stat-m");
+  el.innerHTML = "conjunto <b>" + fmt(c.u1 - c.u0) + " × " + fmt(c.v1 - c.v0) + " m</b>" + (nb ? ' · <span class="warn">' + nb + " painéis sobrepostos</span>" : "");
+  el.title = V.nome + " (" + LEGENDA[vistaM] + "): " + (V.h === "X" ? "largura" : "fundo") + " × " + V.vt;
 }
 
 // contorno tracejado de cada grupo de painel, com nome e medida do conjunto (na vista)

@@ -14,7 +14,7 @@ const $ = function (id) { return document.getElementById(id); };
 const NOME_ESTRATEGIA = { continuo: "Menos portas", linha: "Linha", coluna: "Coluna", bloco: "Bloco" };
 
 // Assistente de distribuição: tabela das quatro estratégias com a recomendada marcada. Comparar não muda nada; o clique no
-// nome escolhe a estratégia e, com "Aplicar na hora", já recabeia (como os cartões da estratégia).
+// nome escolhe a estratégia e, já recabeia (como os cartões da estratégia).
 function mostrarComparacao(r) {
     var box = $("ka-comp-res");
     box.textContent = "";
@@ -84,6 +84,7 @@ function desenharFoco() {
 
 function preencherAuto() {
     desenharFoco();
+    $("ka-livre").checked = !!autoState().livre;
     $("ka-canto").value = autoState().corner;
     $("ka-sentido").value = autoState().routing;
     $("ka-ordem").value = autoState().ordem;
@@ -112,7 +113,7 @@ function lerMarcas() { try { var l = JSON.parse(localStorage.getItem(MARCAS)); r
 function ehAuto(id, marcas) { var m = marcaPainel(ports, routes, id); return !m || marcas.indexOf(m) >= 0; }
 function alvos() { var f = focoState(); return tiles.map(function (t) { return t.id; }).filter(function (id) { return !f || id === f; }); }
 
-// cabeia o painel em foco (ou todos) com a configuração atual (o botão Cabear e o "Aplicar na hora" usam a mesma função).
+// cabeia o painel em foco (ou todos) com a configuração atual (o botão Cabear e a escolha de um ícone usam a mesma função).
 // soOrdem = o clique foi em "Onde entra o próximo cabo"
 function cabear(soOrdem) {
   // uma porta pode atravessar painéis: recabear um muda a marca do vizinho, que continua automático se já era
@@ -130,11 +131,10 @@ function cabear(soOrdem) {
 }
 // há cabo no que vai ser mudado? (o painel em foco, ou qualquer um)
 function temRotas() { var f = focoState(); return ports.some(function (p) { return (routes[p.id] || []).some(function (k) { return !f || k.indexOf(f + ":") === 0; }); }); }
-// escolheu um ícone ou cartão: com portas já criadas e "Aplicar na hora" ligado, recabeia
-function aplicarSeVivo(soOrdem) {
-  if (!$("ka-live").checked) return;
-  // só recabeia se já há gabinete numa porta (portas vazias recém-criadas não contam)
-  if (!temRotas()) return;
+// toda escolha reflete no desenho na hora
+function aplicarSeVivo(soOrdem, soComCabo) {
+  // ajustes do sinal não criam cabo do nada; escolher um ícone cria
+  if (soComCabo && !temRotas()) return;
   // cabos feitos ou mexidos à mão não se apagam sozinhos
   var marcas = lerMarcas();
   if (!alvos().every(function (id) { return ehAuto(id, marcas); })) { kmsg("Não mexi nos cabos, porque podem ter sido feitos à mão. Para aplicar a escolha, clique em Cabear (Ctrl+Z desfaz).", "ok"); return; }
@@ -182,125 +182,124 @@ function ehZigzag() { return /-z$/.test($("ka-sentido").value); }
 function svgEl(tag, at, pai) { var e = document.createElementNS("http://www.w3.org/2000/svg", tag); for (var k in at) e.setAttribute(k, at[k]); if (pai) pai.appendChild(e); return e; }
 function icone(vb) { return svgEl("svg", { viewBox: vb, "aria-hidden": "true" }); }
 
-// desenho do usuário: bloco 3 × 3, cantos de fora arredondados, com os cabos 1 a 4 coloridos (é a sequência que mostra o sentido)
-function quadrado(cx, cy, x, y) {
-  var r = 2, tl = !x && !y ? r : 0, tr = x === 2 && !y ? r : 0, br = x === 2 && y === 2 ? r : 0, bl = !x && y === 2 ? r : 0;
-  return "M" + (cx + tl) + " " + cy + "h" + (10 - tl - tr) + "q" + tr + " 0 " + tr + " " + tr + "v" + (10 - tr - br) + "q0 " + br + " " + -br + " " + br +
-    "h" + -(10 - br - bl) + "q" + -bl + " 0 " + -bl + " " + -bl + "v" + -(10 - bl - tl) + "q0 " + -tl + " " + tl + " " + -tl + "z";
-}
-function iconeOrdem(o, canto) {
-  var svg = icone("0 0 32 32"), portas = [], x, y;
-  for (y = 0; y < 3; y++) for (x = 0; x < 3; x++) portas.push([{ x: x, y: y }]);
-  var ordem = ordemPortas(portas, esquemaDe(o.split("-")[0], /serp/.test(o), canto));
-  ordem.forEach(function (p, i) {
-    svgEl("path", { d: quadrado(p[0].x * 11, p[0].y * 11, p[0].x, p[0].y), "class": "tp-q" + (i < 4 ? " n" + (i + 1) : "") }, svg);
-  });
-  // o trajeto inteiro, por cima dos blocos: dá a direção, e nos mesmo-lado mostra a volta ao começo
-  svgEl("polyline", { points: ordem.map(function (p) { return (p[0].x * 11 + 5) + "," + (p[0].y * 11 + 5); }).join(" "), "class": "tp-trajeto" }, svg);
-  ordem.slice(0, 4).forEach(function (p, i) {
-    var cx = p[0].x * 11 + 5, cy = p[0].y * 11 + 5;
-    svgEl("circle", { cx: cx, cy: cy, r: 3.8, "class": "tp-q n" + (i + 1) }, svg);
-    svgEl("text", { x: cx, y: cy + 3, "class": "tp-num" }, svg).textContent = i + 1;
-  });
+// ícones no estilo do Quick Topo do Unico: a linha do cabo num bloco 3 × 3, azul onde começa e laranja onde termina.
+// Os pontos saem das mesmas funções que cabeiam (ordemPortas, snake), então mostram o que de fato acontece
+function quickTopo(cels, curvo) {
+  var svg = icone("0 0 24 24"), pts = cels.map(function (c) { return [5 + c.x * 7, 5 + c.y * 7]; }), d = "M" + pts[0];
+  function ate(a, b, r) { var dx = b[0] - a[0], dy = b[1] - a[1], n = Math.hypot(dx, dy) || 1; return [a[0] + dx * r / n, a[1] + dy * r / n]; }
+  for (var i = 1; i < pts.length; i++) {
+    var p = pts[i], a = pts[i - 1], b = pts[i + 1];
+    var reto = !b || (p[0] - a[0]) * (b[1] - p[1]) === (p[1] - a[1]) * (b[0] - p[0]);
+    d += !curvo || reto ? "L" + p : "L" + ate(p, a, 3.5) + "Q" + p + " " + ate(p, b, 3.5);
+  }
+  svgEl("path", { d: d, "class": "qt-l" }, svg);
+  [[pts[0], "qt-ini"], [pts[pts.length - 1], "qt-fim"]].forEach(function (q) { svgEl("circle", { cx: q[0][0], cy: q[0][1], r: 2.6, "class": q[1] }, svg); });
   return svg;
 }
-// o mesmo bloco, com o caminho dentro da porta: começa no gabinete verde e termina no círculo
-function iconeCaminho(routing, corner) {
-  var svg = icone("0 0 32 32"), cels = [], x, y;
-  for (y = 0; y < 3; y++) for (x = 0; x < 3; x++) cels.push({ x: x, y: y });
-  var p = snake(cels, routing, corner);
-  p.forEach(function (c, i) { svgEl("path", { d: quadrado(c.x * 11, c.y * 11, c.x, c.y), "class": "tp-q" + (i ? "" : " n1") }, svg); });
-  svgEl("polyline", { points: p.map(function (c) { return (c.x * 11 + 5) + "," + (c.y * 11 + 5); }).join(" "), "class": "tp-trajeto" }, svg);
-  svgEl("circle", { cx: p[p.length - 1].x * 11 + 5, cy: p[p.length - 1].y * 11 + 5, r: 2.8, "class": "tp-fim" }, svg);
-  return svg;
-}
+function bloco3() { var c = [], x, y; for (y = 0; y < 3; y++) for (x = 0; x < 3; x++) c.push({ x: x, y: y }); return c; }
 
-// onde entra o próximo cabo: por coluna (em cima) ou por linha (embaixo), a partir de cada canto. [eixo, canto]
-var ORDENS = [];
-["col", "row"].forEach(function (eixo) { ["bl", "br", "tl", "tr"].forEach(function (c) { ORDENS.push([eixo, c]); }); });
-function cantoOrdem() { return $("ka-ordem-canto").value || $("ka-canto").value; }
-function ehSerp() { return /serp/.test($("ka-ordem").value); }
-function escolherOrdem(ordem, canto) {
-  $("ka-ordem-canto").value = canto; $("ka-ordem").value = ordem;
-  $("ka-ordem").dispatchEvent(new Event("change", { bubbles: true }));
-  marcarOrdem(); aplicarSeVivo(true);
+// as 16 opções, na ordem da grade: em cima sobe e desce, embaixo zigzag; à esquerda por linha, à direita por coluna
+var QT_CANTOS = ["bl", "tl", "br", "tr"];
+function opcoes(linha, coluna) {
+  var out = [];
+  [false, true].forEach(function (z) { [linha, coluna].forEach(function (eixo) { QT_CANTOS.forEach(function (c) { out.push([eixo, c, z]); }); }); });
+  return out;
 }
-function desenharOrdem() {
-  var box = $("ka-ordem-ic");
+var CAMINHOS = opcoes("zigzag", "updown"), ORDENS = [];
+["row", "col"].forEach(function (eixo) { [false, true].forEach(function (z) { QT_CANTOS.forEach(function (c) { ORDENS.push([eixo, c, z]); }); }); });
+function montarGrade(box, itens, escolher, marcar, desc) {
   if (box.children.length) return;
-  ORDENS.forEach(function (it) {
+  itens.forEach(function (it, i) {
+    if (i === 4) box.appendChild(document.createElement("i")).className = "qt-div";
     var b = document.createElement("button"); b.type = "button"; b.className = "ktp"; b.setAttribute("role", "radio");
-    b.addEventListener("click", function () { escolherOrdem(it[0] + (ehSerp() ? "-serp" : ""), it[1]); });
-    ["mouseenter", "focus"].forEach(function (ev) { b.addEventListener(ev, function () { $("ka-ordem-desc").textContent = b.title; }); });
-    ["mouseleave", "blur"].forEach(function (ev) { b.addEventListener(ev, function () { marcarOrdem(); }); });
+    b.addEventListener("click", function () { escolher(it); });
+    ["mouseenter", "focus"].forEach(function (ev) { b.addEventListener(ev, function () { $(desc).textContent = b.title; }); });
+    ["mouseleave", "blur"].forEach(function (ev) { b.addEventListener(ev, function () { marcar(); }); });
     box.appendChild(b);
   });
   ligarSetas(box, ".ktp");
-  Array.prototype.forEach.call($("ka-ordem-modo").children, function (b) {
-    b.addEventListener("click", function () { escolherOrdem($("ka-ordem").value.split("-")[0] + (b.getAttribute("data-z") === "0" ? "-serp" : ""), cantoOrdem()); });
-  });
-  ligarSetas($("ka-ordem-modo"), ".btn");
+}
+
+// onde entra o próximo cabo: [eixo, canto, zigzag]
+function cantoOrdem() { return $("ka-ordem-canto").value || $("ka-canto").value; }
+function escolherOrdem(it) {
+  var ordem = it[0] + (it[2] ? "" : "-serp");
+  $("ka-ordem-canto").value = it[1]; $("ka-ordem").value = ordem;
+  $("ka-ordem").dispatchEvent(new Event("change", { bubbles: true }));
+  marcarOrdem(); aplicarSeVivo(true);
+}
+// 3 × 3 cabos numerados: 1, 2 e 3 em azul, o 4 em laranja mostra onde entra a fileira seguinte
+function iconeOrdem(ordem) {
+  var svg = icone("0 0 32 32");
+  ordem.forEach(function (c, i) { svgEl("rect", { x: c.x * 11.5, y: c.y * 11.5, width: 9, height: 9, rx: 2, "class": "qo-c" + (i < 4 ? " n" + (i + 1) : "") }, svg); });
+  // caminho sutil por todos os quadrados, por baixo dos números: mostra para onde a entrada anda e onde ela volta
+  var quatro = ordem.slice(0, 4);
+  svgEl("polyline", { points: ordem.map(function (c) { return (c.x * 11.5 + 4.5) + "," + (c.y * 11.5 + 4.5); }).join(" "), "class": "qo-l" }, svg);
+  quatro.forEach(function (c, i) { svgEl("text", { x: c.x * 11.5 + 4.5, y: c.y * 11.5 + 7.2, "class": "qo-n" + (i < 3 ? "" : " n4") }, svg).textContent = i + 1; });
+  return svg;
+}
+function desenharOrdem() {
+  var box = $("ka-ordem-ic");
+  if (!box.children.length) {
+    ORDENS.forEach(function (it, i) {
+      if (i % 8 === 0) { var t = document.createElement("span"); t.className = "qo-t"; t.textContent = i ? "Por coluna" : "Por linha"; box.appendChild(t); }
+      var b = document.createElement("button"); b.type = "button"; b.className = "ktp"; b.setAttribute("role", "radio");
+      b.addEventListener("click", function () { escolherOrdem(it); });
+      ["mouseenter", "focus"].forEach(function (ev) { b.addEventListener(ev, function () { $("ka-ordem-desc").textContent = b.title; }); });
+      ["mouseleave", "blur"].forEach(function (ev) { b.addEventListener(ev, function () { marcarOrdem(); }); });
+      var cels = bloco3(), portas = cels.map(function (c) { return [c]; });
+      b.appendChild(iconeOrdem(ordemPortas(portas, esquemaDe(it[0], !it[2], it[1])).map(function (p) { return p[0]; })));
+      box.appendChild(b);
+    });
+    ligarSetas(box, ".ktp:not([hidden])");
+    // o alternador mantém o eixo e o canto e troca só o jeito de voltar
+    Array.prototype.forEach.call($("ka-ordem-modo").children, function (b) {
+      b.addEventListener("click", function () { escolherOrdem([$("ka-ordem").value.split("-")[0], cantoOrdem(), b.getAttribute("data-z") === "1"]); });
+    });
+    ligarSetas($("ka-ordem-modo"), ".btn");
+  }
 }
 function marcarOrdem() {
-  var serp = ehSerp(), eixo = $("ka-ordem").value.split("-")[0], canto = cantoOrdem();
+  var serp = /serp/.test($("ka-ordem").value), eixo = $("ka-ordem").value.split("-")[0], canto = cantoOrdem();
+  var bs = $("ka-ordem-ic").querySelectorAll(".ktp");
   Array.prototype.forEach.call($("ka-ordem-modo").children, function (b) {
     var on = (b.getAttribute("data-z") === "0") === serp;
     b.setAttribute("aria-checked", String(on)); b.classList.toggle("on", on);
   });
   ORDENS.forEach(function (it, i) {
-    var b = $("ka-ordem-ic").children[i], on = it[0] === eixo && it[1] === canto, v = it[0] + (serp ? "-serp" : "");
-    var s = sentidos(it[1]), frase = it[0] === "col" ? s[serp ? 0 : 3] : s[serp ? 1 : 2];
+    var b = bs[i], on = it[0] === eixo && it[1] === canto && it[2] !== serp;
+    var s = sentidos(it[1]), frase = it[0] === "col" ? s[it[2] ? 3 : 0] : s[it[2] ? 2 : 1];
+    b.hidden = it[2] === serp; // só o modo escolhido
     b.setAttribute("aria-checked", String(on)); b.classList.toggle("on", on);
-    b.setAttribute("aria-label", "Primeiro cabo " + CANTOS[it[1]] + ", por " + (it[0] === "col" ? "coluna" : "linha"));
     b.title = "Primeiro cabo " + CANTOS[it[1]] + ": " + frase;
-    if (b.getAttribute("data-v") !== v) { b.setAttribute("data-v", v); b.textContent = ""; b.appendChild(iconeOrdem(v, it[1])); }
+    b.setAttribute("aria-label", b.title);
     if (on) $("ka-ordem-desc").textContent = b.title;
   });
 }
 // o select muda por programa: um "change" só grava tudo (o ouvinte lê os dois valores)
-function escolherCaminho(routing, corner) {
-  $("ka-canto").value = corner; $("ka-sentido").value = routing;
+function escolherCaminho(it) {
+  $("ka-canto").value = it[1]; $("ka-sentido").value = it[0] + (it[2] ? "-z" : "");
   $("ka-sentido").dispatchEvent(new Event("change", { bubbles: true }));
   marcarTopo(); marcarOrdem(); aplicarSeVivo();
 }
 function desenharTopo() {
   var box = $("ka-topo");
-  if (box.children.length) return;
-  CAMINHOS.forEach(function (it) {
-    var b = document.createElement("button"); b.type = "button"; b.className = "ktp"; b.setAttribute("role", "radio");
-    b.addEventListener("click", function () { escolherCaminho(it[0] + (ehZigzag() ? "-z" : ""), it[1]); });
-    ["mouseenter", "focus"].forEach(function (ev) { b.addEventListener(ev, function () { $("ka-topo-desc").textContent = b.title; }); });
-    ["mouseleave", "blur"].forEach(function (ev) { b.addEventListener(ev, function () { marcarTopo(); }); });
-    box.appendChild(b);
+  montarGrade(box, CAMINHOS, escolherCaminho, marcarTopo, "ka-topo-desc");
+  var bs = box.querySelectorAll(".ktp");
+  CAMINHOS.forEach(function (it, i) {
+    if (!bs[i].firstChild) bs[i].appendChild(quickTopo(snake(bloco3(), it[0] + (it[2] ? "-z" : ""), it[1]), !it[2]));
   });
-  ligarSetas(box, ".ktp");
-  Array.prototype.forEach.call($("ka-modo").children, function (b) {
-    b.addEventListener("click", function () { escolherCaminho($("ka-sentido").value.replace("-z", "") + (b.getAttribute("data-z") === "1" ? "-z" : ""), $("ka-canto").value); });
-  });
-  ligarSetas($("ka-modo"), ".btn");
 }
 function marcarTopo() {
-  var z = ehZigzag(), atual = $("ka-sentido").value.replace("-z", ""), canto = $("ka-canto").value;
-  Array.prototype.forEach.call($("ka-modo").children, function (b) {
-    var on = (b.getAttribute("data-z") === "1") === z;
-    b.setAttribute("aria-checked", String(on)); b.classList.toggle("on", on);
-  });
+  var v = $("ka-sentido").value, canto = $("ka-canto").value, bs = $("ka-topo").querySelectorAll(".ktp");
   CAMINHOS.forEach(function (it, i) {
-    var b = $("ka-topo").children[i], on = it[0] === atual && it[1] === canto, v = it[0] + (z ? "-z" : "");
-    var s = sentidos(it[1]), frase = it[0] === "updown" ? s[z ? 3 : 0] : s[z ? 2 : 1];
+    var b = bs[i], on = it[0] + (it[2] ? "-z" : "") === v && it[1] === canto;
+    var s = sentidos(it[1]), frase = it[0] === "updown" ? s[it[2] ? 3 : 0] : s[it[2] ? 2 : 1];
     b.setAttribute("aria-checked", String(on)); b.classList.toggle("on", on);
-    b.setAttribute("aria-label", "Entra " + CANTOS[it[1]] + ", por " + (it[0] === "updown" ? "coluna" : "linha"));
     b.title = "Entra " + CANTOS[it[1]] + ": " + frase;
-    // só redesenha quando o modo muda (ver marcarGrupo)
-    if (b.getAttribute("data-v") !== v) { b.setAttribute("data-v", v); b.textContent = ""; b.appendChild(iconeCaminho(v, it[1])); }
+    b.setAttribute("aria-label", b.title);
     if (on) $("ka-topo-desc").textContent = b.title;
   });
-}
-
-// abas internas do painel (Portas, Processadores, Cabear automático)
-export function abrirSecaoCabeamento(nome) {
-  Array.prototype.forEach.call(document.querySelectorAll("#view-k .ktab"), function (b) { b.setAttribute("aria-selected", String(b.getAttribute("data-kt") === nome)); });
-  Array.prototype.forEach.call(document.querySelectorAll("#view-k .kpane"), function (p) { p.hidden = p.id !== "kp-" + nome; });
 }
 
 function preencherEscopo() {
@@ -443,25 +442,20 @@ export function init() {
   $("ks-genlock").addEventListener("change", function (e) { setGenlock(e.target.checked); });
   $("ks-vj").addEventListener("change", function (e) { setVJ(e.target.checked); kmsg(e.target.checked ? "Palco com VJ: cada processador precisa de programa, load-in e preview (Processadores e entradas…)." : ""); });
   $("ks-padrao").addEventListener("click", function () { setSinal(escopo, null); });
-  ["ka-canto", "ka-sentido", "ka-estrategia", "ka-ordem", "ka-ordem-canto", "ka-salto", "ka-paineis"].forEach(function (id) { $(id).addEventListener("change", function () { setAuto({ ordemCanto: $("ka-ordem-canto").value, corner: $("ka-canto").value, routing: $("ka-sentido").value, estrategia: $("ka-estrategia").value, ordem: $("ka-ordem").value, salto: $("ka-salto").value, paineis: $("ka-paineis").checked }); }); });
+  ["ka-canto", "ka-sentido", "ka-estrategia", "ka-ordem", "ka-ordem-canto", "ka-salto", "ka-paineis", "ka-livre"].forEach(function (id) { $(id).addEventListener("change", function () { setAuto({ ordemCanto: $("ka-ordem-canto").value, corner: $("ka-canto").value, routing: $("ka-sentido").value, estrategia: $("ka-estrategia").value, ordem: $("ka-ordem").value, salto: $("ka-salto").value, paineis: $("ka-paineis").checked, livre: $("ka-livre").checked }); }); });
+  ["ka-salto", "ka-paineis", "ka-livre"].forEach(function (id) { $(id).addEventListener("change", function () { aplicarSeVivo(false, true); }); });
   // a comparação vale para o escopo e a configuração de quando foi feita: mudou, some (a estratégia não conta, a comparação cobre as quatro)
-  ["ka-canto", "ka-sentido", "ka-ordem", "ka-ordem-canto", "ka-salto", "ka-paineis"].forEach(function (id) { $(id).addEventListener("change", function () { $("ka-comp-res").hidden = true; }); });
+  ["ka-canto", "ka-sentido", "ka-ordem", "ka-ordem-canto", "ka-salto", "ka-paineis", "ka-livre"].forEach(function (id) { $(id).addEventListener("change", function () { $("ka-comp-res").hidden = true; }); });
   $("ka-comp").addEventListener("click", function () { mostrarComparacao(compararEstrategias(escopoAtual())); });
   // sem rota nenhuma não há o que substituir: roda direto. Com rotas, pede o segundo clique (6 s) e o texto curto não muda a largura
   twoStep($("k-fit"), "Recabear portas cheias", "Confirmar?", cabear, { ms: 6000 });
   twoStep($("ka-go"), "Cabear", "Confirmar?", cabear, { skip: function () { return !temRotas(); }, ms: 6000 });
   $("ka-go").title = "Cabeia sozinho o painel em foco (ou todos, sem foco), com as escolhas de Cabear automático. Com rotas já feitas, pede para clicar de novo (\"Confirmar?\") e substitui as rotas; Ctrl+Z desfaz.";
-  try { $("ka-live").checked = localStorage.getItem("ledmap-cabear-vivo") !== "0"; } catch (e) {}
-  $("ka-live").addEventListener("change", function () { try { localStorage.setItem("ledmap-cabear-vivo", $("ka-live").checked ? "1" : "0"); } catch (e) {} });
-  Array.prototype.forEach.call(document.querySelectorAll("#view-k .ktab"), function (b) { b.addEventListener("click", function () { abrirSecaoCabeamento(b.getAttribute("data-kt")); }); });
   Array.prototype.forEach.call(document.querySelectorAll("#ka-cards .kest"), function (b) {
     b.addEventListener("click", function () { $("ka-estrategia").value = b.getAttribute("data-v"); $("ka-estrategia").dispatchEvent(new Event("change", { bubbles: true })); marcarEstrategia(); aplicarSeVivo(); });
   });
   $("ka-estrategia").addEventListener("change", marcarEstrategia);
   ligarSetas($("ka-cards"), ".kest");
-  var abas = document.querySelector("#view-k .ktabs");
-  Array.prototype.forEach.call(abas.querySelectorAll(".ktab"), function (b) { b.setAttribute("aria-controls", "kp-" + b.getAttribute("data-kt")); });
-  ligarSetas(abas, ".ktab");
   onSinal(atualizarSinal);
   atualizarSinal();
 }

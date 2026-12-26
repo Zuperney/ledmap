@@ -3,7 +3,7 @@ import { cabNome, cabDe, corCab } from "./gabinetes.js";
 import { histTick } from "./historico.js";
 import { chave } from "./projetos.js";
 import { makeViewer, caixaPx } from "./visor.js";
-import { snakePorTela, esquemaDe, ordemPorPainel, areaRet, cortarPorArea, cabeNaPorta, diagnostico, distribuirGrupo, ESTRATEGIAS, avaliarPlano, recomendar, minimoTeorico, numerosLivres, ordemIndiferente } from "./auto-cabos.js";
+import { snakePorTela, esquemaDe, ordemPorPainel, areaRet, cortarPorArea, cabeNaPorta, topologiaLivre, diagnostico, distribuirGrupo, ESTRATEGIAS, avaliarPlano, recomendar, minimoTeorico, numerosLivres, ordemIndiferente } from "./auto-cabos.js";
 
 function m4(v) { return Math.round(v * 10000) / 10000; }
 import { SINAL_PADRAO, MAX_PORTAS_PADRAO, limpaSinal, limitePx, limpaMax, estadoCarga } from "./sinal.js";
@@ -210,7 +210,7 @@ export function setMaxPortas(n) { maxPortas = limpaMax(n); renderCabling(); ksav
 export function autoState() { return autoCfg; }
 function limpaAuto(c) {
     c = c || {};
-    return {
+    var out = {
       corner: ["bl", "br", "tl", "tr"].indexOf(c.corner) >= 0 ? c.corner : "bl",
       routing: ["updown", "zigzag", "updown-z", "zigzag-z"].indexOf(c.routing) >= 0 ? c.routing : "updown",
       estrategia: ["continuo", "linha", "coluna", "bloco"].indexOf(c.estrategia) >= 0 ? c.estrategia : "continuo",
@@ -220,11 +220,14 @@ function limpaAuto(c) {
       // vão máximo (m) que um cabo pode atravessar na mesma linha ou coluna; 0 = só gabinetes que se encostam
       salto: (function (v) { v = Number(v); return isFinite(v) && v > 0 ? Math.min(3, Math.round(v * 20) / 20) : 0; })(c.salto),
       // true = nenhuma porta atravessa a emenda entre dois painéis (cada painel é cabeado sozinho)
-      paineis: c.paineis === true
+      paineis: c.paineis === true,
+      livre: c.livre === true
     };
+    topologiaLivre(out.livre);
+    return out;
   }
 
-export function setAuto(c) { autoCfg = limpaAuto(c); ksave(); }
+export function setAuto(c) { var antes = !!autoCfg.livre; autoCfg = limpaAuto(c); if (antes !== autoCfg.livre) renderCabling(); ksave(); }
 function cfg_routing() { return autoCfg.routing; }
 
 // painel em foco no Endereçamento: só ele é cabeado; sem foco, todos ("")
@@ -478,6 +481,7 @@ export function renderCabling() {
     document.getElementById("k-stat").innerHTML = "<b>" + totalCab + "</b> gabinetes · <b>" + assigned + "</b> com porta · <b>" + (totalCab - assigned) + "</b> sem porta · mínimo de <b>" + resumoScreens(groups).reduce(function (a, x) { return a + x.min; }, 0) + "</b> portas" +
       (ne.alerta ? " · <b class=\"k-alerta\">" + ne.alerta + "</b> em alerta" : "") + (ne.bad ? " · <b class=\"k-excede\">" + ne.bad + "</b> acima do limite" : "");
     renderPorts(geo);
+    marcarPassos(totalCab > 0 && assigned === totalCab);
     var vz = document.getElementById("k-vazio"); if (vz) vz.hidden = tiles.length > 0;
     if (sinalHook) sinalHook();
   }
@@ -510,6 +514,20 @@ function renderLinhas(geo) {
       tg.textContent = tag;
     });
     Object.keys(linhasK).forEach(function (pid) { if (!vivas[pid]) { linhasK[pid].g.remove(); delete linhasK[pid]; } });
+  }
+
+// barra de cima: ✓ no passo do Sinal que já está pronto e o processador do projeto ao lado do Cabear
+function marcarPassos(cabeado) {
+    var ps = palcosState().processadores, feito = { o: ps.length > 0, k: cabeado };
+    Array.prototype.forEach.call(document.querySelectorAll(".modos .btn[data-modo]"), function (b) {
+      var m = b.getAttribute("data-modo"), txt = b.textContent.replace(/^(\d · |✓ )/, ""), n = { o: 1, k: 2, c: 3, n: 4 }[m];
+      b.textContent = (feito[m] ? "✓ " : n + " · ") + txt;
+      b.classList.toggle("feito", !!feito[m]);
+    });
+    // o da Screen ligada; sem ligação, o primeiro do projeto
+    var pid = groups.map(function (g) { return g.processador; }).filter(Boolean)[0];
+    var r = ps.length ? resolver(ps.filter(function (p) { return p.id === pid; })[0] || ps[0]) : null;
+    document.getElementById("k-proc").textContent = r ? r.nome + " · " + r.uteis + " portas" + (ps.length > 1 ? " · +" + (ps.length - 1) : "") : "";
   }
 
 // barra de portas no pé do desenho: um conector por porta e um "+" no fim
@@ -567,8 +585,10 @@ function renderPorts(geo) {
       ic.style.setProperty("--c", pcolor(p));
       ic.title = pname(p) + " · " + (route.length ? mt.textContent : "vazia");
       ic.setAttribute("aria-label", ic.title);
-      ic.innerHTML = '<svg viewBox="0 0 24 22" width="30" height="27" aria-hidden="true"><path d="M3 2h18v13h-4v3h-3v2h-4v-2H7v-3H3z"/></svg><b></b><i><u></u></i>';
+      ic.innerHTML = '<b></b><s></s><em></em><i><u></u></i>';
       ic.querySelector("b").textContent = p.n;
+      ic.querySelector("s").textContent = route.length;
+      ic.querySelector("em").textContent = pct + "%";
       ic.querySelector("u").style.width = Math.min(100, pct) + "%";
       ic.addEventListener("click", function () { setActivePort(pid); });
       if (bt) { bt.b.remove(); bt.ic.remove(); }

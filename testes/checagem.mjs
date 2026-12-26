@@ -10,6 +10,10 @@ const b = bancada("Checagem pré-show");
 const limpo = checagemPreShow({ margem: 90, portas: [{ nome: "Porta 1", estado: "ok", pct: 80, saltos: 0 }], semPorta: 0, screens: [{ nome: "S", usadas: 1, min: 1, max: 20 }], telas: [{ nome: "A" }], fases: [{ screen: "S", fases: [{ fase: "R", A: 10 }, { fase: "S", A: 9 }, { fase: "T", A: 9 }] }], cabosEnergia: [{ nome: "Cabo 1", pct: 50 }] });
 b.igual([limpo.erros, limpo.alertas], [0, 0], "projeto em ordem: nenhum erro nem alerta");
 
+// nada cabeado: conta como erro nos Documentos, marcado como etapa por fazer; cabeado pela metade é erro comum
+b.igual(checagemPreShow({ semPorta: 16, portas: [] }).itens.map(i => [i.nivel, !!i.falta]), [["erro", true]], "nada cabeado: falta fazer");
+b.igual(checagemPreShow({ semPorta: 3, portas: [{ nome: "Porta 1", estado: "ok", pct: 50, saltos: 0 }] }).itens.map(i => !!i.falta), [false], "cabeado pela metade: erro comum");
+
 // cada assunto vira um item, erros primeiro
 const r = checagemPreShow({
   margem: 90,

@@ -71,10 +71,10 @@ export function updateBoxes() {
     groups.forEach(function (g) {
       var mem = members(g.id);
       if (!mem.length) return;
-      var b = bbox(mem), pad = 24;
+      var b = bbox(mem), pad = 24, ek = Math.max(0.3, Math.min(1, Math.max(b.w, b.h) / 5120));
       var st = active === g.id ? " active" : (active !== null ? " dim" : "");
       el("rect", { "class": "gbox" + st, x: b.x - pad, y: b.y - pad, width: b.w + 2 * pad, height: b.h + 2 * pad }, boxes);
-      var t = el("text", { "class": "gbl" + st, x: b.x - pad, y: b.y - pad - 22, "font-size": 64 }, boxes);
+      var t = el("text", { "class": "gbl" + st, x: b.x - pad, y: b.y - pad - 12, "font-size": Math.round(56 * ek) }, boxes);
       t.textContent = gname(g);
     });
   }
