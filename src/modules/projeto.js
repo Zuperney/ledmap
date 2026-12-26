@@ -1,9 +1,9 @@
 import { ID_V1, TELAS_V1, projetoAtivo } from "./projetos.js";
 import { tiles, EXTRAS, groups, nextG, cleanExtras, mnum, save, set_EXTRAS, set_groups, set_nextG, paineis, set_paineis, limpaPaineis, painelById, podarPaineis, gabsUsados, vistaM, set_vistaM, migrarVistasAntigas, migrarTransformacoes, marcarInicio, PIN_V, CW, CH, set_canvas } from "./core.js";
-import { paraV3, palcoPlano, outrosPalcos, montarV3, limpaCanvas } from "./modelo.js";
+import { paraV3, palcoPlano, outrosPalcos, montarV3, limpaCanvas, resolverGabinetes } from "./modelo.js";
 import { limpaBackup } from "./backup.js";
 import { palcosState, guardarPalcos } from "./palcos.js";
-import { garantirGabs } from "./gabinetes.js";
+import { garantirGabs, GABINETES } from "./gabinetes.js";
 import { eletricaState, loadEletrica } from "./eletrica.js";
 import { compState, loadComp } from "./composicao.js";
 import { autoState, setAuto, sinalState, loadSinal, trechosState, loadTrechos, vjState, loadVJ, genlockState, loadGenlock, hubState, loadHub, materiaisState, loadMateriais, equipeState, loadEquipe, pdfState, loadPdf, oc, nextP, ports, routes, cellEl, activePort, applyOc, setActivePort, ksave, set_ports, set_routes, set_nextP, set_oc, set_activePort } from "./cabeamento.js";
@@ -94,7 +94,8 @@ function converterV1(o) {
 
 // Aplica um projeto v1, v2 ou v3. Tudo vira v3 (paraV3) e o app abre o palco ativo no formato plano; os outros palcos
 // ficam guardados (palcos.js). Painéis ou canvas diferentes exigem recriar o desenho: grava, recarrega e aplica de novo.
-export function applyProject(o) {
+// aba: onde reabrir se precisar recarregar (o desfazer passa a aba em que está; importar vai para a Screen)
+export function applyProject(o, aba) {
     if (o && typeof o === "object" && o.tipo === "mapa-telas-led") o = converterV1(o);
     var o3 = paraV3(o); // lança erro se não for projeto do Led Map ou se for de versão mais nova
     o = palcoPlano(o3);
@@ -127,14 +128,14 @@ export function applyProject(o) {
       } else {
         var prevEx = EXTRAS, prevCv = { w: CW, h: CH };
         set_EXTRAS(ne); set_canvas(cv); guardar();
-        if (!commitAndReload("c", pend)) { set_EXTRAS(prevEx); set_canvas(prevCv); throw new Error("Não consegui criar os painéis neste navegador."); }
+        if (!commitAndReload(aba || "c", pend)) { set_EXTRAS(prevEx); set_canvas(prevCv); throw new Error("Não consegui criar os painéis neste navegador."); }
         return "recarregando para criar os painéis…";
       }
     }
     if (cv.w !== CW || cv.h !== CH) {
       var antes = { w: CW, h: CH };
       set_canvas(cv); guardar();
-      if (!commitAndReload("c", pend)) { set_canvas(antes); throw new Error("Não consegui mudar o canvas neste navegador."); }
+      if (!commitAndReload(aba || "c", pend)) { set_canvas(antes); throw new Error("Não consegui mudar o canvas neste navegador."); }
       return "recarregando para mudar o canvas…";
     }
     var ng = [], gseen = {};
@@ -196,7 +197,7 @@ export function applyProject(o) {
     set_routes(nr);
     set_nextP(Math.max(Number(cab.proximaPorta) || 1, np.reduce(function (a, pt) { return Math.max(a, idNum(pt.id), pt.n); }, 0) + 1));
     if (!ports.length) {
-      ports.push({ id: "p" + nextP, n: nextP, name: "Porta " + nextP });
+      ports.push({ id: "p" + nextP, n: nextP, name: "P" + nextP });
       routes["p" + nextP] = [];
       (set_nextP(nextP + 1), nextP - 1);
     }
@@ -224,6 +225,16 @@ export function applyProject(o) {
     return "Painéis: " + count + " · screens: " + ng.length + " · portas: " + np.length + " · gabinetes cabeados: " + nCab + ".";
   }
 
+// Texto de um arquivo de fora (Importar, Abrir, colar): gabinete com o id de um da biblioteca e outros dados ganha id
+// novo. Só na entrada: desfazer, trocar de palco e recarregar não passam por aqui, para que uma edição feita na
+// biblioteca continue valendo no projeto aberto.
+export function conciliarGabs(txt) {
+    var o;
+    try { o = JSON.parse(txt); } catch (e) { return txt; } // quem aplica avisa que o JSON é inválido
+    var r = resolverGabinetes(o, GABINETES);
+    return r === o ? txt : JSON.stringify(r);
+  }
+
 export function loadText(txt) {
     var o;
     try { o = JSON.parse(txt); } catch (e) { pmsg("O texto não é um JSON válido."); return; }
@@ -242,7 +253,7 @@ export function init() {
       if (!f) return;
       if (f.size > 5 * 1024 * 1024) { pmsg("Arquivo grande demais para ser um projeto."); fileIn.value = ""; return; }
       var rd = new FileReader();
-      rd.onload = function () { loadText(String(rd.result)); fileIn.value = ""; };
+      rd.onload = function () { loadText(conciliarGabs(String(rd.result))); fileIn.value = ""; };
       rd.onerror = function () { pmsg("Não consegui ler o arquivo."); fileIn.value = ""; };
       rd.readAsText(f);
     });
@@ -251,7 +262,7 @@ export function init() {
       pmsg("JSON atual na caixa de texto. Selecione tudo para copiar.");
     });
   document.getElementById("json-load").addEventListener("click", function () {
-      loadText(document.getElementById("json-text").value);
+      loadText(conciliarGabs(document.getElementById("json-text").value));
     });
 }
 

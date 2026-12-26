@@ -8,18 +8,19 @@ import { calcularSeguro, eletricaState } from "./eletrica.js";
 import { voltNome } from "./eletrica-calc.js";
 import { projetoAtivo } from "./projetos.js";
 import { palcosState } from "./palcos.js";
-import { escalaQueCabe, paginar, totais } from "./obra-dados.js";
+import { escalaQueCabe, paginar, totais, daEquipe } from "./obra-dados.js";
 import { desenharVistas, desenharCamera, desenharLocalizador, nomeTela } from "./obra-vistas.js";
 import { extensao } from "./espaco.js";
+import { telaMarcada } from "./documentos.js";
 
-var vista = "pr";
 var FASE_COR = { RS: "#f5a524", ST: "#3ecf8e", TR: "#4a97f0", R: "#f5a524", S: "#3ecf8e", T: "#4a97f0" };
 
-export function vistaObra() { return vista; }
 function h(tag, cls, txt) { var e = document.createElement(tag); if (cls) e.className = cls; if (txt != null) e.textContent = txt; return e; }
 function f1(v) { return fmt(Math.round(v * 10) / 10); }
 function hoje() { return new Date().toLocaleDateString("pt-BR"); }
-function onde(t, c, r) { return "painel " + t.id + " · col " + (c + 1) + ", lin " + (r + 1); }
+function onde(t, c, r) { return nomeTela(t) + " · col " + (c + 1) + ", lin " + (r + 1); }
+// nas etiquetas, "Porta 3" vira "P 3" (nome dado pelo usuário fica como está)
+function curta(nome) { return nome.replace(/^Porta (?=\d+$)/, "P "); }
 function corCabo(k) { return FASE_COR[k.fase] || "#b0b7c3"; }
 
 // tudo o que as folhas de uma Screen precisam
@@ -91,7 +92,7 @@ function desenho(sc, atras, escala, opts) {
 }
 
 // folha do desenho com a tabela; o que não couber segue em folhas de continuação
-function comTabela(saida, sc, titulo, escala, desenhoEl, cab, linhas, rodape) {
+function comTabela(saida, tipo, sc, titulo, escala, desenhoEl, cab, linhas, rodape) {
   paginar(linhas, 22, 60).forEach(function (parte, i, todas) {
     var p = prancha(sc, titulo + (i ? " (continuação " + i + ")" : ""), i ? 0 : escala);
     if (!i) p.corpo.appendChild(desenhoEl);
@@ -100,6 +101,7 @@ function comTabela(saida, sc, titulo, escala, desenhoEl, cab, linhas, rodape) {
     else cols.appendChild(h("p", "", "Nada ligado nesta tela ainda."));
     p.corpo.appendChild(cols);
     if (i === todas.length - 1 && rodape) p.corpo.appendChild(h("p", "obra-rodape", rodape));
+    p.d.dataset.tipo = tipo;
     saida.push(p.d);
   });
 }
@@ -119,6 +121,8 @@ function giro(t) {
 }
 function kg(t) { var g = cabDe(t); return g.peso > 0 ? nf(Math.round(res(t).n * g.peso)) + " kg" : "sem peso"; }
 
+function marcada(t) { return telaMarcada(palcosState().ativo.id + ":" + t.id); }
+
 function folhasMontagem() {
   var out = [], todas = tiles.slice().sort(function (a, b) { return String(a.id).localeCompare(String(b.id), "pt-BR", { numeric: true }); });
   if (!todas.length) return out;
@@ -131,9 +135,10 @@ function folhasMontagem() {
     var p = prancha(palco, "Montagem: vistas do palco" + (i ? " (continuação " + i + ")" : ""), i ? 0 : v.escala);
     if (!i) { var w = h("div", "obra-desenho"); w.appendChild(v.svg); p.corpo.appendChild(w); }
     p.corpo.appendChild(tabela(["Nº", "Tela", "L × A", "Colunas × linhas", "Gab.", "Peso", "Base do chão", "Profundidade", "Giro"], parte));
+    p.d.dataset.tipo = "vistas";
     out.push(p.d);
   });
-  todas.forEach(function (t) {
+  todas.filter(marcada).forEach(function (t) {
     var cam = desenharCamera(tiles, t), e = extensao(t), q = res(t), g = cabDe(t);
     var p = prancha({ nome: nomeTela(t), tot: totalDe([t]) }, "Montagem: tela " + t.id, cam.escala);
     var w = h("div", "obra-desenho"); w.appendChild(cam.svg); p.corpo.appendChild(w);
@@ -145,6 +150,7 @@ function folhasMontagem() {
     var loc = h("div", "obra-local"); loc.appendChild(desenharLocalizador(tiles, t.id)); cols.appendChild(loc);
     p.corpo.appendChild(cols);
     p.corpo.appendChild(h("p", "obra-rodape", "Vista de frente para a tela, com a câmera no centro dela. Em cinza, as outras telas como aparecem deste ponto; tracejado, o que passa na frente."));
+    p.d.dataset.tipo = "montagem";
     out.push(p.d);
   });
   return out;
@@ -152,21 +158,20 @@ function folhasMontagem() {
 
 function pranchas(lista) {
   var out = folhasMontagem();
-  lista.forEach(function (sc) {
+  lista.filter(function (sc) { return sc.lista.some(marcada); }).forEach(function (sc) {
     var esc = escalaQueCabe(sc.md.w, sc.md.v1 - sc.md.v0, 315, 150, MARGENS_MM.w, MARGENS_MM.h);
     var corDe = {};
     sc.portas.forEach(function (x) { x.cels.forEach(function (c) { corDe[c.t.id + ":" + c.c + ":" + c.r] = x.cor; }); });
-    comTabela(out, sc, "Verso: sinal", esc, desenho(sc, true, esc, { cor: function (t, c, r) { return corDe[t.id + ":" + c + ":" + r]; }, rotas: sc.portas.map(function (x) { return { rotulo: x.nome, cor: x.cor, cels: x.cels }; }) }),
+    comTabela(out, "sinal", sc, "Verso: sinal", esc, desenho(sc, true, esc, { cor: function (t, c, r) { return corDe[t.id + ":" + c + ":" + r]; }, rotas: sc.portas.map(function (x) { return { rotulo: curta(x.nome), cor: x.cor, cels: x.cels }; }) }),
       ["Porta", "Entra em", "Gab.", "Uso"], sc.portas.map(function (x) { return [x.nome, onde(x.cels[0].t, x.cels[0].c, x.cels[0].r), String(x.gab), x.pct == null ? "—" : x.pct + "%"]; }),
       "Vista de trás. Ponto verde: entrada do cabo; vermelho: último gabinete." + (sc.proc ? " Processador: " + sc.proc + "." : ""));
 
     var corE = {};
     sc.cabos.forEach(function (x) { x.cels.forEach(function (c) { corE[c.t.id + ":" + c.c + ":" + c.r] = x.cor; }); });
-    comTabela(out, sc, "Verso: energia", esc, desenho(sc, true, esc, { cor: function (t, c, r) { return corE[t.id + ":" + c + ":" + r]; }, rotas: sc.cabos.map(function (x) { return { rotulo: x.nome, cor: x.cor, cels: x.cels }; }) }),
+    comTabela(out, "energia", sc, "Verso: energia", esc, desenho(sc, true, esc, { cor: function (t, c, r) { return corE[t.id + ":" + c + ":" + r]; }, rotas: sc.cabos.map(function (x) { return { rotulo: x.nome, cor: x.cor, cels: x.cels }; }) }),
       ["Cabo", "Entra em", "Gab.", "Fase", "Corrente"], sc.cabos.map(function (x) { return [x.nome, onde(x.cels[0].t, x.cels[0].c, x.cels[0].r), String(x.gab), x.fase || "—", f1(x.A) + " / " + x.rating + " A"]; }),
       "Vista de trás · cor = fase · " + voltNome(eletricaState().vk) + "." + (sc.fases.length ? " Corrente no pico: " + sc.fases.map(function (f) { return f.fase + " " + f1(f.A) + " A"; }).join(" · ") + "." : "") + " Proteção e bitola do quadro são do eletricista responsável.");
   });
-  out.forEach(function (d, i) { var f = d.querySelector(".cb.folha"); f.appendChild(h("b", "", "E-" + String(i + 1).padStart(2, "0"))); f.appendChild(h("small", "", "de " + out.length)); });
   return out;
 }
 
@@ -187,7 +192,7 @@ export function secaoMapa(lista, tipo) {
     fatos.forEach(function (p) { var d = h("div"); d.appendChild(h("span", "", p[0])); d.appendChild(h("b", "", p[1])); specs.appendChild(d); });
     caixa.appendChild(specs);
     var esc = escalaQueCabe(sc.md.w, sc.md.v1 - sc.md.v0, 270, 130, MARGENS_MM.w, MARGENS_MM.h);
-    caixa.appendChild(desenho(sc, true, esc, { semEscala: true, cor: function (t, c, r) { return corDe[t.id + ":" + c + ":" + r]; }, rotas: cabos.map(function (x) { return { rotulo: energia ? x.nome + "\n" + f1(x.A) + " A" : x.nome, cor: x.cor, cels: x.cels }; }) }));
+    caixa.appendChild(desenho(sc, true, esc, { semEscala: true, cor: function (t, c, r) { return corDe[t.id + ":" + c + ":" + r]; }, rotas: cabos.map(function (x) { return { rotulo: energia ? x.nome + "\n" + f1(x.A) + " A" : curta(x.nome), cor: x.cor, cels: x.cels }; }) }));
     caixa.appendChild(h("p", "lm-leg", "Ponto verde: entrada do cabo. Ponto vermelho: último gabinete."));
     sec.appendChild(caixa);
   });
@@ -221,26 +226,31 @@ function fichas(lista) {
     var m = ficha("MONTAGEM", "#ffd54f", sc, [[nf(sc.tot.n), "gabinetes"], [f1(sc.md.w) + " × " + f1(alt) + " m", "largura × altura"], [peso, "peso dos gabinetes"]]);
     secao(m, "Antes de subir", [["Estrutura liberada pelo responsável", sc.tot.kg === null ? "peso não cadastrado: confirmar antes" : f1(sc.tot.kg / sc.md.w) + " kg por metro de largura, fora estrutura e cabos"], ["Contar gabinetes no chão", sc.modelos.map(function (x) { return x.n + " × " + x.nome; }).join(" · "), sc.tot.n + " un."], ["Separar travas, bumpers e reservas"]]);
     secao(m, "Montar, de baixo para cima", sc.lista.map(function (t) { var q = res(t); return ["Painel " + t.id + (t.name && t.name !== "Painel " + t.id ? " · " + t.name : ""), q.cols + " colunas × " + q.rows + " linhas · conferir nível a cada linha", q.n + " gab."]; }));
-    assinatura(m); out.push(m);
+    assinatura(m); m.dataset.tipo = "montagem"; out.push(m);
 
     var pior = sc.fases.length ? Math.max.apply(null, sc.fases.map(function (f) { return f.A; })) : null;
     var e = ficha("ELÉTRICA", "#ff8a65", sc, [[sc.kVA === null || sc.tot.W === null ? "—" : f1(sc.kVA) + " kVA", "pico desta tela"], [String(sc.cabos.length), "cabos de energia"], pior === null ? [voltNome(eletricaState().vk).split(" · ")[0], "tensão"] : [Math.round(pior) + " A", "fase mais carregada"]]);
     secao(e, "Ligar cabo por cabo", sc.cabos.map(function (x) { return [x.nome, "entra no " + onde(x.cels[0].t, x.cels[0].c, x.cels[0].r) + " · " + x.gab + " gab. · " + x.conector, f1(x.A) + " A", x.fase ? [x.fase, x.cor] : null]; }));
     secao(e, "Antes de energizar", [["Aterramento da estrutura conferido"], ["Tensão da rede medida", voltNome(eletricaState().vk)], ["Ligar um cabo de cada vez"]]);
-    assinatura(e); out.push(e);
+    assinatura(e); e.dataset.tipo = "eletrica"; out.push(e);
 
     var px = sc.modelos.length === 1 ? sc.modelos[0].rx + " × " + sc.modelos[0].ry : "vários";
     var v = ficha("VÍDEO", "#4dd0e1", sc, [[String(sc.portas.length), "portas usadas"], [sc.proc || "—", "processador"], [px, "pixels por gabinete"]]);
     secao(v, "Ligar as portas", sc.portas.map(function (x) { return [x.nome, "entra no " + onde(x.cels[0].t, x.cels[0].c, x.cels[0].r) + " · " + x.gab + " gab.", x.pct == null ? "" : x.pct + "%", ["●", x.cor]]; }));
     secao(v, "Testar", [["Padrão de teste com numeração de gabinete", "nada invertido ou fora de lugar"], ["Cores chapadas: branco, vermelho, verde e azul", "procurar módulo com defeito"]].concat(sc.backup ? [["Ligar o backup e desligar a porta principal", "a imagem não pode cair"]] : []).concat([["Salvar a configuração no processador"]]));
-    assinatura(v); out.push(v);
+    assinatura(v); v.dataset.tipo = "video"; out.push(v);
   });
+  return out;
+}
 
+// ---- etiquetas para recortar, em botão próprio para imprimir só elas ----
+function etiquetas(lista, equipe) {
   var etqs = [];
   lista.forEach(function (sc) {
-    sc.portas.forEach(function (x) { etqs.push({ id: "S-" + x.nome, cor: x.cor, t: "Sinal · " + sc.nome, o: onde(x.cels[0].t, x.cels[0].c, x.cels[0].r) }); });
+    sc.portas.forEach(function (x) { etqs.push({ id: "S-" + curta(x.nome), cor: x.cor, t: "Sinal · " + sc.nome, o: onde(x.cels[0].t, x.cels[0].c, x.cels[0].r) }); });
     sc.cabos.forEach(function (x) { etqs.push({ id: "E-" + x.nome, cor: x.cor, t: "Energia · " + sc.nome + (x.fase ? " · " + x.fase : ""), o: onde(x.cels[0].t, x.cels[0].c, x.cels[0].r) }); });
   });
+  etqs = etqs.filter(function (x) { return daEquipe("et", equipe, x.id.charAt(0)); });
   if (etqs.length) {
     var d = h("div", "obra-folha obra-ficha"), fx = h("div", "obra-faixa"), g = h("div", "obra-etqs");
     d.style.setProperty("--faixa", "#ddd"); fx.appendChild(h("b", "", "ETIQUETAS")); fx.appendChild(h("span", "", "Uma por ponta de cabo · recortar")); d.appendChild(fx);
@@ -251,28 +261,23 @@ function fichas(lista) {
         el.appendChild(barra); el.appendChild(tx); g.appendChild(el);
       }
     });
-    d.appendChild(g); out.push(d);
+    d.appendChild(g); return [d];
   }
-  return out;
+  var vazio = h("div", "obra-folha obra-ficha");
+  vazio.appendChild(h("p", "obra-assina", "Nenhum cabo ligado ainda. Ligue o sinal ou a energia para gerar as etiquetas."));
+  return [vazio];
 }
 
 // a folha é desenhada no tamanho do papel e encolhida para caber na tela (na impressão volta a 100%)
 export function ajustarObra(raiz, mm) {
-  var larg = raiz.clientWidth || 1000, px = (mm || (vista === "pr" ? 420 : 210)) * 96 / 25.4;
+  var larg = raiz.clientWidth || 1000, px = mm * 96 / 25.4;
   raiz.style.setProperty("--obra-zoom", String(Math.min(1, larg / px)));
 }
 
-export function desenharObra(raiz, cadeia, resumo, redesenhar) {
-  var barra = h("div", "obra-barra"), seg = h("div", "seg");
-  [["pr", "Pranchas (A3)"], ["fi", "Fichas (A4)"]].forEach(function (x) {
-    var b = h("button", "btn" + (vista === x[0] ? " on" : ""), x[1]); b.type = "button"; b.setAttribute("aria-pressed", String(vista === x[0]));
-    b.addEventListener("click", function () { vista = x[0]; redesenhar(); });
-    seg.appendChild(b);
-  });
-  barra.appendChild(seg);
-  barra.appendChild(h("span", "obra-nota", "Uma série por tela. Gerar PDF imprime o que está à vista, em " + (vista === "pr" ? "A3 deitado" : "A4 em pé") + ", escala 100%."));
-  raiz.appendChild(barra);
-  var lista = telas(cadeia, resumo);
-  (vista === "pr" ? pranchas(lista) : fichas(lista)).forEach(function (d) { raiz.appendChild(d); });
-  ajustarObra(raiz);
+// as folhas de um documento ("pr", "fi" ou "et") para a equipe, já numeradas
+export function folhasObra(doc, lista, equipe) {
+  if (doc === "et") return etiquetas(lista, equipe);
+  var out = (doc === "pr" ? pranchas : fichas)(lista).filter(function (d) { return daEquipe(doc, equipe, d.dataset.tipo); });
+  if (doc === "pr") out.forEach(function (d, i) { var f = d.querySelector(".cb.folha"); f.appendChild(h("b", "", "E-" + String(i + 1).padStart(2, "0"))); f.appendChild(h("small", "", "de " + out.length)); });
+  return out;
 }

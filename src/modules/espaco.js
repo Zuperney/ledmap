@@ -97,6 +97,61 @@ export function noPai(t, p) {
 // para onde a frente do painel aponta
 export function normal(t) { return aplicar(matriz(t), [0, 0, 1]); }
 
+// ---- Montagem (entrada da composição): onde cada painel entra na imagem do conteúdo, como o público vê ----
+// Virado para o público (frente até ~75° e sem rolar): fica centrado onde está no palco, com a largura real. Vizinhos
+// encostados (ou do mesmo grupo) com o mesmo giro andam juntos, para não se cobrirem. Parede lateral, teto e costas
+// vão para uma faixa ao lado, com 1 m entre os planos. z = profundidade no palco (maior = mais perto do público).
+// Devolve { id: { x (esquerda), y (chão do painel), z } }.
+export function posicoesMontagem(lista) {
+  var it = lista.map(function (t) {
+    var d = deslocQuadro(t), n = normal(t), lado = aplicar(matriz(t), [1, 0, 0]), c = noMundo(t, [t.mx + t.w / 2, t.my + t.h / 2, -(t.z || 0)]);
+    return { t: t, k: chaveGiro(t), x: t.mx + d[0], y: t.my + d[1], p: (t.z || 0) - d[2], c: c, de: n[2] >= 0.25 && Math.abs(lado[1]) < 1e-6 };
+  });
+  var out = {}, visto = [], direita = -Infinity;
+  var juntos = function (a, b) {
+    if (a.k !== b.k) return false;
+    if (a.t.pn && a.t.pn === b.t.pn) return true;
+    var e = 0.001;
+    return Math.abs(a.p - b.p) < e && a.x <= b.x + b.t.w + e && b.x <= a.x + a.t.w + e && a.y <= b.y + b.t.h + e && b.y <= a.y + a.t.h + e;
+  };
+  var meio = function (l, f) { var v = l.map(f); return (Math.min.apply(null, v) + Math.max.apply(null, v)) / 2; };
+  it.forEach(function (a, i) {
+    if (!a.de || visto[i]) return;
+    var bloco = [a];
+    visto[i] = true;
+    for (var j = 0; j < bloco.length; j++) it.forEach(function (b, n) { if (!visto[n] && b.de && juntos(bloco[j], b)) { visto[n] = true; bloco.push(b); } });
+    var dx = meio(bloco, function (b) { return b.c[0]; }) - meio(bloco, function (b) { return b.x + b.t.w / 2; });
+    var dy = meio(bloco, function (b) { return b.c[1]; }) - meio(bloco, function (b) { return b.y + b.t.h / 2; });
+    bloco.forEach(function (b) { out[b.t.id] = { x: limpo(b.x + dx), y: limpo(b.y + dy), z: b.c[2] }; direita = Math.max(direita, b.x + dx + b.t.w); });
+  });
+  var faixas = {}, ordem = [];
+  it.forEach(function (a) {
+    if (a.de) return;
+    var f = faixas[a.k];
+    if (!f) { f = faixas[a.k] = []; ordem.push(a.k); }
+    f.push(a);
+  });
+  ordem.forEach(function (k) {
+    var f = faixas[k], x0 = Math.min.apply(null, f.map(function (a) { return a.x; })), dx = direita === -Infinity ? 0 : direita + 1 - x0;
+    f.forEach(function (a) { out[a.t.id] = { x: limpo(a.x + dx), y: a.y, z: a.c[2] }; direita = Math.max(direita, a.x + dx + a.t.w); });
+  });
+  return out;
+}
+
+// Arrasto na Entrada: põe o retângulo r (px) com as bordas nas dos outros quando estão a até "alcance" px; cada eixo
+// sozinho. Devolve [x, y].
+export function encaixar(r, outros, alcance) {
+  return [["x", "w"], ["y", "h"]].map(function (e) {
+    var p = r[e[0]], t = r[e[1]], melhor = null;
+    outros.forEach(function (o) {
+      [o[e[0]], o[e[0]] + o[e[1]]].forEach(function (borda) {
+        [borda - p, borda - p - t].forEach(function (d) { if (Math.abs(d) <= alcance && (melhor === null || Math.abs(d) < Math.abs(melhor))) melhor = d; });
+      });
+    });
+    return Math.round(p + (melhor || 0));
+  });
+}
+
 // ---- as 4 vistas: u = direita na tela, v = cima na tela, w = na direção de quem olha (a câmera fica em +w) ----
 // "eixo" é o giro que se ajusta nessa vista (o que gira no plano da tela) e "sinal" converte o giro anti-horário na tela
 export var VISTAS = {

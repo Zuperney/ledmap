@@ -22,7 +22,7 @@
 <div class="modal" id="cfg-modal" role="dialog" aria-modal="true" aria-labelledby="cfg-title" hidden>
   <div class="box cfg-box">
     <h2 id="cfg-title">Configurações</h2>
-    <p class="hint">Preferências do app. As do projeto (bits, Hz, genlock, tensão…) ficam em Projeto, em Premissas.</p>
+    <p class="hint">Preferências do app. Tensão, brilho, conteúdo e margem do cabo ficam em Projeto, em Premissas; bits e Hz, no botão de sinal do Endereçamento.</p>
     <section class="cfg-sec"><h3 class="cap">Aparência</h3>
       <label class="fld">Tema de cores <select id="theme-sel" aria-label="Tema de cores"></select></label></section>
     <section class="cfg-sec" hidden><h3 class="cap">Biblioteca</h3>
@@ -125,32 +125,6 @@
     </div>
   </div>
 </div>
-<div class="modal" id="hub-modal" role="dialog" aria-modal="true" aria-labelledby="hub-h" hidden>
-  <div class="box hub-box">
-    <h2 id="hub-h">Hub do fluxo</h2>
-    <p class="sub" id="hub-estado"></p>
-    <div class="hub-bar">
-      <label class="fld">Modelo pronto <select id="hub-modelo"></select></label>
-      <button class="btn" id="hub-aplicar">Aplicar modelo</button>
-      <label class="fld">Nó <select id="hub-tipo"></select></label>
-      <button class="btn" id="hub-add">+ Nó</button>
-      <button class="btn" id="hub-ligar" aria-pressed="false">Ligar</button>
-      <button class="btn" id="hub-del" disabled>Apagar</button>
-      <span class="hub-zoom"><button class="btn" id="hub-zm" title="Diminuir" aria-label="Diminuir o zoom">−</button><button class="btn" id="hub-zv" title="Ajustar à largura">100%</button><button class="btn" id="hub-zp" title="Aumentar" aria-label="Aumentar o zoom">+</button></span>
-    </div>
-    <div class="hub-main">
-      <div class="hub-tela" id="hub-tela"><svg id="hub-svg" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Diagrama do fluxo de sinal"></svg></div>
-      <div class="hub-lado" id="hub-lado"></div>
-    </div>
-    <p class="hint" id="hub-msg"></p>
-    <ul class="hub-probs" id="hub-probs"></ul>
-    <div class="acts">
-      <button class="btn" id="hub-auto" hidden>Voltar ao gerado do projeto</button>
-      <span class="sp"></span>
-      <button class="btn" id="hub-fechar">Fechar</button>
-    </div>
-  </div>
-</div>
 <div class="modal" id="img-modal" role="dialog" aria-modal="true" aria-label="Imagem exportada" hidden>
   <div class="box">
     <h2>Imagem gerada</h2>
@@ -170,8 +144,9 @@
       <button class="tab" id="tab-c" role="tab" aria-selected="false" aria-controls="view-c" hidden>Screen</button>
       <button class="tab" id="tab-k" role="tab" aria-selected="false" aria-controls="view-k" hidden>Endereçamento</button>
       <button class="tab" id="tab-n" role="tab" aria-selected="false" aria-controls="view-n" hidden>Composição</button>
-      <button class="tab" id="tab-e" role="tab" aria-selected="false" aria-controls="view-e"><span class="st-n">4</span><svg class="st-i" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M13 2L4 14h7l-1 8 9-12h-7z"/></svg><span class="st-t">Energia</span></button>
-      <button class="tab" id="tab-r" role="tab" aria-selected="false" aria-controls="view-r"><span class="st-n">5</span><svg class="st-i" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 3h9l4 4v14H6z"/><path d="M14 3v5h5M9 13h7M9 17h7"/></svg><span class="st-t">Entrega</span></button>
+      <button class="tab" id="tab-h" role="tab" aria-selected="false" aria-controls="view-h"><span class="st-n">4</span><svg class="st-i" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="9" width="6" height="6" rx="1"/><rect x="15" y="3" width="6" height="6" rx="1"/><rect x="15" y="15" width="6" height="6" rx="1"/><path d="M9 12h3V6h3M12 12v6h3"/></svg><span class="st-t">Hub</span></button>
+      <button class="tab" id="tab-e" role="tab" aria-selected="false" aria-controls="view-e"><span class="st-n">5</span><svg class="st-i" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M13 2L4 14h7l-1 8 9-12h-7z"/></svg><span class="st-t">Energia</span></button>
+      <button class="tab" id="tab-r" role="tab" aria-selected="false" aria-controls="view-r"><span class="st-n">6</span><svg class="st-i" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 3h9l4 4v14H6z"/><path d="M14 3v5h5M9 13h7M9 17h7"/></svg><span class="st-t">Documentos</span></button>
       <button class="tab" id="tab-g" hidden title="Gabinetes: biblioteca" role="tab" aria-selected="false" aria-controls="view-g"><svg class="st-i" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="8" height="8" rx="1"/><rect x="13" y="3" width="8" height="8" rx="1"/><rect x="3" y="13" width="8" height="8" rx="1"/><rect x="13" y="13" width="8" height="8" rx="1"/></svg><span class="st-t">Gabinetes</span></button>
       <button class="tab" id="tab-o" hidden title="Processadores: projeto e modelos" role="tab" aria-selected="false" aria-controls="view-o"><svg class="st-i" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="2" y="6" width="20" height="12" rx="1.5"/><path d="M6 10v4M9.5 10v4M13 10v4"/><circle cx="18" cy="12" r="1.2"/></svg><span class="st-t">Processadores</span></button>
     </div>
@@ -197,7 +172,8 @@
     <button class="selo" id="selo" type="button" aria-haspopup="true" aria-expanded="false" title="Checagem pré-show: o que precisa de atenção"><i aria-hidden="true"></i><span id="selo-t">Tudo certo</span></button>
     <button class="btn" id="undo" aria-label="Desfazer" title="Desfazer (Ctrl+Z)" disabled>↶</button>
     <button class="btn" id="redo" aria-label="Refazer" title="Refazer (Ctrl+Y)" disabled>↷</button>
-    <button class="btn ico" id="cfg-btn" aria-haspopup="dialog" aria-label="Configurações" title="Configurações (tema, atalhos, biblioteca, dados)"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg></button>
+    <a class="btn" id="ajuda-btn" href="manual/index.html" target="_blank" rel="noopener" title="Abrir o manual do Led Map">Ajuda</a>
+    <button class="btn ico" id="cfg-btn" aria-haspopup="dialog" aria-label="Configurações" title="Configurações (tema, atalhos, dados)"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg></button>
     <input type="file" id="proj-file" accept=".json,application/json" hidden>
   </div>
   <details class="paste" id="paste" hidden>
@@ -225,6 +201,9 @@
           <button class="mi" id="p-abrir" title="Abre um arquivo como projeto novo, ligado ao arquivo" hidden>Abrir arquivo…</button>
           <button class="mi" id="proj-export">Exportar projeto</button>
           <button class="mi" id="p-importar">Importar projeto…</button>
+          <div class="cap">Abrir projeto de modelo</div>
+          <button class="mi" data-modelo="simples" title="3 telas e um processador: para conhecer o app">Modelo simples · 3 telas</button>
+          <button class="mi" data-modelo="complexo" title="22 telas com giros, losangos, recortes, teto e passarela: para ver até onde o app vai">Modelo complexo · festival</button>
           <button class="mi" id="p-del" data-keep>Excluir</button>
         </div>
       </div>
@@ -275,7 +254,17 @@
         <button class="btn" id="n-m-mont" aria-pressed="false" title="Entrada: os painéis como o público vê, onde o conteúdo é feito">Entrada</button>
         <button class="btn" id="n-m-comp" aria-pressed="true" title="Saída: o canvas que vai para o processador">Saída</button>
       </div>
-      <select id="n-preset" aria-label="Test card"></select>
+      <select id="n-preset" aria-label="Preset do mapa"></select>
+      <div class="dd">
+        <button class="btn dd-b" title="Montar o preset: fundo, texto e camadas">Montar ▾</button>
+        <div class="dd-m keep n-montar" hidden>
+          <label class="fld">Fundo <select id="n-fundo"></select></label>
+          <label class="fld">Texto <select id="n-texto"></select></label>
+          <div id="n-ligas"></div>
+          <div class="n-salva"><input type="text" id="n-nome" maxlength="40" placeholder="Nome do preset" aria-label="Nome do preset"><button type="button" class="btn" id="n-salvar">Salvar</button></div>
+          <button type="button" class="btn" id="n-excluir" hidden>Excluir este preset</button>
+        </div>
+      </div>
       <select id="n-escopo" aria-label="Painéis na composição"></select>
       <button class="btn" id="n-copy">Copiar regiões</button>
       <div class="dd" hidden>
@@ -296,6 +285,27 @@
     <aside class="of-lado" aria-label="Regiões"><div id="n-root" class="e-root"></div></aside>
   </section>
 
+  <section class="view hubv" id="view-h" role="tabpanel" aria-labelledby="tab-h" hidden>
+    <h2>Hub do fluxo</h2>
+    <p class="sub" id="hub-estado"></p>
+    <div class="hub-bar">
+      <label class="fld">Modelo pronto <select id="hub-modelo"></select></label>
+      <button class="btn" id="hub-aplicar">Aplicar modelo</button>
+      <label class="fld">Nó <select id="hub-tipo"></select></label>
+      <button class="btn" id="hub-add">+ Nó</button>
+      <button class="btn" id="hub-ligar" aria-pressed="false">Ligar</button>
+      <button class="btn" id="hub-del" disabled>Apagar</button>
+      <button class="btn" id="hub-cabos" type="button" title="Meio (cabo de rede ou fibra), comprimento e conversor de cada Screen. É o que a lista de materiais usa.">Cabos e distâncias…</button>
+      <span class="hub-zoom"><button class="btn" id="hub-zm" title="Diminuir" aria-label="Diminuir o zoom">−</button><button class="btn" id="hub-zv" title="Ajustar à largura">100%</button><button class="btn" id="hub-zp" title="Aumentar" aria-label="Aumentar o zoom">+</button></span>
+    </div>
+    <div class="hub-main">
+      <div class="hub-tela" id="hub-tela"><svg id="hub-svg" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Diagrama do fluxo de sinal"></svg></div>
+      <div class="hub-lado" id="hub-lado"></div>
+    </div>
+    <p class="hint" id="hub-msg"></p>
+    <ul class="hub-probs" id="hub-probs"></ul>
+    <div class="acts"><button class="btn" id="hub-auto" hidden>Voltar ao gerado do projeto</button></div>
+  </section>
   <section class="view oficina" id="view-e" role="tabpanel" aria-labelledby="tab-e" hidden>
     <div class="of-topo">
     <div class="bar">
@@ -382,6 +392,7 @@
             <label class="fld">Largura (mm) <input type="number" id="g-mw" min="50" max="5000" step="1" inputmode="decimal"></label>
             <label class="fld">Altura (mm) <input type="number" id="g-mh" min="50" max="5000" step="1" inputmode="decimal"></label>
             <label class="fld">Peso (kg) <input type="number" id="g-peso" min="0" step="0.1" inputmode="decimal"></label>
+            <label class="fld">Gabinetes por case <input type="number" id="g-case" min="0" max="200" step="1" inputmode="numeric" placeholder="hard / flight case"></label>
             <label class="fld">Potência máxima (W) <input type="number" id="g-pw" min="0" step="1" inputmode="numeric"></label>
             <label class="fld">Consumo no preto (W) <input type="number" id="g-pb" min="0" step="1" inputmode="numeric"></label>
             <label class="fld">Fator de potência <input type="number" id="g-fp" min="0.3" max="1" step="0.01" inputmode="decimal"></label>
@@ -421,6 +432,8 @@
         <p class="sub">Escolha um modelo em Usar: os painéis sem processador passam a ser dele. Confira a ficha da NovaStar antes do show.</p>
         <h3 class="gv-grupo" id="proc-g-proj">Neste projeto</h3>
         <div class="glist" id="proc-lista"></div>
+        <h3 class="gv-grupo" id="proc-g-bk" hidden>Backup das portas</h3>
+        <div class="glist" id="proc-backup"></div>
         <div class="acts"><button class="btn" id="proc-novo" aria-pressed="true">+ Processador</button></div>
         <h3 class="gv-grupo" id="proc-g-mod">Modelos</h3>
         <div class="glist" id="proc-modelos"></div>
@@ -475,16 +488,14 @@
 
   <section class="view r-rel" id="view-r" role="tabpanel" aria-labelledby="tab-r" hidden>
     <div class="r-barra">
-      <h2>Entrega</h2>
-      <div class="seg" role="group" aria-label="Modo da Entrega">
-        <button class="btn" id="r-m-rel" type="button" aria-pressed="true" title="Só o relatório, como vai no PDF">Relatório</button>
-        <button class="btn" id="r-m-obra" type="button" aria-pressed="false" title="Pranchas A3 com carimbo e fichas A4 por função, uma série por tela">Pranchas e fichas</button>
-        <button class="btn" id="r-m-ed" type="button" aria-pressed="false" title="Mostra os editores: equipe, cenários, programação, trechos de cabo e a montagem do PDF por folhas">Editar e montar PDF</button>
-      </div>
+      <h2>Documentos</h2>
+      <button class="btn" id="r-m-rel" type="button" hidden>← Voltar aos documentos</button>
+      <button class="btn" id="r-m-ed" type="button" hidden>Personalizar</button>
+      <label class="doc-equipe">Equipe <select id="r-equipe" aria-label="Equipe"></select></label>
       <span class="sp"></span>
-      <button class="btn pri" id="r-gerar" type="button" title="Abre a impressão: escolha “Salvar como PDF” para gerar o arquivo">Gerar PDF</button>
+      <button class="btn pri" id="r-gerar" type="button" title="Abre a impressão: escolha “Salvar como PDF” para gerar o arquivo">Exportar PDF</button>
       <div class="dd">
-        <button class="btn dd-b" id="r-exportar" aria-haspopup="true">Exportar ▾</button>
+        <button class="btn dd-b" id="r-exportar" aria-haspopup="true">Outros formatos ▾</button>
         <div class="dd-m right" hidden>
           <div class="cap">Documento</div>
           <button class="mi" id="r-print" title="Abre a impressão: escolha “Salvar como PDF” para gerar o arquivo">Caderno em PDF (imprimir)</button>
@@ -510,7 +521,7 @@
         </div>
       </div>
     </div>
-    <p class="note r-como">Para gerar o arquivo: <b>Gerar PDF</b> abre a impressão. Em Destino, escolha “Salvar como PDF” (no aplicativo de Windows, “Microsoft Print to PDF”).</p>
+    <p class="note r-como">Para gerar o arquivo: <b>Exportar PDF</b> abre a impressão. Em Destino, escolha “Salvar como PDF” (no aplicativo de Windows, “Microsoft Print to PDF”).</p>
     <div id="r-root" class="r-root"></div>
   </section>
 
@@ -807,7 +818,7 @@
     <div class="of-topo">
     <div class="bar">
       <button class="btn kcabear" id="ka-go">Cabear</button>
-      <button class="btn" id="k-fit" hidden title="Há porta acima do limite. Recabeia com a estratégia escolhida, para caber (substitui as rotas; Ctrl+Z desfaz)">Recabear para caber</button>
+      <button class="btn" id="k-fit" hidden title="Há porta acima do limite de pixels. Divide de novo com a estratégia escolhida, para cada porta caber; o total de portas pode passar do que o processador tem (substitui as rotas; Ctrl+Z desfaz)">Recabear portas cheias</button>
       <div class="kdir">
         <button class="btn kic" id="k-trace" aria-pressed="false" aria-label="Traçar à mão" title="Traçar à mão: toque ou arraste sobre os gabinetes, na ordem do cabo. Desligado, clicar num painel o põe em foco."><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 20l1-4L16 5l3 3L8 19z"/><path d="M14 7l3 3"/></svg></button>
         <button class="btn kic" id="k-order" aria-pressed="true" aria-label="Número dos gabinetes" title="Número dos gabinetes: mostra em cada um a ordem em que o cabo passa."><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><text x="12" y="16.5" text-anchor="middle" font-size="11.5" font-weight="700" fill="currentColor" stroke="none">123</text></svg></button>

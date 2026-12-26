@@ -8,6 +8,8 @@
 // porcentagem que o usuário escolhe; arredonda para cima. Os padrões são só um ponto de partida: a política de reserva é
 // da locadora.
 
+import { textoCases } from "./gabinetes.js";
+
 export const CATEGORIAS = [
   { id: "gabinete", nome: "Gabinetes", reserva: 5 },
   { id: "placa", nome: "Placas receptoras", reserva: 5 },
@@ -36,7 +38,7 @@ export function reservaDe(qtd, pct) { return qtd > 0 && pct > 0 ? Math.ceil(qtd 
 function fmtM(m) { return String(m).replace(".", ",") + " m"; }
 
 // d = {
-//   gabinetes: [{ nome, n, placa, placas }],
+//   gabinetes: [{ nome, n, placa, placas, porCase }],
 //   jumpersDados: [{ gabinete (nome), n }],
 //   processadores: [{ descricao, nome, backup (só de backup), cartoes (série H montada: [{ nome, n }]) }],
 //   trechos: [{ screen, meio: { id, curto, fibra }, comprimento, conversor (nome ou ""), portas, noLed, noProc }],
@@ -52,7 +54,9 @@ export function listaDeMateriais(d, cfg) {
     porItem[k] = { cat: cat, item: item, qtd: qtd, obsL: obs ? [obs] : [] };
     linhas.push(porItem[k]);
   }
+  var porCase = {};
   (d.gabinetes || []).forEach(function (g) {
+    porCase[g.nome] = g.porCase;
     add("gabinete", g.nome, g.n);
     if (g.placa) add("placa", g.placa, g.n * (g.placas || 1), g.nome);
   });
@@ -86,8 +90,10 @@ export function listaDeMateriais(d, cfg) {
   return {
     circuitos: circ,
     linhas: linhas.map(function (l) {
-      var r = reservaDe(l.qtd, cfg.reservas[l.cat]);
-      return { cat: l.cat, item: l.item, qtd: l.qtd, reserva: r, total: l.qtd + r, obs: l.obsL.join("; ") };
+      var r = reservaDe(l.qtd, cfg.reservas[l.cat]), obs = l.obsL.join("; ");
+      // o que vai no caminhão: o total com a reserva, em cases
+      if (l.cat === "gabinete" && porCase[l.item] > 0) obs = textoCases(l.qtd + r, porCase[l.item]) + " (" + porCase[l.item] + " por case)";
+      return { cat: l.cat, item: l.item, qtd: l.qtd, reserva: r, total: l.qtd + r, obs: obs };
     })
   };
 }
@@ -98,4 +104,24 @@ export function materiaisCsv(lista) {
   return [["Categoria", "Item", "Quantidade", "Reserva", "Total", "Observação"]].concat(lista.linhas.map(function (l) {
     return [nomeCategoria(l.cat), l.item, l.qtd, l.reserva, l.total, l.obs];
   }));
+}
+
+// a lista dividida por competência, como o estoque separa. Sem conversor no Hub (cvt = 0) não entra nada de fibra; com
+// conversor no Hub que os trechos não contaram, ele entra aqui. perifericos = [{ item, qtd }] (os outros nós do Hub).
+export const GRUPOS = [
+  { id: "gabinetes", nome: "Gabinetes", cats: ["gabinete", "placa"] },
+  { id: "cabos", nome: "Cabos AC, sinal e fibra", cats: ["energia", "jumperEnergia", "sinal", "jumperDados", "conversor"] },
+  { id: "processadores", nome: "Processadores", cats: ["processador"] },
+  { id: "mainpower", nome: "Main power", cats: ["distro", "gerador"] },
+  { id: "perifericos", nome: "Periféricos", cats: ["periferico"] }
+];
+export function agruparMateriais(linhas, cvt, perifericos) {
+  var todas = (linhas || []).filter(function (l) { return cvt || !(l.cat === "conversor" || (l.cat === "sinal" && /duplex|conversor/.test(l.item))); });
+  if (cvt && !todas.some(function (l) { return l.cat === "conversor"; })) todas.push({ cat: "conversor", item: "Conversor de fibra (CVT)", qtd: cvt, reserva: 0, total: cvt, obs: "Hub do fluxo" });
+  (perifericos || []).forEach(function (p) { todas.push({ cat: "periferico", item: p.item, qtd: p.qtd, reserva: 0, total: p.qtd, obs: "Hub do fluxo" }); });
+  return GRUPOS.map(function (g) {
+    var l = todas.filter(function (x) { return g.cats.indexOf(x.cat) >= 0; });
+    l.sort(function (a, b) { return g.cats.indexOf(a.cat) - g.cats.indexOf(b.cat); });
+    return { id: g.id, nome: g.nome, linhas: l };
+  }).filter(function (g) { return g.linhas.length; });
 }

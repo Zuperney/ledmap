@@ -40,7 +40,7 @@ function histGo(dir) {
     if (!from.length) return;
     var target = from.pop(), now = histCur;
     histBusy = true; ultimoGo = Date.now();
-    try { applyProject(JSON.parse(target)); fitM(); clearMulti(); histCur = target; to.push(now); pmsg(dir < 0 ? "Desfeito" : "Refeito"); }
+    try { applyProject(JSON.parse(target), curTab); fitM(); clearMulti(); histCur = target; to.push(now); pmsg(dir < 0 ? "Desfeito" : "Refeito"); }
     catch (e) { from.push(target); }
     histBusy = false; histBtns();
   }

@@ -23,7 +23,7 @@ export function renderChips() {
     if (!groups.length) {
       var p = document.createElement("p");
       p.className = "empty";
-      p.textContent = "Nenhuma screen ainda. Crie uma e atribua painéis na coluna Screen da tabela.";
+      p.textContent = "Nenhuma screen ainda. Crie uma, toque num painel e escolha a Screen no cartão dele.";
       chipsEl.appendChild(p);
       return;
     }
@@ -46,7 +46,7 @@ export function updateDetailStat() {
     var st = document.getElementById("screen-stat");
     if (active === null) { st.textContent = ""; return; }
     var mem = members(active);
-    if (!mem.length) { st.textContent = "Vazia. Atribua painéis na coluna Screen da tabela."; return; }
+    if (!mem.length) { st.textContent = "Vazia. Toque num painel e escolha esta Screen no cartão dele."; return; }
     var b = bbox(mem);
     st.textContent = mem.length + (mem.length === 1 ? " painel" : " painéis") + " · " + nf(b.w) + " × " + nf(b.h) + " px";
   }

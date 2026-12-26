@@ -3,8 +3,8 @@
 // DOM e sem armazenamento, testado em testes/serie-h.mjs. O desenho fica em serie-h-ui.js.
 //
 // Origem: o artefato "Montador série H · NovaStar" (02/12/2026). O catálogo de cartões (CARTOES_H) e o desenho dos slots
-// do H2 e do H5 vêm de lá, sem mudar número. Do H9, do H15 e do H20 a ficha só diz quantos cartões de entrada e de saída
-// cabem (processadores.js): os slots são numerados em ordem, sem o desenho físico do painel traseiro.
+// do H2 e do H5 vêm de lá, sem mudar número. O H9, o H15 e o H20 seguem o painel traseiro das fichas (modelos comuns,
+// sem os slots I/O dos Enhanced).
 //
 // Regras do Led Map por cima das do Montador: os cartões de saída LED de um processador são todos do mesmo tipo (a ficha
 // diz que os três não carregam a mesma tela juntos) e só entram os que o chassi aceita (o H5 não leva o de fibra).
@@ -51,8 +51,21 @@ function slot(id, rot, k, extra) {
 }
 function numerados(prefixo, de, ate, k) { var l = []; for (var i = de; i <= ate; i++) l.push(slot(prefixo + i, prefixo + i, k)); return l; }
 
+// H9, H15 e H20 (fichas V1.16.0, V1.6.0 e V1.3.0, painel traseiro): slots em pé. Na fila "alternada" saída e entrada se
+// revezam, e a RJ45 de saída ocupa o slot dela e o de entrada à direita.
+function alternada(de, ate) {
+  var l = [];
+  for (var n = de; n < ate; n += 2) l.push(slot("O-" + n, "O-" + n, "out", { par: "I-" + (n + 1) }), slot("I-" + (n + 1), "I-" + (n + 1), "in"));
+  return l;
+}
+var MVR = slot("MVR", "MVR", "pv");
+function filas() { return Array.prototype.map.call(arguments, function (f, i) { return ["Fila " + (i + 1), f]; }); }
+
 // painel traseiro do Montador: pot = consumo que o chassi fornece aos cartões (W)
 var FISICOS = {
+  h9: { pot: null, vertical: true, grupos: filas(numerados("I-", 1, 10, "in").concat(alternada(11, 20), [MVR])) },
+  h15: { pot: null, vertical: true, grupos: filas(numerados("I-", 1, 20, "in"), alternada(21, 40).concat([MVR])) },
+  h20: { pot: null, vertical: true, grupos: filas(numerados("I-", 1, 20, "in"), alternada(21, 40), alternada(41, 60).concat([MVR])) },
   h2: { pot: 210, grupos: [
     ["Entrada", [slot("I-1", "I-1", "in"), slot("I-2", "I-2", "in"), slot("I-3", "I-3/MVR", "in", { aceita: DE_ENTRADA.concat(["preview"]) })]],
     ["Direita", [slot("I-4", "I/4", "in"), slot("O-5", "O/5", "out", { par: "I-4" }), slot("EXT-1", "ext.", "ext"), slot("O-6", "O/6", "out", { par: "EXT-1" })]]
@@ -70,7 +83,7 @@ export function layout(m) {
   if (!m || m.grupo !== "h") return null;
   if (cache[m.id]) return cache[m.id];
   var f = FISICOS[m.id], L;
-  if (f) L = { fisico: true, pot: f.pot, grupos: f.grupos };
+  if (f) L = { fisico: true, vertical: !!f.vertical, pot: f.pot, grupos: f.grupos };
   else L = { fisico: false, pot: null, grupos: [["Entrada", numerados("I-", 1, m.entradasMax || 0, "in")], ["Saída", numerados("O-", 1, m.cartoesMax || 0, "out")]] };
   L.slots = L.grupos.reduce(function (a, g) { return a.concat(g[1]); }, []);
   return (cache[m.id] = L);
@@ -133,17 +146,39 @@ function ordenar(m, slots) {
   return out;
 }
 
+// Chassi de slots em pé gravado antes do desenho do painel traseiro (saídas O-1, O-2… e entradas I-1, I-2… em ordem):
+// a saída k vai para o k-ésimo slot de saída e a entrada k para o k-ésimo de entrada. null se já está no formato de hoje.
+function deSlotsAntigos(L, slots) {
+  var saidas = L.slots.filter(function (s) { return s.k === "out"; }), entradas = L.slots.filter(function (s) { return s.k === "in"; });
+  // formato antigo = tem algum slot numerado que o chassi não tem
+  var ids = L.slots.map(function (s) { return s.id; });
+  if (!Object.keys(slots).some(function (k) { return /^[IO]-\d+$/.test(k) && ids.indexOf(k) < 0; })) return null;
+  var out = {};
+  Object.keys(slots).forEach(function (k) {
+    var alvo = (k.charAt(0) === "O" ? saidas : entradas)[Number(k.slice(2)) - 1];
+    if (alvo) out[alvo.id] = slots[k];
+  });
+  return out;
+}
+
 // Slots de um arquivo, limpos: só os que existem no chassi e cabem pelas regras. Os de saída LED entram primeiro (deles
 // saem as portas); um cartão que não cabe sai. null = nada sobrou.
 export function limpaSlots(m, slots) {
   var L = layout(m);
   if (!L || !slots || typeof slots !== "object" || Array.isArray(slots)) return null;
-  var out = {};
+  var antigo = L.vertical && deSlotsAntigos(L, slots), out = {}, sobra = [];
+  if (antigo) slots = antigo;
   [true, false].forEach(function (ledPrimeiro) {
     L.slots.forEach(function (s) {
       var d = cartaoH(slots[s.id]);
-      if (d && !!d.led === ledPrimeiro && !motivo(m, out, s.id, d.id)) out[s.id] = d.id;
+      if (!d || !!d.led !== ledPrimeiro) return;
+      if (!motivo(m, out, s.id, d.id)) out[s.id] = d.id;
+      else if (antigo) sobra.push(d.id); // o slot foi tomado por uma RJ45: vai para o primeiro livre
     });
+  });
+  sobra.forEach(function (cid) {
+    var s = L.slots.filter(function (x) { return !out[x.id] && !motivo(m, out, x.id, cid); })[0];
+    if (s) out[s.id] = cid;
   });
   out = ordenar(m, out);
   return Object.keys(out).length ? out : null;
@@ -239,6 +274,10 @@ export function derivar(m, slots) {
   if (m.id === "h2") {
     if (cartaoH(slots["I-3"]) && cartaoH(slots["I-3"]).t === "preview") out.avisos.push("I-3 usado como preview: sobram 3 slots de entrada.");
     if (ext["I-4"]) out.avisos.push("RJ45 de 2 slots em O/5 ocupa o I/4: no máximo 3 cartões de entrada.");
+  }
+  if (L.vertical) {
+    var tomados = Object.keys(ext).length;
+    if (tomados) out.avisos.push("Cada RJ45 ocupa 2 slots: " + tomados + " de entrada " + (tomados > 1 ? "tomados" : "tomado") + ", cabem no máximo " + (out.entradasMax - tomados) + " cartões de entrada.");
   }
   if (L.pot && out.consumo > L.pot) out.avisos.push("Os cartões somam " + String(out.consumo).replace(".", ",") + " W, acima dos " + L.pot + " W que o " + m.modelo + " fornece (estimativa).");
   return out;

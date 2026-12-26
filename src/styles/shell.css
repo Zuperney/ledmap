@@ -236,6 +236,20 @@ input[type="number"]::-webkit-outer-spin-button, input[type="number"]::-webkit-i
 .mh-dz.bad { border-color: #f09595; background: #3a1616; border-style: solid; }
 .mh-dz.full { border-style: solid; border-color: #5d6773; background: #262c34; padding: 0; }
 .mh-dz.two { height: calc(2 * var(--rh) + 6px); align-self: flex-end; z-index: 2; }
+/* H9: slots em pé, lado a lado, como no painel traseiro */
+.mh-rack.mh-vert { display: block; overflow-x: auto; }
+.mh-vert .mh-grp { display: flex; gap: 2px; min-width: 520px; padding: 6px 6px 2px; }
+.mh-vert .mh-grp + .mh-grp { margin-top: 8px; }
+.mh-vert .mh-sub { display: none; }
+.mh-vert .mh-slot { flex: 1 1 0; min-width: 0; flex-direction: column; gap: 4px; height: 250px; }
+.mh-vert .mh-slot.largo { flex-grow: 2; }
+.mh-vert .mh-lb { width: auto; text-align: center; font-size: 9px; white-space: nowrap; }
+.mh-vert .mh-dz { width: 100%; height: auto; flex: 1; }
+.mh-vert .mh-face { padding: 16px 1px; }
+.mh-vert .mh-nm, .mh-vert .mh-tg { display: none; }
+.mh-vert .mh-over { flex-direction: column; align-items: stretch; }
+.mh-vert .mh-grip { width: 100%; height: 16px; border-radius: 5px 5px 0 0; transform: none; }
+.mh-vert .mh-x { width: 100%; height: 16px; border-radius: 0 0 5px 5px; font-size: 12px; }
 .mh-mais { font: 500 11px var(--font-data); color: #9aa3ad; padding: 2px 0 6px 58px; }
 .mh-m { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px; }
 @media (min-width: 560px) { .mh-m { grid-template-columns: repeat(4, minmax(0, 1fr)); } }
@@ -295,6 +309,7 @@ input[type="number"]::-webkit-outer-spin-button, input[type="number"]::-webkit-i
 #view-n .tablewrap { background: var(--bg); }
 #view-n table { font-size: 11px; }
 #view-n th, #view-n td { padding: 5px 8px; }
+#view-n tr.grow { display: table-row; }
 #view-n tr.grow td { font-weight: 700; color: var(--imag); }
 
 /* Vista 3D */
@@ -358,7 +373,9 @@ body.fs .mcard { display: none; }
 .regua-l.on { background: var(--imag); color: var(--bg); }
 /* Recortar: o cartão sai e o desenho fica com a largura toda; a barra fica presa no topo do desenho */
 body.recortando #view-m .mcard { display: none !important; }
-body.recortando #view-m .mwrap { grid-template-columns: minmax(0, 1fr) !important; }
+body.recortando #view-m .mwrap { grid-template-columns: minmax(0, 1fr) !important; grid-template-rows: minmax(0, 1fr) !important; }
+/* recortando, só o quadro que edita fica na tela, mesmo com a tela dividida */
+body.recortando #view-m .mwrap > .mv { display: none !important; }
 .rec-barra { position: absolute; top: 8px; left: 50%; transform: translateX(-50%); z-index: 5; display: flex; align-items: center; gap: 10px; max-width: calc(100% - 16px); padding: 6px 6px 6px 12px; background: var(--panel); border: 1px solid var(--imag); border-radius: 8px; box-shadow: 0 4px 14px rgba(0,0,0,.3); font-size: 12px; color: var(--fg); }
 .rec-barra[hidden] { display: none; }
 .rec-barra .btn { flex: none; background: var(--imag); color: var(--bg); border-color: var(--imag); }
@@ -902,3 +919,39 @@ button.ec:hover { border-color: var(--line); }
 button.ec[aria-pressed="true"] { border-color: var(--fg); }
 button.ec:focus-visible { outline: 2px solid var(--imag); outline-offset: 2px; }
 .ecabos { max-height: none; }
+/* em telas médias as etapas se aproximam para "Documentos" caber inteiro */
+@media (min-width: 761px) and (max-width: 1600px) {
+  .top .tab { padding-inline: 8px; }
+  .top .tab + .tab { margin-left: 6px; }
+  .top .tab + .tab::before { left: -6px; width: 5px; }
+}
+
+/* aba Hub: o diagrama usa a altura da tela */
+.hubv[hidden] { display: none; }
+.hubv .hub-tela { height: max(360px, calc(100dvh - 330px)); }
+.hubv h2 { margin: 0; }
+/* seis etapas: em telas médias o ícone fica só na etapa aberta */
+@media (min-width: 761px) and (max-width: 1600px) { .top .tab:not([aria-selected="true"]) .st-i { display: none; } }
+/* a lista de gabinetes deixa espaço para os botões de baixo, sem eles sumirem atrás da faixa de Painéis */
+#view-g.gabv .glist { max-height: calc(100dvh - 430px); min-height: 140px; }
+#ajuda-btn { display: inline-flex; align-items: center; text-decoration: none; color: var(--fg); }
+
+/* backup de porta na aba Processador */
+.bk-card { display: flex; flex-direction: column; gap: 6px; padding: 8px 10px; border: 1px solid var(--line); border-radius: 6px; font-size: 12px; }
+.bk-card p { margin: 0; color: var(--muted); }
+.bk-ops { display: grid; grid-template-columns: repeat(3, 1fr); gap: 4px; }
+.bk-ops button { min-height: 32px; border: 1px solid var(--line); border-radius: 5px; background: transparent; color: inherit; font: inherit; cursor: pointer; }
+.bk-ops button[aria-pressed="true"] { border-color: var(--imag); background: #102a42; color: #fff; }
+.bk-ops button:disabled { opacity: .4; cursor: default; }
+.bk-svg { display: block; width: 100%; max-width: 320px; height: auto; fill: none; stroke: currentColor; }
+.bk-svg text { stroke: none; fill: currentColor; font: 600 10px var(--font-data); }
+.bk-svg .bk-ida { stroke: var(--imag); stroke-width: 2.5; }
+.bk-svg .bk-volta { stroke: #ba7517; stroke-width: 2.5; stroke-dasharray: 5 4; }
+
+/* Composição: montador de preset */
+.dd-m.n-montar { min-width: 244px; padding: 9px; gap: 8px; }
+.n-montar[hidden] { display: none; }
+#n-ligas { display: grid; gap: 6px; }
+.n-liga { display: flex; gap: 8px; align-items: center; font: 500 12px var(--font-data); cursor: pointer; }
+.n-salva { display: flex; gap: 6px; border-top: 1px solid var(--line); padding-top: 8px; }
+.n-salva input { flex: 1; min-width: 0; }

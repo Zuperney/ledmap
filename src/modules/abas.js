@@ -8,7 +8,7 @@ import { renderComp } from "./composicao.js";
 import { renderCaderno } from "./caderno.js";
 import { palcosState } from "./palcos.js";
 
-const TABS = ["p", "m", "c", "k", "n", "e", "r", "g", "o"];
+const TABS = ["p", "m", "c", "k", "n", "h", "e", "r", "g", "o"];
 // Endereçamento: uma aba com três modos (Screen = mapa de pixels, Cabeamento, Composição); cada modo é uma das vistas
 // de antes, escolhido pela barra de modos no topo dela. A aba abre no último modo usado.
 // Passos do Sinal, na ordem do trabalho: o processador (vista "o") define as Screens, depois o endereçamento e o mapa.
@@ -19,6 +19,16 @@ let HINT, curTab;
 
 var ouvintes = [];
 export function aoMudarAba(f) { ouvintes.push(f); }
+// o meio e o comprimento dos cabos se preenchem na tabela "Cadeia de sinal", dentro de Documentos › Personalizar
+export function irCadeia() {
+  showTab("r");
+  setTimeout(function () {
+    var b = document.getElementById("r-m-ed");
+    if (b) b.click();
+    setTimeout(function () { var f = document.querySelector('#view-r [data-folha="cadeia"]'); if (f) f.scrollIntoView({ block: "start" }); }, 250);
+  }, 100);
+}
+
 export function showTab(which) {
     var anterior = curTab;
     curTab = which;
@@ -56,6 +66,7 @@ export function showTab(which) {
 var enquadrouM = false;
 export function init() {
   HINT = {
+    h: "O Hub é o fluxo de sinal do palco: fontes, mesa, distribuidores, processadores, conversores e telas. Arraste para mover; Ligar liga dois nós; o conversor de fibra posto aqui entra na lista de materiais.",
     k: "O endereçamento usa as posições do Canvas e não as altera. Comece por Cabear automático. Clique num painel (ou no nome dele, no pé do desenho) para pôr em foco: só ele muda; sem foco, todos mudam. Nos ícones de Onde entra o próximo cabo, os números 1 a 4 mostram onde começam os quatro primeiros cabos. Para fazer à mão, ligue o lápis (Traçar), escolha uma porta e toque ou arraste sobre os gabinetes, na ordem em que o cabo passa. Tocar no último gabinete da rota desfaz; tocar em um gabinete anterior corta a rota ali; tocar em um gabinete de outra porta seleciona essa porta. A carga de uma porta é a área do retângulo que envolve os gabinetes dela. O limite de pixels por porta depende dos bits e dos Hz, configurados no botão de sinal, no canto direito da barra (por Screen ou para o projeto todo). O overclock arredonda para cima o número de gabinetes por porta. Com a traçagem ligada, use dois dedos para mover e dar zoom.",
     m: "O Palco é onde você monta o palco do evento, em metros. A origem 0,0 fica no centro do palco, no chão: X vermelho (direita +), Y verde (altura) e Z azul (recuo, + para trás). Vistas na barra de cima: Frente, Atrás, Esquerda, Direita e Topo (teclas 1 a 5), 3D (tecla 0: abre na vista atual; no 3D o cubo do canto leva a câmera, os ícones das vistas (e as teclas 1 a 5) voltam para o 2D; o gizmo segue a ferramenta: Selecionar move pelas setas, Girar gira pelos anéis, L troca os eixos) e Quadros (2 ou 4 lado a lado, cada um com a vista que você escolher, inclusive 3D): todos editam: clique no quadro (ou use a roda) e o desenho vai para ele, com a borda colorida; os botões de vista valem nesse quadro. A roda aproxima e o botão do meio arrasta a vista. Cabos, no alto, mostra o fluxo do sinal (daisy chain) de cada porta. Ferramentas: Selecionar (V) arrasta, e a cruz no selecionado anda só na horizontal ou só na vertical (o centro, livre), Navegar (H) move a vista, Girar (R) mostra o anel em volta do pin (com Selecionar, gira pelo puxador acima do painel), Painel (P) desenha arrastando, o + logo abaixo (N) abre a janela de novo painel (também no 3D), Medir (M) mede, Recortar (C). Posição X, Y e Z é a do pin (Z é a profundidade: 0 na frente do palco, positivo para o fundo), o ponto do painel escolhido na grade 3 × 3 (padrão: meio da borda de baixo): girar acontece em volta dele e a medida cresce a partir dele. Grupo é um painel só, com pin e giro próprios. Camadas: ocultar, travar e ordem. Nos campos, a rodinha muda o valor e o clique longo abre a régua de escalas.",
     g: "A biblioteca de gabinetes vale para todos os projetos deste aparelho. Os nativos vêm com o app (tamanho em mm = pixels × pitch, a confirmar): toque em Usar para copiar para os seus e complete potência, FP e tensão. Cada gabinete pode ter vários lotes, com nome e ano. Importar RCFG lê só a largura e a altura em pixels.",

@@ -241,6 +241,19 @@ export function esquemaDe(eixo, serp, corner) {
   return eixo + "-" + d[0] + "-" + d[1] + (serp ? "-serp" : "");
 }
 
+// Numera um painel inteiro antes de passar ao próximo (cada porta diz o seu em .painel; grupo conta como um painel).
+// Os painéis seguem o esquema pela caixa de cada um, e as portas de dentro do painel seguem o mesmo esquema.
+export function ordemPorPainel(portas, esquema) {
+  var porPainel = {}, blocos = [];
+  portas.forEach(function (p) {
+    var b = porPainel[p.painel];
+    if (!b) { b = porPainel[p.painel] = []; b.portas = []; blocos.push(b); }
+    b.portas.push(p);
+    p.forEach(function (c) { b.push(c); });
+  });
+  return ordemPortas(blocos, esquema).reduce(function (l, b) { return l.concat(ordemPortas(b.portas, esquema)); }, []);
+}
+
 export function ordemPortas(portas, esquema) {
   var bb = function (p) {
     var y = Infinity, x = Infinity, y1 = -Infinity, x1 = -Infinity;
@@ -629,7 +642,14 @@ export function distribuirGrupo(g, telas, lim, oc, cfg) {
   var mg = Number(cfg.margem);
   if (mg > 0 && mg < 100) lim = lim * mg / 100;
   var opts = { routing: cfg.routing, corner: cfg.corner, salto: cfg.salto, estrito: true };
-  if (cfg.estrategia !== "linha" && cfg.estrategia !== "coluna" && cfg.estrategia !== "bloco") return planejar(g, lim, oc, opts);
+  if (cfg.estrategia !== "linha" && cfg.estrategia !== "coluna" && cfg.estrategia !== "bloco") {
+    // "Menos portas" faz jus ao nome: se uma das divisões em linhas, colunas ou blocos fechar tudo com menos portas, fica com ela
+    var limCheio = mg > 0 && mg < 100 ? lim * 100 / mg : lim, total = function (p) { return p.reduce(function (a, x) { return a + x.length; }, 0); };
+    return ["linha", "coluna", "bloco"].reduce(function (menor, e) {
+      var p = distribuirGrupo(g, telas, limCheio, oc, Object.assign({}, cfg, { estrategia: e }));
+      return total(p) === g.length && p.length < menor.length && p.every(function (x) { return cabeNaPorta(x, lim, oc); }) ? p : menor;
+    }, planejar(g, lim, oc, opts));
+  }
   // com overclock o limite pode passar em um gabinete, mas um retângulo cheio não encolhe tirando o último: se não couber, usa o teto para baixo
   var c0 = g[0], px = c0.aw * c0.ah, inteiro = Math.max(1, Math.floor(lim / px)), lista = [];
   var budgets = oc && Math.ceil(lim / px) > inteiro ? [Math.ceil(lim / px), inteiro] : [inteiro];

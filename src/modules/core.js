@@ -2,7 +2,7 @@ import { histTick } from "./historico.js";
 import { chave } from "./projetos.js";
 import { GAB, cabDe, garantirGabs } from "./gabinetes.js";
 import { limpaBlocos, listaBlocos, pxGabinete } from "./blocos.js";
-import { limpaGiro, limpaPivo, limpaVista, chaveGiro, deslocQuadro, deVistaAntiga, definirPai, paiDeGrupo, trocarPivo, migrarGrupoAntigo } from "./espaco.js";
+import { limpaGiro, limpaPivo, limpaVista, chaveGiro, deslocQuadro, posicoesMontagem, deVistaAntiga, definirPai, paiDeGrupo, trocarPivo, migrarGrupoAntigo } from "./espaco.js";
 import { gravarDados } from "./gravacao.js";
 import { limpaCanvas } from "./modelo.js";
 
@@ -29,19 +29,8 @@ export function quadro(t) {
 }
 export function zCabo(t) { return quadro(t).z; }
 
-// x e y (do chão) na imagem da Montagem (Composição): cada plano é desenhado de frente; os planos ficam lado a lado,
-// na ordem, com 1 m entre eles; o plano sem giro não se mexe
-export function mxMont(t) {
-  var faixas = {}, desl = {}, cursor = null;
-  tiles.forEach(function (o) { var k = planoDe(o), x = quadro(o).x, f = faixas[k] || (faixas[k] = { x0: Infinity, x1: -Infinity }); f.x0 = Math.min(f.x0, x); f.x1 = Math.max(f.x1, x + o.w); });
-  Object.keys(faixas).map(Number).sort(function (a, b) { return a - b; }).forEach(function (k) {
-    var f = faixas[k];
-    desl[k] = cursor === null ? 0 : cursor - f.x0;
-    cursor = f.x1 + desl[k] + 1;
-  });
-  return quadro(t).x + (desl[planoDe(t)] || 0);
-}
-export function myMont(t) { return -quadro(t).y - t.h; }
+// lugar de cada painel na imagem da Montagem (Composição): ver posicoesMontagem (espaco.js)
+export function posMont() { return posicoesMontagem(tiles); }
 
 // Projetos de antes do giro tinham "vistas de montagem" (paredes, fundo, teto, piso): cada painel numa vista vira um
 // painel com o giro dela, no mesmo lugar do palco. Recebe a lista crua (mx, my, w, h, z, pl) e devolve os ids convertidos.

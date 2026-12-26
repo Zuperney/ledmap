@@ -412,3 +412,42 @@ body.rig-3d #view-m .mwrap > .stagebox::after { display: none; }
 .obra-camera { border: .25mm solid #c8cfd6; }
 .obra-tela { align-items: stretch; }
 .obra-local { display: flex; justify-content: center; align-items: flex-start; }
+/* no relatório, célula longa quebra linha em vez de sair da folha */
+.lm-bloco .r-tab td { white-space: normal; }
+
+/* Documentos: lista à esquerda, prévia à direita */
+.doc-grade { display: grid; grid-template-columns: 220px minmax(0, 1fr); gap: 14px; align-items: start; }
+.doc-lista { display: flex; flex-direction: column; gap: 4px; position: sticky; top: 8px; }
+.doc-item { display: flex; align-items: flex-start; gap: 8px; padding: 8px; border: 1px solid transparent; border-radius: 6px; }
+.doc-item.on { border-color: var(--imag); background: color-mix(in srgb, var(--imag) 14%, transparent); }
+.doc-item.fora { opacity: .5; }
+.doc-item input { margin-top: 3px; }
+.doc-nome { flex: 1; min-width: 0; padding: 0; border: 0; background: none; color: var(--fg); text-align: left; cursor: pointer; font: inherit; }
+.doc-nome b { display: block; } .doc-nome span { display: block; font-size: 11px; color: var(--muted); }
+.doc-ajustes { margin-top: 8px; }
+.doc-nota { margin: 4px 0 0; font-size: 11px; color: var(--muted); }
+.doc-previa { min-width: 0; }
+.doc-equipe { display: flex; align-items: center; gap: 6px; color: var(--muted); }
+#view-r:not(.r-rel) .doc-equipe { display: none; }
+@media screen and (max-width: 760px) { .doc-grade { grid-template-columns: 1fr; } .doc-lista { position: static; } }
+@media print {
+  .doc-lista, .doc-equipe { display: none !important; }
+  .doc-grade, .doc-previa, .doc-folhas { display: block; }
+  .doc-folhas + .doc-folhas { break-before: page; }
+}
+.r-grupo { margin: 10px 0 4px; font-size: 13px; }
+.lm-bloco.r-grupo, .lm-bloco .r-grupo, h4.r-grupo.lm-bloco { font-size: 3.6mm; color: #111; break-after: avoid; }
+/* Endereçamento: painéis e portas ficam numa faixa abaixo do desenho (uma linha cada, com rolagem), sem cobrir os gabinetes;
+   só o aviso flutua, no alto */
+#view-k .stagebox { display: flex; flex-direction: column; }
+#view-k .stagebox > .stage.pan { order: 1; flex: 1; min-height: 0; }
+#view-k .kavisos { order: 2; position: static; padding: 4px 6px; gap: 4px; }
+#view-k .kavisos:has(> .kfoco[hidden]):has(> .kpbar[hidden]) { padding: 0; }
+#view-k .kfoco { flex-wrap: nowrap; max-width: 100%; overflow-x: auto; pointer-events: auto; scrollbar-width: thin; }
+#view-k .kfoco > .btn { flex: none; white-space: nowrap; }
+#view-k #k-msg { position: absolute; top: 8px; left: 8px; z-index: 6; pointer-events: none; }
+#view-k #k-msg:empty { display: none; }
+.doc-telas { margin: 0 0 4px 24px; font-size: 12px; max-height: 44vh; overflow: auto; }
+.doc-telas summary { cursor: pointer; color: var(--muted); padding: 2px 0; }
+.doc-telas label { display: flex; align-items: center; gap: 6px; padding: 2px 0; cursor: pointer; }
+.doc-telas-acoes { display: flex; gap: 4px; padding: 4px 0; }

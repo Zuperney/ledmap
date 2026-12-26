@@ -27,7 +27,7 @@ function salvar() { histTick(); gravarDados(ESTORE, JSON.stringify(cfg)); }
 function celula(key) { var c = cellEl[key]; return { key: key, t: c.t, c: c.c, r: c.r }; }
 
 // cabos de energia de uma Screen: acompanham as portas de sinal; o que não tem porta segue a serpentina padrão.
-// antes = quantos cabos as Screens anteriores já têm: o rodízio de fases segue contando pelo palco todo (n é o da Screen)
+// antes = quantos cabos as Screens anteriores já têm: o número (C1, C2…) e o rodízio de fases contam pelo palco todo
 function cabosDaScreen(grp, antes) {
   var vc = VOLT[cfg.vk], m = cfg.margem / 100, usadas = {}, seqs = [];
   ports.forEach(function (p) {
@@ -47,9 +47,9 @@ function cabosDaScreen(grp, antes) {
     var g0 = cabDe(seq[0].t), lim = g0.amp * m;
     seq.forEach(function (c) { c.a = ampCab(cabDe(c.t)); });
     dividirPorAmp(seq, lim).forEach(function (seg) {
-      var A = seg.reduce(function (a, c) { return a + c.a; }, 0), n = cabos.length + 1;
+      var A = seg.reduce(function (a, c) { return a + c.a; }, 0), n = (antes || 0) + cabos.length + 1;
       var rating = Math.min.apply(null, seg.map(function (c) { return cabDe(c.t).amp; }));
-      cabos.push({ n: n, fase: phaseOf((antes || 0) + n, vc), cells: seg, A: A, rating: rating, pct: A / rating * 100, conector: cabDe(seg[0].t).conector, telas: seg.map(function (c) { return c.t.id; }).filter(function (v, i, a) { return a.indexOf(v) === i; }) });
+      cabos.push({ n: n, fase: phaseOf(n, vc), cells: seg, A: A, rating: rating, pct: A / rating * 100, conector: cabDe(seg[0].t).conector, telas: seg.map(function (c) { return c.t.id; }).filter(function (v, i, a) { return a.indexOf(v) === i; }) });
     });
   });
   return cabos;

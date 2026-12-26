@@ -79,8 +79,8 @@ b.igual([conta(ph, /<title>Porta \d+/g), conta(ph, /"eq-c eq-uso"/g), conta(ph, 
 b.ok(ph.includes("<title>Porta 40 · livre</title>"), "portas numeradas pela ordem dos cartões");
 b.igual(conta(ph, /"eq-c eq-ligado"/g), 1, "H2: a entrada acende o HDMI 2.0 do I-1");
 b.ok(!ph.includes(">I/4<") && !ph.includes(">ext.<"), "H2: I/4 e a extensão cobertos pelas RJ45 de 2 slots");
-const H9 = modeloPorId("h9"), p9 = painelH(H9, { "I-1": "h_1x12gsdi", "O-1": "h_4xfiber_enh", "O-2": "h_4xfiber_enh" }, { portas: { usadas: 20, backup: 0, reserva: 0, total: 64 } });
-b.ok(limpo(p9) && p9.includes("+ 14 slots livres") && p9.includes("+ 3 slots livres"), "H9: só os slots até o último ocupado, com a conta dos livres");
+const H9 = modeloPorId("h9"), p9 = painelH(H9, { "I-1": "h_1x12gsdi", "O-11": "h_4xfiber_enh", "O-13": "h_4xfiber_enh" }, { portas: { usadas: 20, backup: 0, reserva: 0, total: 64 } });
+b.ok(limpo(p9) && conta(p9, /rotate\(90\)/g) === 3 && p9.includes(">I-20<") && p9.includes(">MVR<"), "H9: cartões em pé, com todos os slots do painel traseiro");
 b.ok(p9.includes("<title>OPT 3 · portas 17–24 · em uso</title>") && p9.includes("<title>OPT 4 · portas 25–32 · livre</title>"), "4xFiber: cada OPT vale 8 portas");
 b.ok(limpo(painelH(modeloPorId("h20"), {})), "H20 vazio desenha");
 b.igual(painelH(modeloPorId("vx1000"), {}), "", "VX não tem painel de chassi H");

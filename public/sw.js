@@ -1,4 +1,4 @@
-const V = "ledmap-v10";
+const V = "ledmap-v11";
 const SHELL = ["./", "index.html", "manifest.webmanifest", "icons/icon-192.png", "icons/icon-512.png", "icons/maskable-512.png", "icons/apple-touch-icon.png"];
 self.addEventListener("install", e => { e.waitUntil(caches.open(V).then(c => c.addAll(SHELL.map(u => new Request(u, { cache: "reload" })))).then(() => self.skipWaiting())); });
 self.addEventListener("activate", e => {
@@ -10,7 +10,8 @@ self.addEventListener("fetch", e => {
   if (r.method !== "GET") return;
   const u = new URL(r.url);
   if (u.origin !== location.origin) return;
-  const nav = r.mode === "navigate";
+  // só a abertura do próprio app vira "index.html" no cache; o manual é outra página e não pode tomar o lugar dele
+  const nav = r.mode === "navigate" && !u.pathname.includes("/manual/");
   e.respondWith(
     fetch(r, { cache: "no-cache" }).then(res => {
       if (res && res.ok) { const c = res.clone(); caches.open(V).then(x => x.put(nav ? "index.html" : r, c)); return res; }

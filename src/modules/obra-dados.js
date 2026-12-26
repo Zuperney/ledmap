@@ -28,3 +28,12 @@ export function totais(itens) {
   });
   return { n: t.n, kg: semKg ? null : t.kg, W: semW ? null : t.W };
 }
+
+// o que cada equipe leva de cada documento (pr = pranchas, fi = checklists, et = etiquetas). Sem regra = leva tudo.
+const DA_EQUIPE = {
+  pr: { estrutural: ["vistas", "montagem"], energia: ["vistas", "energia"], video: ["vistas", "sinal"], estoque: [] },
+  fi: { estrutural: ["montagem"], energia: ["eletrica"], video: ["video"], estoque: [] },
+  et: { estrutural: [], energia: ["E"], video: ["S"] }
+};
+export function daEquipe(doc, equipe, tipo) { var l = (DA_EQUIPE[doc] || {})[equipe]; return !l || l.indexOf(tipo) >= 0; }
+export function docVale(doc, equipe) { var l = (DA_EQUIPE[doc] || {})[equipe]; return !l || l.length > 0; }

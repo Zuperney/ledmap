@@ -11,8 +11,17 @@ import { limpaProcessadores } from "./processadores.js";
 import { limpaCenarios, proximoIdCenario } from "./cenarios.js";
 import { limpaProgramacao } from "./programacao.js";
 import { remapearHub } from "./hub.js";
+import { limpaGab } from "./gabinetes.js";
 
 export const VERSAO = 3;
+
+// composição sem os painéis apagados: o lugar escolhido na Entrada e a cor de cada um saem junto, porque o próximo
+// painel criado reaproveita o número
+export function semPaineisNaComposicao(comp, ids) {
+  var entrada = Object.assign({}, comp.entrada), cores = Object.assign({}, comp.cores);
+  ids.forEach(function (id) { delete entrada[id]; delete cores["p:" + id]; });
+  return Object.assign({}, comp, { entrada: entrada, cores: cores });
+}
 export const CANVAS_PADRAO = { w: 6144, h: 2560 };
 // "vistas" só existe em arquivos antigos (vistas de montagem de antes do giro): vai junto para a migração do app
 export const CAMPOS_PALCO = ["extras", "telas", "paineis", "vistaAtual", "screens", "proximaScreen", "eletrica", "composicao", "cabeamento", "vistas"];
@@ -74,6 +83,51 @@ export function outrosPalcos(o3, id) {
 function juntarGabinetes(listas) {
   var vistos = {}, out = [];
   listas.forEach(function (l) { (l || []).forEach(function (g) { if (g && g.id != null && !vistos[g.id]) { vistos[g.id] = 1; out.push(g); } }); });
+  return out;
+}
+
+// dados de um gabinete para comparar: sem o id e sem o "(importado)" que a cópia ganha no nome
+function assinatura(g) {
+  var c = limpaGab(g);
+  if (!c) return "";
+  delete c.id;
+  c.nome = c.nome.replace(/ \(importado\)$/, "");
+  return JSON.stringify(c);
+}
+
+// Gabinete de um projeto que chega com o id de um que já existe aqui, mas com outros dados (outra biblioteca numerou
+// igual, ou o cadastro foi revisto): passa a ter outro id, e os painéis de todos os palcos apontam para ele. Se os
+// mesmos dados já existem com outro id (arquivo importado antes), é esse o usado. "existentes" nunca muda; na lista, o
+// primeiro de cada id é o que vale. Serve para v1, v2 e v3; sem conflito, devolve o próprio objeto.
+export function resolverGabinetes(o, existentes) {
+  if (!o || typeof o !== "object" || !Array.isArray(o.gabinetes)) return o;
+  var porId = new Map(), porDados = new Map(), tomados = new Set(), mapa = new Map();
+  (existentes || []).forEach(function (g) { if (g && !porId.has(String(g.id))) porId.set(String(g.id), g); });
+  porId.forEach(function (g, id) { var ass = assinatura(g); if (!porDados.has(ass)) porDados.set(ass, id); });
+  o.gabinetes.forEach(function (g) { if (g && g.id != null) tomados.add(String(g.id)); });
+  var gabs = o.gabinetes.map(function (g) {
+    var c = limpaGab(g), local = c && porId.get(c.id);
+    if (!local) return g;
+    var ass = assinatura(c);
+    if (assinatura(local) === ass) return g;
+    var id = porDados.get(ass);
+    for (var n = 2; !id; n++) {
+      var t = c.id.slice(0, 20) + "-" + n;
+      if (!porId.has(t) && !tomados.has(t)) id = t;
+    }
+    var mesmoNome = String(local.nome).trim().toLowerCase() === c.nome.toLowerCase();
+    mapa.set(c.id, id); tomados.add(id);
+    return Object.assign({}, g, { id: id, nome: mesmoNome ? (c.nome + " (importado)").slice(0, 60) : c.nome });
+  });
+  if (!mapa.size) return o;
+  function paineisDe(p) {
+    if (!p || !Array.isArray(p.extras)) return p;
+    return Object.assign({}, p, { extras: p.extras.map(function (e) {
+      return e && mapa.has(String(e.gabinete)) ? Object.assign({}, e, { gabinete: mapa.get(String(e.gabinete)) }) : e;
+    }) });
+  }
+  var out = Object.assign({}, paineisDe(o), { gabinetes: gabs });
+  if (Array.isArray(o.palcos)) out.palcos = o.palcos.map(paineisDe);
   return out;
 }
 
@@ -153,11 +207,11 @@ export function excluirPalco(o3, id) {
   return out;
 }
 
-// traz os palcos de outro projeto (v2 ou v3) para este: ids novos para os palcos, gabinetes juntados sem repetir id e
-// processadores com id novo quando o id já existe aqui (as Screens dos palcos trazidos passam a apontar o id novo).
+// traz os palcos de outro projeto (v2 ou v3) para este: ids novos para os palcos, gabinetes juntados (id repetido com
+// outros dados, aqui ou em "biblioteca", ganha id novo: resolverGabinetes) e processadores com id novo quando o id já existe aqui (as Screens dos palcos trazidos passam a apontar o id novo).
 // Devolve { projeto, novos: [ids dos palcos trazidos] }; o primeiro trazido fica ativo.
-export function anexarProjeto(o3, outro, nome) {
-  var out = copia(o3), de = paraV3(copia(outro)), mapa = {}, nProc = out.processadores.reduce(function (a, p) { return Math.max(a, numId(p.id)); }, 0);
+export function anexarProjeto(o3, outro, nome, biblioteca) {
+  var out = copia(o3), de = resolverGabinetes(paraV3(copia(outro)), (out.gabinetes || []).concat(biblioteca || [])), mapa = {}, nProc = out.processadores.reduce(function (a, p) { return Math.max(a, numId(p.id)); }, 0);
   var ids = {};
   out.processadores.forEach(function (p) { ids[p.id] = 1; });
   de.processadores.forEach(function (p) {

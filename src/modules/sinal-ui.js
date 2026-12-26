@@ -408,12 +408,12 @@ function mostrarPrevia(c, lista) {
   p.textContent = "Com " + c.bits + " bits e " + c.hz + " Hz, " + lista.length + (lista.length === 1 ? " porta passa" : " portas passam") + " do limite: " + lista.map(function (x) { return x.nome + " " + x.pct + "%"; }).join(", ") + ". Nada foi gravado ainda.";
   var ac = document.createElement("div"); ac.className = "kacts";
   var ok = document.createElement("button"); ok.type = "button"; ok.className = "btn"; ok.textContent = "Aplicar mesmo assim";
-  ok.addEventListener("click", function () { esconderPrevia(); setSinal(escopo, c); kmsg("Sinal aplicado. Use Recabear para caber, ou Ctrl+Z para voltar."); });
+  ok.addEventListener("click", function () { esconderPrevia(); setSinal(escopo, c); kmsg("Sinal aplicado. Use Recabear portas cheias, ou Ctrl+Z para voltar."); });
   var no = document.createElement("button"); no.type = "button"; no.className = "btn"; no.textContent = "Cancelar";
   no.addEventListener("click", function () { esconderPrevia(); atualizarSinal(); });
   ac.appendChild(ok); ac.appendChild(no); b.appendChild(p); b.appendChild(ac); b.hidden = false;
 }
-// botão "Recabear para caber": só aparece com porta acima do limite
+// botão "Recabear portas cheias": só aparece com porta acima do limite
 function atualizarCaber() { $("k-fit").hidden = !contarEstados().bad; }
 
 // configuração do sinal num balão da barra: fecha ao tocar fora ou com Esc
@@ -448,7 +448,7 @@ export function init() {
   ["ka-canto", "ka-sentido", "ka-ordem", "ka-ordem-canto", "ka-salto", "ka-paineis"].forEach(function (id) { $(id).addEventListener("change", function () { $("ka-comp-res").hidden = true; }); });
   $("ka-comp").addEventListener("click", function () { mostrarComparacao(compararEstrategias(escopoAtual())); });
   // sem rota nenhuma não há o que substituir: roda direto. Com rotas, pede o segundo clique (6 s) e o texto curto não muda a largura
-  twoStep($("k-fit"), "Recabear para caber", "Confirmar?", cabear, { ms: 6000 });
+  twoStep($("k-fit"), "Recabear portas cheias", "Confirmar?", cabear, { ms: 6000 });
   twoStep($("ka-go"), "Cabear", "Confirmar?", cabear, { skip: function () { return !temRotas(); }, ms: 6000 });
   $("ka-go").title = "Cabeia sozinho o painel em foco (ou todos, sem foco), com as escolhas de Cabear automático. Com rotas já feitas, pede para clicar de novo (\"Confirmar?\") e substitui as rotas; Ctrl+Z desfaz.";
   try { $("ka-live").checked = localStorage.getItem("ledmap-cabear-vivo") !== "0"; } catch (e) {}

@@ -3,7 +3,7 @@ import { cabNome, cabDe, corCab } from "./gabinetes.js";
 import { histTick } from "./historico.js";
 import { chave } from "./projetos.js";
 import { makeViewer, caixaPx } from "./visor.js";
-import { snakePorTela, esquemaDe, ordemPortas, areaRet, cortarPorArea, cabeNaPorta, diagnostico, distribuirGrupo, ESTRATEGIAS, avaliarPlano, recomendar, minimoTeorico, numerosLivres, ordemIndiferente } from "./auto-cabos.js";
+import { snakePorTela, esquemaDe, ordemPorPainel, areaRet, cortarPorArea, cabeNaPorta, diagnostico, distribuirGrupo, ESTRATEGIAS, avaliarPlano, recomendar, minimoTeorico, numerosLivres, ordemIndiferente } from "./auto-cabos.js";
 
 function m4(v) { return Math.round(v * 10000) / 10000; }
 import { SINAL_PADRAO, MAX_PORTAS_PADRAO, limpaSinal, limitePx, limpaMax, estadoCarga } from "./sinal.js";
@@ -17,7 +17,7 @@ import { limpaMateriaisCfg } from "./materiais.js";
 import { limpaEquipeCfg } from "./equipe.js";
 import { limpaPdfCfg } from "./folhas.js";
 
-let trechos = [], trechosHook = null, vj = false, genlock = false, hub = null, hubHook = null, matCfg = limpaMateriaisCfg(null), eqCfg = limpaEquipeCfg(null), pdfCfg = limpaPdfCfg(null);
+let trechos = [], trechosHook = null, vj = false, genlock = false, hub = null, hubHook = null, matCfg = limpaMateriaisCfg(null), eqCfg = limpaEquipeCfg(null), pdfCfg = emA3(null);
 let sinal, sinalScreens, maxPortas, autoCfg, CSTORE, svgK, ports, routes, nextP, activePort, oc, traceOn, orderOn, cellEl, gK, paint, linesK, viewK, btnTrace, btnOrder, btnOc;
 
 // kmsg(texto): aviso ou erro (vermelho, fica até a próxima ação); kmsg(texto, "ok"): resultado normal, em tom neutro, some em 9 s
@@ -156,8 +156,10 @@ export function setEquipe(c) { eqCfg = limpaEquipeCfg(c); ksave(); if (trechosHo
 
 // PDF por folhas e público (Fase 5): folhas e ordem, papel, escala da planta e itens a mais do checklist
 export function pdfState() { return pdfCfg; }
-export function loadPdf(c) { pdfCfg = limpaPdfCfg(c); }
-export function setPdf(c) { pdfCfg = limpaPdfCfg(c); ksave(); if (trechosHook) trechosHook(); }
+// o relatório sai sempre em A3 deitado, como as pranchas (projetos antigos guardavam A4)
+function emA3(c) { return Object.assign(limpaPdfCfg(c), { papel: "A3", orient: "paisagem" }); }
+export function loadPdf(c) { pdfCfg = emA3(c); }
+export function setPdf(c) { pdfCfg = emA3(c); ksave(); if (trechosHook) trechosHook(); }
 // o que o hub precisa do palco aberto: Screens com painéis (processador, backup e meio físico), processadores do projeto
 // (nome, saída de fibra e entradas) e o genlock
 export function dadosHub() {
@@ -268,9 +270,9 @@ function planoAuto(escopo, cfg) {
     Object.keys(porScreen).sort(function (a, b) { return (a in gi ? gi[a] : 1e9) - (b in gi ? gi[b] : 1e9); }).forEach(function (g) {
       var canto = cfg.ordemCanto || cfg.corner;
       // a ordem vale sobre o mapa que se vê (posição na Screen), não sobre a posição dos painéis no palco
-      var noMapa = porScreen[g].map(function (cs) { var p = cs.map(function (c) { return { x: c.ax, y: c.ay, w: c.aw, h: c.ah }; }); p.porta = cs; return p; });
+      var noMapa = porScreen[g].map(function (cs) { var p = cs.map(function (c) { return { x: c.ax, y: c.ay, w: c.aw, h: c.ah }; }); p.porta = cs; p.painel = cs[0].t.pn ? "a:" + cs[0].t.pn : "t:" + cs[0].t.id; return p; });
       if (!ordemIndiferente(noMapa, canto)) indiferente = false;
-      ordemPortas(noMapa, esquemaDe(eixo, serp, canto)).forEach(function (p) { final.push({ grp: g, cells: p.porta }); });
+      ordemPorPainel(noMapa, esquemaDe(eixo, serp, canto)).forEach(function (p) { final.push({ grp: g, cells: p.porta }); });
     });
     return { alvo: alvo, cels: cels, final: final, indiferente: indiferente };
   }
@@ -294,7 +296,7 @@ export function distribuirAuto(escopo) {
     ksave();
     var estouro = resumoScreens(groups).filter(function (x) { return x.usadas + x.bkPortas > x.max; }), peq = 0, sal = 0;
     final.forEach(function (f) { var d = diagRota(f.cells.map(function (c) { return c.key; })); if (d.pequena) peq++; sal += d.saltos; });
-    return { portas: final.length, gabinetes: cels.length, ordemIndiferente: pl.indiferente, pequenas: peq, saltos: sal, travadas: ports.filter(function (p) { return p.fixa; }).length, aviso: estouro.length ? "Passou do limite de portas em: " + estouro.map(function (x) { return x.nome + " (" + (x.usadas + x.bkPortas) + " de " + x.max + ")"; }).join(", ") + "." : "" };
+    return { portas: final.length, gabinetes: cels.length, ordemIndiferente: pl.indiferente, pequenas: peq, saltos: sal, travadas: ports.filter(function (p) { return p.fixa; }).length, aviso: estouro.length ? "Passou do limite de portas em: " + estouro.map(function (x) { return x.nome + " (" + (x.usadas + x.bkPortas) + " de " + x.max + ")"; }).join(", ") + ". Passe painéis para outro processador ou escolha um maior." : "" };
   }
 
 // Assistente de distribuição: roda as quatro estratégias no escopo, com o resto da configuração atual, e devolve os
@@ -342,7 +344,8 @@ export function kflush() {
 
 export function portById(id) { for (var i = 0; i < ports.length; i++) if (ports[i].id === id) return ports[i]; return null; }
 
-export function pname(p) { return p.name.trim() || "Porta " + p.n; }
+// o nome padrão é curto ("P3") para não poluir o desenho; projetos antigos gravaram "Porta 3" e aparecem igual
+export function pname(p) { var n = p.name.trim(); return !n || /^Porta \d+$/.test(n) ? "P" + p.n : n; }
 
 export function pcolor(p) { return "hsl(" + Math.round((p.n * 137.508) % 360) + ", 72%, 48%)"; }
 
@@ -583,7 +586,7 @@ export function setActivePort(id) {
     var p = portById(id);
     document.getElementById("k-detail").hidden = !p;
     if (p) {
-      document.getElementById("k-name").value = p.name;
+      document.getElementById("k-name").value = pname(p);
       var lk = document.getElementById("k-plock"); // o Travar da porta (o k-lock é o da vista, na faixa de baixo)
       lk.textContent = p.fixa ? "Destravar porta" : "Travar porta"; lk.setAttribute("aria-pressed", String(!!p.fixa));
       var js = document.getElementById("k-join");
@@ -712,7 +715,7 @@ export function init() {
           return true;
         });
       });
-      if (!ports.length) { ports.push({ id: "p1", n: 1, name: "Porta 1" }); nextP = 2; }
+      if (!ports.length) { ports.push({ id: "p1", n: 1, name: "P1" }); nextP = 2; }
       ports.forEach(function (p) { if (!routes[p.id]) routes[p.id] = []; });
       activePort = ports[0].id;
     })();
@@ -762,7 +765,7 @@ export function init() {
     function () { paint = null; }, undefined,
     function () { return tiles.length ? caixaPx(tiles) : null; });
   document.getElementById("k-new").addEventListener("click", function () {
-      var p = { id: "p" + nextP, n: nextP, name: "Porta " + nextP };
+      var p = { id: "p" + nextP, n: nextP, name: "P" + nextP };
       nextP++;
       ports.push(p);
       routes[p.id] = [];

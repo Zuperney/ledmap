@@ -1,0 +1,649 @@
+<!doctype html>
+<html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Manual do Led Map</title><style>
+:root{--fundo:#fff;--texto:#1b1f27;--suave:#5b6372;--linha:#dde1e8;--marca:#1d5fd1;--dica:#eef5ff;--atencao:#fff6e0}
+@media (prefers-color-scheme:dark){:root{--fundo:#12151c;--texto:#e7e9ee;--suave:#9aa3b2;--linha:#2a303c;--marca:#6aa8ff;--dica:#17233a;--atencao:#332a14}}
+*{box-sizing:border-box}body{margin:0;background:var(--fundo);color:var(--texto);font:16px/1.6 system-ui,"Segoe UI",sans-serif}
+main{max-width:860px;margin:0 auto;padding:32px 20px 80px}
+h1{font-size:34px;margin:0 0 4px}h2{font-size:25px;margin:56px 0 8px;padding-top:16px;border-top:2px solid var(--linha)}h3{font-size:18px;margin:28px 0 8px}
+a{color:var(--marca)}.resumo{color:var(--suave);font-size:17px;margin-top:0}
+nav ul{list-style:none;padding:0;columns:2}nav li{margin:4px 0}
+figure{margin:18px 0}img{max-width:100%;height:auto;border:1px solid var(--linha);border-radius:8px;display:block;margin:0 auto}
+figcaption{font-size:13px;color:var(--suave);margin-top:6px;text-align:center}
+.dica,.atencao{padding:10px 14px;border-radius:8px;background:var(--dica)}.atencao{background:var(--atencao)}
+.passos li{margin:5px 0}b{font-weight:650}kbd{border:1px solid var(--linha);border-radius:4px;padding:0 5px;font-size:13px}
+table{border-collapse:collapse;width:100%;font-size:14px;display:block;overflow-x:auto}th,td{border:1px solid var(--linha);padding:6px 9px;text-align:left;vertical-align:top}
+@media print{@page{size:A4;margin:16mm}:root{--fundo:#fff;--texto:#111;--suave:#444;--linha:#ccc;--marca:#111;--dica:#f2f2f2;--atencao:#f2f2f2}
+body{font-size:11pt}main{max-width:none;padding:0}h2{break-before:page;border:0;padding:0;margin-top:0}h2,h3{break-after:avoid}figure,table,.dica,.atencao{break-inside:avoid}table{display:table}}</style></head>
+<body><main>
+<h1>Manual do Led Map</h1>
+<p class="resumo">Do projeto ao caderno de montagem, em seis etapas. As fotos usam os dois projetos de modelo que vêm no app.</p>
+<nav aria-label="Índice"><ul><li><a href="#inicio">Antes de começar</a></li><li><a href="#projeto">1. Projeto</a></li><li><a href="#palco">2. Palco</a></li><li><a href="#sinal">3. Sinal</a></li><li><a href="#hub">4. Hub</a></li><li><a href="#energia">5. Energia</a></li><li><a href="#documentos">6. Documentos</a></li><li><a href="#avancado">Projeto grande: o modelo de festival</a></li><li><a href="#problemas">Quando algo não bate</a></li><li><a href="#glossario">Glossário</a></li></ul></nav>
+<section id="inicio">
+  <h2>Antes de começar</h2>
+  <p class="resumo">O Led Map monta o projeto de um painel de LED para evento: desenho do palco em metros, sinal, energia e documentos para a equipe.</p>
+
+  <h3>As 6 etapas</h3>
+  <p>A barra do alto mostra a ordem do trabalho: <b>1 Projeto</b>, <b>2 Palco</b>, <b>3 Sinal</b>, <b>4 Hub</b>, <b>5 Energia</b> e <b>6 Documentos</b>. Toque em qualquer uma para ir direto. No rodapé, <b>Próximo</b> leva à etapa seguinte e o botão da esquerda volta. Dentro do Sinal, os dois andam primeiro pelos passos Processador, Endereçamento e Screens.</p>
+  <figure><img src="img/a-inicio.jpg" alt="Tela do Palco com a barra de etapas no alto e o botão Próximo no rodapé" loading="lazy"><figcaption>No alto, as etapas, o <b>Buscar</b>, o selo <b>Tudo certo</b>, desfazer, refazer e a engrenagem. No rodapé, <b>← Projeto</b> e <b>Próximo: Sinal →</b>.</figcaption></figure>
+
+  <h3>Botões que estão sempre à mão</h3>
+  <table>
+    <thead><tr><th>Botão</th><th>Para que serve</th></tr></thead>
+    <tbody>
+      <tr><td><b>Palco principal ▾</b></td><td>Os palcos do projeto. O nome do botão é o do palco aberto. Ali dá para criar outro com <b>+ Novo palco</b>.</td></tr>
+      <tr><td><b>Buscar</b> (<b>Ctrl K</b>)</td><td>Digite o que quer fazer (ex.: cabear, pdf) e aperte Enter.</td></tr>
+      <tr><td>Selo <b>Tudo certo</b></td><td>A checagem antes do show. Se aparecerem erros ou alertas, toque no selo e depois em <b>Ver onde</b>.</td></tr>
+      <tr><td>↶ e ↷</td><td>Desfazer (<b>Ctrl Z</b>) e refazer (<b>Ctrl Y</b>).</td></tr>
+      <tr><td><b>Ajuda</b></td><td>Abre este manual.</td></tr>
+<tr><td>Engrenagem</td><td><b>Configurações</b>: tema de cores, <b>Colar / copiar JSON…</b> (o projeto em texto) e a lista de atalhos.</td></tr>
+    </tbody>
+  </table>
+  <p class="dica"><b>Dica:</b> na última etapa, se houver pendências, o botão do rodapé vira <b>Rever … pontos antes de exportar</b>.</p>
+</section>
+
+<section id="projeto">
+  <h2>1. Projeto</h2>
+  <p class="resumo">Aqui você escolhe o projeto, anota os dados do evento e define a parte elétrica.</p>
+
+  <h3>Começar um projeto</h3>
+  <ol class="passos">
+    <li>Toque em <b>Projeto ▾</b>, no canto direito.</li>
+    <li>Toque em <b>Novo projeto</b>. Ele abre em branco.</li>
+    <li>Para trocar de projeto, use a lista no alto, à esquerda.</li>
+  </ol>
+  <p class="dica"><b>Para aprender:</b> no mesmo menu, em <b>Abrir projeto de modelo</b>, há o <b>Modelo simples · 3 telas</b> e o <b>Modelo complexo · festival</b>. Cada um abre como um projeto novo, sem mexer nos seus.</p>
+  <figure><img src="img/a-menu-projeto.jpg" alt="Menu Projeto aberto" loading="lazy"><figcaption>O menu <b>Projeto ▾</b>.</figcaption></figure>
+
+  <table>
+    <thead><tr><th>Opção</th><th>O que faz</th></tr></thead>
+    <tbody>
+      <tr><td><b>Duplicar</b></td><td>Cria uma cópia do projeto aberto.</td></tr>
+      <tr><td><b>Salvar</b> (<b>Ctrl S</b>) e <b>Salvar como…</b></td><td>Gravam o projeto num arquivo. Na primeira vez, o app pergunta onde.</td></tr>
+      <tr><td><b>Abrir arquivo…</b></td><td>Abre um arquivo salvo, como projeto novo.</td></tr>
+      <tr><td><b>Exportar projeto</b> e <b>Importar projeto…</b></td><td>Aparecem no lugar de Salvar e Abrir nos navegadores que não gravam direto em arquivo.</td></tr>
+      <tr><td><b>Excluir</b></td><td>Apaga o projeto aberto. Pede <b>Confirmar?</b>. Tem de sobrar pelo menos um.</td></tr>
+    </tbody>
+  </table>
+  <p class="atencao"><b>Atenção:</b> o projeto fica guardado neste navegador. Salve em arquivo para ter uma cópia e para levar a outro aparelho.</p>
+
+  <h3>Dados do evento e premissas elétricas</h3>
+  <ol class="passos">
+    <li>Em <b>Evento</b>, preencha <b>Nome</b>, <b>Cliente</b>, <b>Local</b> e <b>Data</b>. Abra <b>Observações</b> para anotar o resto.</li>
+    <li>Em <b>Premissas</b>, escolha a <b>Tensão da rede</b> do local.</li>
+    <li>Se precisar, abra <b>Mais premissas</b>.</li>
+  </ol>
+  <table>
+    <thead><tr><th>Campo</th><th>O que significa</th></tr></thead>
+    <tbody>
+      <tr><td><b>Brilho (%)</b></td><td>Brilho usado no processador. Só muda o consumo típico.</td></tr>
+      <tr><td><b>Conteúdo (%)</b></td><td>Quanto do painel fica aceso, em média. Só muda o consumo típico.</td></tr>
+      <tr><td><b>Margem do cabo (%)</b></td><td>Parte da corrente do conector que o cabo pode usar. A regra para carga contínua é 80%.</td></tr>
+    </tbody>
+  </table>
+  <figure><img src="img/a-projeto.jpg" alt="Etapa Projeto com Evento, Premissas, Resumo e Biblioteca" loading="lazy"><figcaption>À direita, o <b>Resumo</b> (painéis, gabinetes, pixels e pico de energia) e a <b>Biblioteca</b>.</figcaption></figure>
+</section>
+
+<section id="palco">
+  <h2>2. Palco</h2>
+  <p class="resumo">Monte os painéis de LED no lugar, em metros. Gabinete é cada módulo ("caixa") que, junto com os outros, forma o painel.</p>
+
+  <h3>Cadastrar um gabinete</h3>
+  <p>A biblioteca de gabinetes vale para todos os projetos deste aparelho.</p>
+  <ol class="passos">
+    <li>Na etapa <b>Projeto</b>, em <b>Biblioteca</b>, toque em <b>Gabinetes</b>.</li>
+    <li>Procure na lista. Se estiver em <b>Nativos</b> (os que vêm com o app), toque em <b>Usar</b> para copiar para os seus.</li>
+    <li>Se não estiver, toque em <b>+ Novo gabinete</b>.</li>
+    <li>Preencha <b>Marca</b>, <b>Nome</b>, <b>Pixels na largura</b> e <b>na altura</b>, <b>Largura (mm)</b>, <b>Altura (mm)</b>, <b>Peso (kg)</b> e <b>Gabinetes por case</b> (quantos vão em cada hard case).</li>
+    <li>Confira <b>Potência máxima (W)</b>, <b>Consumo no preto (W)</b>, <b>Fator de potência</b>, <b>Tensão (V)</b> e o conector de energia.</li>
+    <li>Toque em <b>Salvar</b>.</li>
+  </ol>
+  <figure><img src="img/a-gabinetes.jpg" alt="Biblioteca de gabinetes com a ficha de um gabinete aberta" loading="lazy"><figcaption>A lista à esquerda e a ficha à direita. O <b>pitch</b> (distância entre um pixel e outro, em mm) o app calcula sozinho.</figcaption></figure>
+  <p class="atencao"><b>Atenção:</b> gabinete marcado como <b>a confirmar</b> tem dados incompletos ou não conferidos. Confira no datasheet (folha de dados do fabricante) e salve a ficha.</p>
+
+  <h3>Adicionar um painel</h3>
+  <ol class="passos">
+    <li>Na etapa <b>Palco</b>, toque no botão <b>Novo painel</b> (o <b>+</b> na barra da esquerda, tecla <b>N</b>). Num palco vazio, use <b>+ Adicionar o primeiro painel</b>.</li>
+    <li>Dê um <b>Nome</b> e informe <b>Largura (m)</b> e <b>Altura (m)</b>.</li>
+    <li>Escolha o <b>Gabinete</b>. A caixa de baixo mostra o tamanho final, a quantidade de gabinetes e os pixels.</li>
+    <li>Toque em <b>Adicionar</b>.</li>
+  </ol>
+  <figure><img src="img/a-add-painel.jpg" alt="Janela Adicionar painel" loading="lazy"><figcaption>A medida fecha em gabinetes inteiros.</figcaption></figure>
+  <p class="dica"><b>Dica:</b> marque <b>Painel misto</b> para completar a medida com um segundo gabinete (ex.: 3,5 m = 3 × 1 m + 1 × 0,5 m). Com a ferramenta <b>Painel</b> (<b>P</b>), dá para desenhar o painel arrastando, nas vistas Frente ou Atrás.</p>
+
+  <h3>Mover e posicionar</h3>
+  <ol class="passos">
+    <li>Escolha <b>Selecionar</b> (<b>V</b>).</li>
+    <li>Arraste o painel. Na cruz que aparece nele, um braço move só naquela direção; o centro move livre.</li>
+    <li>Para a posição exata, digite <b>X</b>, <b>Y</b> e <b>Z</b> na aba <b>Propriedades</b>, à direita.</li>
+  </ol>
+  <p><b>X</b> é para os lados (positivo para a direita), <b>Y</b> é a altura a partir do chão e <b>Z</b> é a profundidade (positivo vai para o fundo). O zero fica no centro do palco, no chão. No alto, <b>Passo</b> define de quanto em quanto o painel anda e <b>Ímã</b> encaixa nas bordas dos outros. <b>Restaurar posições</b> volta tudo ao que estava quando o projeto abriu.</p>
+  <figure><img src="img/a-propriedades.jpg" alt="Aba Propriedades de um painel" loading="lazy"><figcaption><b>Pin</b>: a grade de 9 pontos escolhe onde o painel é "preso". A posição é a desse ponto, e o giro e a mudança de medida acontecem em volta dele.</figcaption></figure>
+  <p class="dica"><b>Dica:</b> nesses campos, a rodinha do mouse muda o valor. Segurar o clique abre uma régua para ajustar arrastando.</p>
+
+  <h3>Vistas e 3D</h3>
+  <p>Os ícones no alto do desenho (ou as teclas <b>1</b> a <b>5</b>) mostram Frente, Atrás, Esquerda, Direita e Topo. <b>3D</b> (tecla <b>0</b>) mostra o palco em volume: arraste no vazio para girar a câmera e use as setas coloridas para mover o painel. O botão de quadros, ao lado do 3D, divide a tela em 2 ou 4 vistas. <b>Enquadrar</b> (<b>F</b>) traz todos os painéis de volta à tela.</p>
+
+  <h3>Girar um painel</h3>
+  <ol class="passos">
+    <li>Selecione o painel.</li>
+    <li>Em <b>Rotação (°)</b>, digite o ângulo: <b>X</b> inclina para frente ou para trás, <b>Y</b> abre como lateral em V ou L, <b>Z</b> gira no próprio plano.</li>
+    <li>Ou use a ferramenta <b>Girar</b> (<b>R</b>) e arraste o anel. O campo <b>Giro</b>, no alto, define o passo em graus.</li>
+  </ol>
+  <figure><img src="img/a-giro.jpg" alt="Asa esquerda do modelo complexo girada 30 graus, vista de frente e em 3D" loading="lazy"><figcaption>Modelo complexo: a ASA ESQ com <b>Y</b> = 30. A marca <b>girado · zerar</b> tira o giro.</figcaption></figure>
+  <p class="dica"><b>Dica:</b> um losango é um painel quadrado com <b>Z</b> = 45.</p>
+
+  <h3>Recortar gabinetes</h3>
+  <p>Serve para fazer triângulos, escadas, vãos e desenhos como um diamante.</p>
+  <ol class="passos">
+    <li>Selecione o painel.</li>
+    <li>Toque em <b>Recortar</b> (a tesoura, tecla <b>C</b>). O app leva o painel para o meio da tela.</li>
+    <li>Toque nos gabinetes para tirar ou devolver. Arraste para pegar vários.</li>
+    <li>Toque em <b>Concluir recorte</b>.</li>
+  </ol>
+  <figure><img src="img/a-recorte.jpg" alt="Painel Diamante do modelo complexo, com gabinetes recortados" loading="lazy"><figcaption>Modelo complexo: o DIAMANTE. Os quadros tracejados foram tirados; ficaram 60 gabinetes.</figcaption></figure>
+
+  <h3>Duplicar, espelhar e agrupar</h3>
+  <p>Com o painel selecionado, use <b>Duplicar</b> (<b>Ctrl D</b>) ou abra <b>Mais ações</b>. No computador, o clique direito no painel também mostra essas ações.</p>
+  <table>
+    <thead><tr><th>Ação</th><th>O que faz</th></tr></thead>
+    <tbody>
+      <tr><td><b>Duplicar várias…</b></td><td>Várias cópias de uma vez, <b>Em linha</b> ou <b>Em grade</b>, com o espaço que você quiser.</td></tr>
+      <tr><td><b>Espelhar</b></td><td>Passa o painel para o outro lado, vira de cabeça para baixo ou inverte no lugar.</td></tr>
+      <tr><td><b>Duplicar espelhado</b></td><td>O mesmo, mas mantém o original. Bom para montar o lado direito a partir do esquerdo.</td></tr>
+      <tr><td><b>Selecionar vários</b> e <b>Agrupar</b></td><td>Junta painéis num grupo, que se move e gira junto. No computador, dá para somar com <b>Shift</b> + clique.</td></tr>
+      <tr><td><b>Editar</b> (<b>F2</b>)</td><td>Muda nome, medida e gabinete.</td></tr>
+      <tr><td><b>Excluir</b></td><td>Apaga o painel. Toque de novo em <b>Confirmar?</b>.</td></tr>
+    </tbody>
+  </table>
+
+  <h3>Camadas</h3>
+  <p>A aba <b>Camadas</b>, ao lado de <b>Propriedades</b>, lista os grupos e os painéis. Toque numa linha para selecionar.</p>
+  <table>
+    <thead><tr><th>Ícone</th><th>O que faz</th></tr></thead>
+    <tbody>
+      <tr><td>Olho</td><td>Esconde o painel no Palco. Ele continua no cabeamento e na composição.</td></tr>
+      <tr><td>Cadeado</td><td>Trava: o painel não se move por engano no desenho. Selecione-o pela lista.</td></tr>
+      <tr><td>▲ ▼</td><td>Muda qual painel é desenhado por cima quando estão na mesma profundidade.</td></tr>
+    </tbody>
+  </table>
+
+  <h3>Atalhos do teclado no Palco</h3>
+  <table>
+    <thead><tr><th>Tecla</th><th>Ação</th></tr></thead>
+    <tbody>
+      <tr><td><b>V</b></td><td>Selecionar e mover</td></tr>
+      <tr><td><b>H</b></td><td>Navegar (arrastar só move a vista)</td></tr>
+      <tr><td><b>R</b></td><td>Girar</td></tr>
+      <tr><td><b>P</b></td><td>Desenhar painel</td></tr>
+      <tr><td><b>N</b></td><td>Novo painel</td></tr>
+      <tr><td><b>M</b></td><td>Medir a distância entre dois pontos</td></tr>
+      <tr><td><b>C</b></td><td>Recortar</td></tr>
+      <tr><td><b>F</b></td><td>Enquadrar</td></tr>
+      <tr><td><b>1</b> a <b>5</b></td><td>Frente, Atrás, Esquerda, Direita, Topo</td></tr>
+      <tr><td><b>0</b></td><td>Liga ou desliga o 3D</td></tr>
+      <tr><td><b>Ctrl D</b></td><td>Duplicar</td></tr>
+      <tr><td><b>F2</b></td><td>Editar o painel</td></tr>
+      <tr><td><b>Delete</b></td><td>Excluir (aperte duas vezes para confirmar)</td></tr>
+    </tbody>
+  </table>
+  <p class="dica"><b>Dica:</b> o botão <b>?</b>, no alto do desenho, mostra a ajuda do Palco.</p>
+</section>
+
+<section id="sinal">
+  <h2>3. Sinal</h2>
+  <p class="resumo">Aqui você diz qual processador alimenta os painéis, por onde passa cada cabo de sinal e onde cada painel fica na imagem.</p>
+  <p>No topo da etapa há três botões, na ordem do trabalho: <b>1 · Processador</b>, <b>2 · Endereçamento</b> e <b>3 · Screens</b>. Sem nenhum processador no projeto, a etapa abre no primeiro. Depois, abre no último que você usou.</p>
+  <table>
+    <tr><th>Termo</th><th>O que é</th></tr>
+    <tr><td>Processador</td><td>O aparelho (controladora) que recebe o vídeo e manda o sinal para os gabinetes.</td></tr>
+    <tr><td>Porta</td><td>Cada saída de rede do processador. Um cabo sai dela e passa de gabinete em gabinete.</td></tr>
+    <tr><td>Screen</td><td>Um conjunto de painéis que o mesmo processador alimenta.</td></tr>
+  </table>
+
+  <h3>Escolher o processador</h3>
+  <ol class="passos">
+    <li>Toque em <b>1 · Processador</b>.</li>
+    <li>Na lista <b>Modelos</b>, toque em <b>Usar</b> no aparelho que você tem.</li>
+    <li>Se quiser, preencha <b>Nome (opcional)</b> e <b>Portas de reserva</b> (portas que você quer deixar livres de propósito).</li>
+    <li>Toque em <b>Salvar</b>.</li>
+  </ol>
+  <p>Os painéis que ainda não tinham Screen passam para uma Screen nova, ligada a esse processador. Se não houver painel solto, ele é ligado às Screens que estavam sem processador. Para mudar um processador, toque nele em <b>Neste projeto</b>.</p>
+  <figure><img src="img/b-processador.jpg" alt="Lista de processadores e a ficha do VX1000" loading="lazy"><figcaption>À esquerda, os modelos. Na ficha, as portas em uso aparecem acesas, e embaixo vêm capacidade, fibra, entradas e a ficha da NovaStar usada.</figcaption></figure>
+  <p class="atencao"><b>Atenção:</b> os números vêm das fichas da NovaStar guardadas no app. Confira a ficha atual antes do show.</p>
+  <p>Em <b>Entradas de vídeo</b> você pode anotar o que chega no processador. O botão <b>Programa + load-in</b> cria as duas entradas de uma vez.</p>
+
+  <h3>Série H: montar os cartões</h3>
+  <p>Os modelos H2, H5, H9, H15 e H20 são chassis: as portas vêm dos cartões que você coloca.</p>
+  <ol class="passos">
+    <li>Toque em <b>Usar</b> num modelo H e depois em <b>Montar os cartões…</b>.</li>
+    <li>Filtre os cartões em <b>Entrada</b>, <b>Saída</b> ou <b>Todos</b>.</li>
+    <li>Toque num cartão e depois no espaço (slot) destacado. Também dá para arrastar pelo sinal ⋮⋮.</li>
+    <li>Toque em <b>Pronto</b> e depois em <b>Salvar</b>.</li>
+  </ol>
+  <figure><img src="img/b-cartoes.jpg" alt="Montagem dos cartões de um H9" loading="lazy"><figcaption>Um H9 com um cartão de saída de 20 portas. Os quadros mostram slots usados, portas e consumo.</figcaption></figure>
+  <p class="dica"><b>Dica:</b> é preciso ter pelo menos um cartão de saída LED para salvar.</p>
+
+  <h3>Endereçamento: cabear sozinho</h3>
+  <ol class="passos">
+    <li>Toque em <b>2 · Endereçamento</b>.</li>
+    <li>Na aba <b>Cabear automático</b>, escolha a estratégia e o caminho do cabo.</li>
+    <li>Toque em <b>Cabear</b>. Se já houver cabos, o botão pede <b>Confirmar?</b>, porque vai substituir as rotas. Ctrl+Z desfaz.</li>
+  </ol>
+  <figure><img src="img/b-enderecamento.jpg" alt="Painéis cabeados, cada porta de uma cor" loading="lazy"><figcaption>Cada cor é uma porta. A bolinha cheia é o começo do cabo, o anel é o fim e os números são a ordem.</figcaption></figure>
+  <table>
+    <tr><th>Estratégia</th><th>Como divide</th></tr>
+    <tr><td><b>Menos portas</b></td><td>Procura o menor número de portas, mesmo que para isso divida em faixas ou blocos.</td></tr>
+    <tr><td><b>Linha</b></td><td>Faixas horizontais.</td></tr>
+    <tr><td><b>Coluna</b></td><td>Faixas verticais.</td></tr>
+    <tr><td><b>Bloco</b></td><td>Retângulos quase quadrados.</td></tr>
+  </table>
+  <p><b>Comparar estratégias</b>, no fim do painel, mostra quantas portas cada uma usa, sem mudar nada. A estrela marca a recomendada. Toque no nome para escolher.</p>
+  <p class="dica"><b>Dica:</b> compare antes de decidir. Compare também os alertas e os saltos, não só o número de portas.</p>
+
+  <h3>Os desenhos de caminho do cabo</h3>
+  <figure><img src="img/b-icones.jpg" alt="Ícones de caminho do cabo e de ordem das portas" loading="lazy"><figcaption>Passe o mouse sobre um desenho (ou toque nele) para ler a frase que o explica.</figcaption></figure>
+  <ul>
+    <li><b>1. Caminho do cabo (verde = início, ○ fim)</b>: de que canto o cabo entra na porta e se anda por coluna ou por linha.</li>
+    <li><b>2. Onde entra o próximo cabo</b>: a ordem das portas. Os números 1 a 4 mostram os quatro primeiros cabos.</li>
+    <li><b>Sobe e desce</b>: cada faixa volta no sentido contrário (serpentina). <b>Zigzag</b>: cada faixa recomeça do mesmo lado.</li>
+    <li>Com <b>Aplicar na hora</b> marcado, trocar um desenho já refaz o cabeamento automático. Cabos mexidos à mão só mudam se você tocar em <b>Cabear</b>.</li>
+  </ul>
+  <p>Em <b>Avançado</b> há <b>Respeitar painéis</b> (nenhuma porta passa de um painel para outro) e <b>Cabo pode pular vão de até (m)</b>.</p>
+
+  <h3>Mexer em um painel só</h3>
+  <p>Com mais de um painel, toque no painel no desenho, ou no nome dele embaixo. Ele fica em foco: <b>Cabear</b> muda só ele. Toque em <b>Todos</b> para voltar.</p>
+
+  <h3>Traçar à mão</h3>
+  <ol class="passos">
+    <li>Na aba <b>Portas</b>, escolha a porta ou toque em <b>+ Nova porta</b>.</li>
+    <li>Ligue o lápis (<b>Traçar à mão</b>), no alto à direita.</li>
+    <li>Toque ou arraste sobre os gabinetes, na ordem em que o cabo passa.</li>
+    <li>Ao terminar, desligue o lápis.</li>
+  </ol>
+  <p>Toque no último gabinete para desfazer. Toque num gabinete anterior para cortar o cabo ali. No celular ou tablet, use dois dedos para mover e dar zoom.</p>
+  <table>
+    <tr><th>Aba Portas</th><th>O que faz</th></tr>
+    <tr><td><b>Nome</b></td><td>Renomeia a porta selecionada.</td></tr>
+    <tr><td><b>Desfazer último</b></td><td>Tira o último gabinete da rota.</td></tr>
+    <tr><td><b>Inverter</b></td><td>O começo do cabo vira o fim.</td></tr>
+    <tr><td><b>Limpar rota</b> / <b>Limpar tudo</b></td><td>Esvazia esta porta / todas as portas.</td></tr>
+    <tr><td><b>⋯</b></td><td><b>Travar porta</b> (o cabeamento automático não mexe nela), <b>Juntar</b>, <b>Mover cadeia</b> e <b>Excluir porta</b>.</td></tr>
+  </table>
+
+  <h3>Botões do alto</h3>
+  <table>
+    <tr><th>Botão</th><th>O que faz</th></tr>
+    <tr><td><b>123</b> (Número dos gabinetes)</td><td>Mostra ou esconde a ordem em cada gabinete.</td></tr>
+    <tr><td>Raio (<b>Overclock</b>)</td><td>Deixa cada porta passar do limite em até um gabinete.</td></tr>
+    <tr><td><b>8 bits · 60 Hz</b></td><td>Abre a configuração do sinal.</td></tr>
+  </table>
+
+  <h3>Bits, Hz e limite por porta</h3>
+  <p><b>Bits</b> é a profundidade de cor. <b>Hz</b> é quantos quadros por segundo. Quanto maiores os dois, menos pixels cabem em cada porta. A 60 Hz, o app usa 655.360 pixels por porta em 8 bits e 327.680 em 10 bits.</p>
+  <p>O campo <b>px/porta (60 Hz)</b> fica em automático. Preencha só se o seu equipamento pedir outro valor. Na série H, o app usa o menor entre esse valor e o da ficha.</p>
+  <p>Se a mudança fizer alguma porta passar do limite, o app avisa antes de gravar. Escolha <b>Aplicar mesmo assim</b> ou <b>Cancelar</b>. Em <b>Mais opções de sinal</b> você aplica a configuração a uma Screen só e muda o ponto do alerta.</p>
+  <p class="dica"><b>Importante:</b> a conta de uma porta usa o retângulo inteiro que envolve os gabinetes dela, e não só a soma dos gabinetes.</p>
+
+  <h3>OK, Alerta e Excede</h3>
+  <table>
+    <tr><th>Aviso na porta</th><th>Significa</th></tr>
+    <tr><td><b>Vazia</b></td><td>Sem gabinetes.</td></tr>
+    <tr><td><b>OK</b></td><td>Carga até 90% do limite.</td></tr>
+    <tr><td><b>Alerta</b></td><td>Acima de 90%, mas dentro do limite. Funciona, com pouca folga.</td></tr>
+    <tr><td><b>OC</b></td><td>Passou do limite, mas o overclock cobre.</td></tr>
+    <tr><td><b>Excede, cabe com OC</b></td><td>Passou do limite. Ligando o overclock, passa a valer.</td></tr>
+    <tr><td><b>Excede</b></td><td>Estourou. Precisa dividir a porta.</td></tr>
+  </table>
+  <p>Quando há porta estourada, aparece o botão <b>Recabear portas cheias</b>. Toque nele e em <b>Confirmar?</b>. Ele refaz as rotas com a estratégia escolhida (Ctrl+Z desfaz).</p>
+  <figure><img src="img/b-excede.jpg" alt="Portas em vermelho, acima do limite" loading="lazy"><figcaption>Aqui o sinal passou para 10 bits: as portas ficaram em 120% e 135%, com cabo tracejado em vermelho.</figcaption></figure>
+  <p class="atencao"><b>Atenção:</b> depois de recabear, confira se o total de portas ainda cabe no processador. O app avisa se não couber.</p>
+
+  <h3>Carga e backup</h3>
+  <p>A aba <b>Carga e backup</b> mostra quantas portas de cada processador estão em uso e quantas estão livres. Ali você também troca o processador da Screen e escolhe o backup.</p>
+  <table>
+    <tr><th>Backup de porta</th><th>O que acontece</th></tr>
+    <tr><td><b>Sem backup de porta</b></td><td>Um cabo com defeito apaga parte da tela.</td></tr>
+    <tr><td><b>Backup: loop no mesmo processador</b></td><td>Um segundo cabo volta do fim da linha. Usa o dobro de portas. Protege de cabo ou porta com defeito.</td></tr>
+    <tr><td><b>Backup: loop no</b> (outro processador)</td><td>Protege também se o processador parar.</td></tr>
+  </table>
+  <figure><img src="img/b-carga.jpg" alt="Carga do VX1000 com backup ligado" loading="lazy"><figcaption>Com backup, 8 portas viram 16. O VX1000 só tem 10, por isso o aviso vermelho.</figcaption></figure>
+
+  <h3>Screens: onde cada painel fica na imagem</h3>
+  <p>Toque em <b>3 · Screens</b>. O desenho é o canvas, a imagem em pixels que o processador manda para os painéis.</p>
+  <figure><img src="img/b-screens.jpg" alt="Canvas com três painéis e a Screen selecionada" loading="lazy"><figcaption>A Screen "Palco" tem três painéis. À direita, o nome e o processador dela.</figcaption></figure>
+  <h3>Mover um painel</h3>
+  <ol class="passos">
+    <li>Toque em <b>Mover</b>. Desligado, arrastar só move a vista.</li>
+    <li>Arraste o painel. Você pode mudar o <b>Passo</b> e usar o <b>Ímã</b>, que encosta nas bordas.</li>
+    <li>Para um valor exato, toque no painel e digite <b>X no canvas (px)</b> e <b>Y no canvas (px)</b>.</li>
+  </ol>
+  <p>Contorno vermelho tracejado quer dizer painéis sobrepostos. Se algum ficar fora do canvas, aparece <b>Trazer para dentro</b>. Para mudar o tamanho do canvas, toque em <b>Canvas</b>, escolha ou digite a medida e toque em <b>Aplicar</b>.</p>
+
+  <h3>Criar uma Screen e ligar ao processador</h3>
+  <ol class="passos">
+    <li>Toque em <b>+ Nova screen</b> e dê um <b>Nome</b>.</li>
+    <li>Em <b>Processador</b>, escolha o aparelho (ou <b>+ Novo processador…</b>).</li>
+    <li>Toque num painel e, no campo <b>Screen</b> do cartão, escolha a Screen nova.</li>
+  </ol>
+  <p>Para vários de uma vez, toque num painel, em <b>Selecionar vários</b>, marque os outros e use <b>Colocar todos na Screen</b>. No computador, Shift + clique também seleciona.</p>
+  <p>Com uma Screen selecionada e <b>Mover screen inteira</b> ligado, arrastar um painel dela leva todos (com <b>Mover</b> ligado). <b>Excluir screen</b> não apaga os painéis: eles ficam sem Screen.</p>
+  <figure><img src="img/b-festival.jpg" alt="Canvas do modelo de festival com várias Screens" loading="lazy"><figcaption>Num festival há várias Screens, cada uma com contorno tracejado e nome. Os botões no alto à direita filtram uma por vez.</figcaption></figure>
+
+  <h3>Mapa de pixels, Entrada e Saída</h3>
+  <table>
+    <tr><th>Vista</th><th>Para que serve</th></tr>
+    <tr><td><b>Mapa de pixels</b></td><td>Onde você arruma os painéis no canvas.</td></tr>
+    <tr><td><b>Entrada</b></td><td>Os painéis como o público vê. É nessa imagem que o conteúdo é feito.</td></tr>
+    <tr><td><b>Saída</b></td><td>O canvas que vai para o processador.</td></tr>
+  </table>
+  <p>Em <b>Entrada</b> e <b>Saída</b> você escolhe uma imagem de teste (por exemplo, <b>Mapa de gabinetes</b>) e vê a posição de cada região. <b>Copiar regiões</b> copia essas medidas como texto, útil para quem prepara o vídeo.</p>
+</section>
+
+<section id="hub">
+  <h2>4. Hub</h2>
+  <p class="resumo">O Hub é o desenho do caminho do sinal: quem gera o vídeo, por onde ele passa e onde chega.</p>
+  <p>Cada caixa do desenho é um <b>nó</b> (um aparelho ou uma Screen) e cada linha é uma <b>ligação</b> (um cabo). Aqui, "Screen" é o conjunto de painéis de LED que recebe o sinal.</p>
+
+  <h3>O desenho gerado do projeto</h3>
+  <p>Ao abrir a etapa, o desenho já está pronto, montado com o que você informou no projeto: entradas do processador, meio físico, backup de porta e genlock (sincronismo comum entre os aparelhos). Enquanto você não mexer, ele acompanha as mudanças sozinho.</p>
+  <figure><img src="img/c-hub.jpg" alt="Hub do modelo simples: fonte de vídeo, processador VX1000 e a Screen Palco" loading="lazy"><figcaption>Modelo simples: a fonte entra no processador por HDMI e o processador chega na Screen por Cat6 (cabo de rede).</figcaption></figure>
+  <table>
+    <tr><th>Cor ou traço</th><th>O que é</th></tr>
+    <tr><td>Azul</td><td>Cabo de vídeo</td></tr>
+    <tr><td>Verde</td><td>Cabo de rede</td></tr>
+    <tr><td>Amarelo</td><td>Fibra monomodo</td></tr>
+    <tr><td>Água (azul-esverdeado)</td><td>Fibra multimodo</td></tr>
+    <tr><td>Tracejado</td><td>Backup (caminho reserva)</td></tr>
+  </table>
+
+  <h3>Usar um modelo pronto</h3>
+  <ol class="passos">
+    <li>Escolha em <b>Modelo pronto</b>.</li>
+    <li>Toque em <b>Aplicar modelo</b>.</li>
+    <li>Toque de novo em <b>Confirmar: substitui o hub</b>.</li>
+  </ol>
+  <table>
+    <tr><th>Modelo</th><th>Quando usar</th></tr>
+    <tr><td><b>Do projeto (entradas, meio físico, backup e genlock)</b></td><td>Refaz o desenho com os dados do projeto.</td></tr>
+    <tr><td><b>Simples: fonte, processador e Screens</b></td><td>Um caminho só, sem reserva.</td></tr>
+    <tr><td><b>Principal + backup</b></td><td>Com distribuidor de vídeo (DA) e processador reserva.</td></tr>
+    <tr><td><b>Com fibra</b></td><td>Trechos longos, com conversores de fibra.</td></tr>
+    <tr><td><b>Principal + backup, com fibra</b></td><td>Os dois juntos.</td></tr>
+  </table>
+
+  <h3>Acrescentar, ligar e apagar</h3>
+  <ol class="passos">
+    <li>Para acrescentar, escolha o tipo em <b>Nó</b> e toque em <b>+ Nó</b>. Os tipos são: <b>Fonte</b>, <b>Gerador de sync</b>, <b>Mesa / switcher</b>, <b>Distribuidor (DA)</b>, <b>Processador</b>, <b>Monitor (preview)</b>, <b>Conversor de fibra</b>, <b>Screen</b> e <b>Nota</b>.</li>
+    <li>Arraste o nó para o lugar que quiser.</li>
+    <li>Para ligar, toque em <b>Ligar</b>, depois no nó de origem e depois no nó de destino. A tecla Esc cancela.</li>
+    <li>Toque numa ligação para ajustar, ao lado: <b>Sinal ou meio</b>, <b>Papel</b> (Principal ou Backup) e <b>Comprimento (m)</b>. <b>Inverter o sentido</b> troca a origem e o destino.</li>
+    <li>Toque num nó para mudar o <b>Rótulo</b> e o <b>Tipo</b>. Em processador e Screen, você também escolhe qual item do projeto ele representa.</li>
+    <li>Para apagar, escolha o nó ou a ligação e toque em <b>Apagar</b> (ou na tecla Delete). Apagar um nó apaga também as ligações dele.</li>
+  </ol>
+  <figure><img src="img/c-hub-editado.jpg" alt="Hub editado, com um monitor acrescentado e ligado ao processador" loading="lazy"><figcaption>Depois de acrescentar um monitor: o aviso no alto muda e aparece o botão para voltar ao desenho automático.</figcaption></figure>
+
+  <h3>Depois de mexer à mão</h3>
+  <p>Na primeira mudança (até arrastar um nó), o desenho passa a ser seu. A tela mostra <b>Hub editado, guardado com este palco.</b></p>
+  <p class="atencao"><b>Atenção:</b> o Hub editado não acompanha mais o projeto. Se mudar Screens, processador ou meio físico, ajuste o desenho também. Para voltar ao automático, toque em <b>Voltar ao gerado do projeto</b> e confirme; o que você desenhou é descartado. Para desfazer só o último passo, use Ctrl+Z.</p>
+  <p>Os problemas aparecem em uma lista abaixo do desenho, por exemplo cabo acima do limite ou Screen sem ligação principal. Toque num item para ir até ele.</p>
+
+  <h3>Meio físico: Cat6, fibra e conversor</h3>
+  <p><b>Meio físico</b> é o cabo que vai do processador até o LED. Ele não é preenchido no Hub, e sim nos Documentos:</p>
+  <ol class="passos">
+    <li>Abra a etapa <b>Documentos</b> e toque em <b>Personalizar</b>.</li>
+    <li>Procure a tabela <b>Cadeia de sinal</b>. Atalho: no Hub, toque em <b>Cabos e distâncias…</b>.</li>
+    <li>Em cada Screen, escolha o <b>Meio</b> e digite o <b>Comprimento (m)</b>.</li>
+    <li>Se for fibra, escolha o <b>Conversor no LED</b>: CVT10 Pro-S para monomodo, CVT10 Pro-M para multimodo.</li>
+    <li>Confira a coluna <b>Estado</b>.</li>
+  </ol>
+  <figure><img src="img/c-meio.jpg" alt="Tabela Cadeia de sinal com fibra monomodo, 150 m e conversor CVT10 Pro-S" loading="lazy"><figcaption>Fibra monomodo de 150 m com um conversor no LED, dentro do limite.</figcaption></figure>
+  <table>
+    <tr><th>Meio</th><th>Limite por trecho</th></tr>
+    <tr><td>Cabo de rede (Cat5e/Cat6)</td><td>100 m</td></tr>
+    <tr><td>Fibra multimodo (OM3/OM4)</td><td>300 m</td></tr>
+    <tr><td>Fibra monomodo (OS1/OS2)</td><td>10 km</td></tr>
+  </table>
+  <p>Na fibra é preciso um <b>conversor</b> junto do LED, porque os gabinetes só recebem cabo de rede. Se o processador não tiver saída de fibra, entra outro conversor ao lado dele.</p>
+
+  <h3>O que muda na lista de materiais</h3>
+  <ul>
+    <li><b>Cat6:</b> entra um cabo de rede por porta (saída do processador), mais os de backup.</li>
+    <li><b>Fibra:</b> entram os conversores, o cabo de fibra duplex e os cabos de rede curtos.</li>
+    <li><b>Hub editado:</b> Fonte, Gerador de sync, Mesa, Distribuidor e Monitor aparecem como <b>Periféricos</b> na lista do relatório.</li>
+  </ul>
+  <p class="atencao"><b>Atenção:</b> se o Hub foi editado e não tem nenhum nó <b>Conversor de fibra</b>, a lista do relatório deixa de mostrar os conversores, a fibra e os cabos curtos, mesmo que a tabela <b>Cadeia de sinal</b> diga fibra. Mantenha o conversor no desenho e confira a lista antes de separar o material. O comprimento digitado no Hub não vai para a lista: use a tabela <b>Cadeia de sinal</b>.</p>
+  <figure><img src="img/c-hub-fibra.jpg" alt="Hub gerado com fibra: processador, conversor de fibra e Screen" loading="lazy"><figcaption>Com fibra no projeto, o desenho automático já mostra o conversor antes da Screen.</figcaption></figure>
+</section>
+
+<section id="energia">
+  <h2>5. Energia</h2>
+  <p class="resumo">Mostra quantos cabos de energia o painel pede, em que fase fica cada um e o tamanho mínimo do gerador.</p>
+  <p class="atencao"><b>Atenção:</b> os valores são para <b>planejamento</b>. O dimensionamento de cabos, disjuntores, quadro, aterramento e gerador é responsabilidade do <b>eletricista responsável</b>. O app não sugere disjuntor.</p>
+
+  <h3>Ler o mapa</h3>
+  <p>O cálculo sai sozinho a partir dos painéis do Palco. Cada linha no mapa é um cabo de energia (<b>C1</b>, <b>C2</b>…), que alimenta um grupo de gabinetes. Os cabos acompanham o caminho das portas de sinal e são divididos para não passar da margem escolhida.</p>
+  <figure><img src="img/c-energia.jpg" alt="Mapa de energia do modelo simples com cabos C1 a C10 coloridos por fase e o resumo ao lado" loading="lazy"><figcaption>Modelo simples: 10 cabos. No alto, o gerador mínimo; à direita, alertas, pico, típico e corrente por fase.</figcaption></figure>
+  <p>A cor mostra a <b>fase</b> (o fio da rede em que o cabo é ligado). A numeração e o rodízio de fases seguem pelo palco todo.</p>
+  <table>
+    <tr><th>Cor</th><th>220 V trifásico</th><th>380 V</th></tr>
+    <tr><td>Laranja</td><td>RS</td><td>R</td></tr>
+    <tr><td>Verde</td><td>ST</td><td>S</td></tr>
+    <tr><td>Azul</td><td>TR</td><td>T (só trifásico)</td></tr>
+  </table>
+  <p>Em 380 V monofásico e 220 V bifásico não há rodízio de fases.</p>
+
+  <h3>Os números</h3>
+  <table>
+    <tr><th>Nome</th><th>O que significa</th></tr>
+    <tr><td><b>Pico</b></td><td>Consumo máximo (painel todo branco). Cabos e gerador usam sempre este.</td></tr>
+    <tr><td><b>Típico</b></td><td>Estimativa com o brilho e o conteúdo das premissas. Não serve para dimensionar.</td></tr>
+    <tr><td><b>Gerador mínimo</b></td><td>Pico mais 25% de folga.</td></tr>
+    <tr><td><b>kVA</b></td><td>Potência que o gerador e a rede precisam entregar.</td></tr>
+  </table>
+
+  <h3>Alertas</h3>
+  <table>
+    <tr><th>Situação</th><th>O que aparece</th></tr>
+    <tr><td>Cabo acima de 80% da corrente do conector</td><td>Aviso, com <b>!</b> ao lado do número do cabo.</td></tr>
+    <tr><td>Cabo acima de 100%</td><td>Erro, em vermelho, com <b>!!</b>. Não monte assim.</td></tr>
+    <tr><td>Mais de 20% de diferença entre as fases</td><td>Aviso de fases desequilibradas.</td></tr>
+  </table>
+  <p>Sem nenhum desses casos, aparece <b>Tudo certo</b>.</p>
+
+  <h3>Aba Cabos</h3>
+  <ol class="passos">
+    <li>No painel da direita, toque em <b>Cabos</b>.</li>
+    <li>Cada linha mostra o número do cabo, a fase, os gabinetes e a corrente usada sobre o limite (ex.: 12,1 / 16 A).</li>
+    <li>Toque numa linha para destacar o cabo no mapa. Toque de novo para voltar.</li>
+  </ol>
+  <figure><img src="img/c-cabos.jpg" alt="Aba Cabos com o Cabo 1 selecionado e destacado no mapa" loading="lazy"><figcaption>Cabo 1 destacado: os outros ficam apagados.</figcaption></figure>
+  <p class="dica"><b>Dica:</b> para exportar essa lista, toque em <b>Buscar</b> (ou Ctrl+K) e escolha <b>Exportar: Cabos de energia (CSV)</b>. CSV é um arquivo que abre no Excel.</p>
+
+  <h3>Comparar tensões</h3>
+  <ol class="passos">
+    <li>No alto, toque em <b>Comparar tensões</b>.</li>
+    <li>Em <b>O local oferece:</b>, deixe marcadas só as ligações que existem no local.</li>
+    <li>Veja a recomendação e a corrente por fio de cada opção.</li>
+    <li>Para trocar a tensão do projeto, toque em <b>Usar esta</b>. Confirme antes com o eletricista.</li>
+  </ol>
+  <figure><img src="img/c-comparar.jpg" alt="Comparação das cinco ligações, com 380 V trifásico recomendado" loading="lazy"><figcaption>No modelo simples, 380 V trifásico dá 41 A por fase no pico; em 220 V trifásico são 70 A.</figcaption></figure>
+  <p>Em <b>Entender o desequilíbrio</b> você arrasta a carga de um circuito para outro e vê o efeito na corrente e no gerador. É só uma simulação.</p>
+
+  <h3>Premissas</h3>
+  <p>Premissas são os dados que o cálculo assume. Elas ficam na etapa <b>Projeto</b>, no quadro <b>Premissas</b>. Na Energia, o botão <b>Premissas em Projeto</b> leva até lá.</p>
+  <figure><img src="img/c-premissas.jpg" alt="Quadro Premissas com tensão, brilho, conteúdo e margem do cabo" loading="lazy"><figcaption>Brilho, conteúdo e margem ficam dentro de Mais premissas.</figcaption></figure>
+  <table>
+    <tr><th>Campo</th><th>Vem com</th><th>O que muda</th></tr>
+    <tr><td><b>Tensão da rede</b></td><td>220 V trifásico</td><td>Correntes e fases.</td></tr>
+    <tr><td><b>Brilho (%)</b></td><td>70</td><td>Só o consumo típico.</td></tr>
+    <tr><td><b>Conteúdo (%)</b> (quanto do painel fica aceso, em média)</td><td>33</td><td>Só o consumo típico.</td></tr>
+    <tr><td><b>Margem do cabo (%)</b></td><td>80</td><td>Quanto da corrente do conector cada cabo pode usar. Muda a divisão dos cabos.</td></tr>
+  </table>
+</section>
+
+<section id="documentos">
+  <h2>6. Documentos</h2>
+  <p class="resumo">Aqui sai o que vai para o papel: relatório, desenhos, listas de conferência e etiquetas, tudo calculado do projeto aberto.</p>
+
+  <h3>Os quatro documentos</h3>
+  <ol class="passos">
+    <li>Toque em <b>Documentos</b> no alto da tela.</li>
+    <li>Na lista da esquerda, toque no nome de um documento para ver a prévia.</li>
+    <li>Marque o quadradinho dos documentos que devem sair no PDF.</li>
+  </ol>
+  <table>
+    <tr><th>Documento</th><th>Papel</th><th>Para que serve</th></tr>
+    <tr><td><b>Relatório</b></td><td>A3</td><td>Texto e tabelas: capa, plantas, cargas, gabinetes, mapas, materiais, cabos, portas e outras folhas.</td></tr>
+    <tr><td><b>Pranchas</b></td><td>A3</td><td>Desenhos de montagem, com carimbo e número de folha.</td></tr>
+    <tr><td><b>Checklists</b></td><td>A4</td><td>Folhas para marcar no local: montagem, elétrica e vídeo, por Screen.</td></tr>
+    <tr><td><b>Etiquetas de cabo</b></td><td>A4</td><td>Uma etiqueta para cada ponta de cabo de sinal e de energia, para recortar.</td></tr>
+  </table>
+  <p>Uma <b>Screen</b> é o grupo de painéis que o processador trata como uma tela só.</p>
+  <figure><img src="img/d-documentos.jpg" alt="Aba Documentos com a capa do relatório do modelo simples" loading="lazy"><figcaption>À esquerda, a lista de documentos. No meio, a prévia do relatório.</figcaption></figure>
+
+  <h3>Escolher as telas das Pranchas</h3>
+  <ol class="passos">
+    <li>Toque em <b>Pranchas</b>.</li>
+    <li>Abra <b>Telas: todas</b>, logo abaixo do nome.</li>
+    <li>Desmarque o que não precisa. <b>Todas</b> e <b>Nenhuma</b> marcam ou limpam tudo de uma vez.</li>
+  </ol>
+  <figure><img src="img/d-pranchas.jpg" alt="Prancha de montagem com a escolha de telas aberta" loading="lazy"><figcaption>Uma prancha com as vistas de cima, de frente e de lado. À esquerda, a escolha de telas.</figcaption></figure>
+  <p class="atencao"><b>Atenção:</b> as vistas do palco inteiro saem sempre. Os desenhos de sinal e de energia saem das Screens que tenham alguma tela marcada. A escolha de telas vale enquanto o app estiver aberto.</p>
+
+  <h3>Checklists e etiquetas</h3>
+  <figure><img src="img/d-checklists.jpg" alt="Checklist de montagem com caixas para marcar" loading="lazy"><figcaption>Checklist de montagem: antes de subir e a ordem de montagem, com campo para o responsável assinar.</figcaption></figure>
+  <figure><img src="img/d-etiquetas.jpg" alt="Etiquetas coloridas de cabos de sinal e energia" loading="lazy"><figcaption>Etiquetas. <b>S</b> é sinal e <b>E</b> é energia. Cada uma diz o painel, a coluna e a linha onde o cabo entra.</figcaption></figure>
+
+  <h3>Equipe</h3>
+  <p>A caixa <b>Equipe</b>, no alto, separa o que cada time leva: <b>Todas</b>, <b>Estrutural</b>, <b>Energia</b>, <b>Vídeo</b>, <b>Estoque</b> ou <b>Montagem</b>. Vale para todos os documentos. Quando um documento não serve para a equipe escolhida, a lista avisa <b>não se aplica a esta equipe</b>. <b>Seleção própria</b> aparece quando você mudou as folhas na mão.</p>
+
+  <h3>Personalizar</h3>
+  <p>Toque em <b>Personalizar</b>. Para sair, toque em <b>← Voltar aos documentos</b>.</p>
+  <table>
+    <tr><th>O que mudar</th><th>Onde</th></tr>
+    <tr><td>Folhas do relatório</td><td><b>Montar o PDF</b>: escolha em <b>Para quem</b> ou ligue e desligue folhas. As setas mudam a ordem.</td></tr>
+    <tr><td>Escala da planta</td><td><b>Escala da planta</b>: <b>Automática (a maior que cabe)</b> ou de 1:50 a 1:200. Escala 1:50 quer dizer que 1 cm no papel vale 50 cm no palco.</td></tr>
+    <tr><td>Trechos de cabo</td><td><b>Cadeia de sinal</b>: em cada Screen, o <b>Meio</b> (cabo de rede ou fibra), o <b>Comprimento (m)</b> do processador até o LED e o <b>Conversor no LED</b>.</td></tr>
+    <tr><td>Reservas e distros</td><td><b>Lista de materiais</b>: a porcentagem de reserva de cada categoria e as <b>Saídas por distro</b> (distro é o quadro que distribui a energia).</td></tr>
+    <tr><td>Checklist antes de energizar</td><td>Toque em <b>+ Item</b> para escrever itens da sua equipe.</td></tr>
+    <tr><td>Programação do evento</td><td><b>Importar grade (CSV ou JSON)…</b> ou <b>Colar a grade</b>. O CSV usa o cabeçalho Palco, Início, Fim, Tipo e Atração.</td></tr>
+    <tr><td>Equipe</td><td><b>Equipe (hipótese)</b>: quantas pessoas o app sugere. Você pode trocar os números. É uma estimativa, não uma regra.</td></tr>
+    <tr><td>Cenários</td><td><b>Guardar o palco aberto como cenário</b> para comparar propostas.</td></tr>
+  </table>
+  <figure><img src="img/d-personalizar.jpg" alt="Tela Personalizar com o quadro Montar o PDF aberto" loading="lazy"><figcaption><b>Montar o PDF</b> aberto. A fileira de botões no alto pula para cada parte.</figcaption></figure>
+
+  <h3>Cases e lista de materiais</h3>
+  <p>A <b>Lista de materiais</b> soma gabinetes, processadores, cabos, jumpers (cabos curtos de um gabinete ao outro), distros e gerador, já com a reserva. A coluna <b>De onde vem</b> explica cada linha.</p>
+  <p>Para o app contar os <b>cases</b> (as caixas de transporte), preencha <b>Gabinetes por case</b> na ficha do gabinete. A biblioteca abre na etapa <b>Projeto</b>, em <b>Gabinetes</b>. Os cases aparecem na folha <b>Cargas e dimensões</b> (sem reserva) e na lista de materiais (com reserva).</p>
+
+  <h3>Gerar o arquivo</h3>
+  <ol class="passos">
+    <li>Toque em <b>Exportar PDF</b>. Abre a janela de impressão.</li>
+    <li>Em Destino, escolha <b>Salvar como PDF</b>. No aplicativo de Windows, <b>Microsoft Print to PDF</b>.</li>
+    <li>Deixe a escala em <b>100%</b>. Sai tudo o que está marcado na lista.</li>
+  </ol>
+  <p class="atencao"><b>Atenção:</b> com "ajustar à página", a planta sai fora da escala escrita nela.</p>
+
+  <h3>Outros formatos</h3>
+  <p><b>Outros formatos</b> gera planilhas (CSV), imagens (PNG) e a cena 3D.</p>
+  <table>
+    <tr><th>Grupo</th><th>Opções</th></tr>
+    <tr><td><b>Documento</b></td><td>Caderno em PDF, Diagrama da cadeia (PNG)</td></tr>
+    <tr><td><b>Listas</b></td><td>Portas, Materiais, Cabos e Layout dos painéis (CSV)</td></tr>
+    <tr><td><b>Sinal e composição</b></td><td>Cabeamento e Screens (CSV e PNG), Composição (PNG), Regiões da composição (CSV)</td></tr>
+    <tr><td><b>Imagens do palco</b></td><td>Pixel map, Layout, Layout + cabeamento (PNG)</td></tr>
+    <tr><td><b>Outros programas</b></td><td>Cena 3D (MVR: Vectorworks, grandMA3)</td></tr>
+  </table>
+  <figure><img src="img/d-formatos.jpg" alt="Menu Outros formatos aberto" loading="lazy"><figcaption>O menu <b>Outros formatos</b>.</figcaption></figure>
+</section>
+
+<section id="avancado">
+  <h2>Projeto grande: o modelo de festival</h2>
+  <p class="resumo">O modelo complexo mostra como o app se comporta com muitas telas.</p>
+  <ol class="passos">
+    <li>Na etapa <b>Projeto</b>, toque em <b>Projeto</b> (com a setinha).</li>
+    <li>Em <b>Abrir projeto de modelo</b>, toque em <b>Modelo complexo · festival</b>.</li>
+  </ol>
+  <figure><img src="img/d-festival.jpg" alt="Palco do modelo de festival em vista de frente e em 3D" loading="lazy"><figcaption>À esquerda, a vista de frente em metros. À direita, o mesmo palco em 3D.</figcaption></figure>
+  <table>
+    <tr><th>No modelo</th><th>Quanto</th></tr>
+    <tr><td>Painéis</td><td>22</td></tr>
+    <tr><td>Gabinetes (as caixas de LED que formam o painel)</td><td>1.156, de três modelos</td></tr>
+    <tr><td>Pixels</td><td>19.666.560</td></tr>
+    <tr><td>Tamanho do conjunto</td><td>42 m de largura por 15,8 m de altura</td></tr>
+    <tr><td>Peso dos gabinetes</td><td>10.102 kg</td></tr>
+    <tr><td>Potência máxima e pico</td><td>298,4 kW e 331,6 kVA</td></tr>
+    <tr><td>Screens</td><td>5: Fundo e asas, Losangos, Arcos, Frente/teto/passarela e IMAG</td></tr>
+    <tr><td>Processadores</td><td>5: um H5, dois VX2000 Pro, um VX1000 e um VX600 Pro, com 53 portas em uso</td></tr>
+  </table>
+  <p>Ele tem asas e arcos girados, losangos, um painel recortado (o diamante), teto, passarela no chão e telões laterais (IMAG, que mostram a câmera ao vivo).</p>
+
+  <h3>Dicas para muitas telas</h3>
+  <ul>
+    <li>Separe por Screen antes de cabear. Na aba <b>Screens</b> da etapa Sinal, os botões com o nome de cada Screen mostram só aquele grupo.</li>
+    <li>Para mudar vários painéis de Screen, use <b>Selecionar vários</b> no cartão do painel.</li>
+    <li>No <b>Endereçamento</b> (a ordem dos cabos de sinal), toque num painel para pôr em foco: só ele muda.</li>
+    <li>No Palco, a lista <b>Camadas</b> oculta, trava e reordena painéis.</li>
+    <li>No Palco, as teclas 1 a 5 trocam a vista e a tecla 0 abre o 3D.</li>
+    <li><b>Enquadrar</b> traz tudo de volta para a tela. <b>Buscar</b> (Ctrl+K) acha qualquer comando.</li>
+    <li>Na hora de imprimir, use <b>Telas</b> nas Pranchas e a caixa <b>Equipe</b> para entregar a cada time só o que é dele.</li>
+  </ul>
+</section>
+
+<section id="problemas">
+  <h2>Quando algo não bate</h2>
+  <p class="resumo">O selo no alto da tela faz a checagem antes do show e diz o que precisa de atenção.</p>
+  <ol class="passos">
+    <li>Olhe o selo: <b>Tudo certo</b>, ou a contagem de erros e alertas.</li>
+    <li>Toque nele para abrir a <b>Checagem pré-show</b>.</li>
+    <li>Toque em <b>Ver onde</b> para ir à tela relacionada.</li>
+  </ol>
+  <figure><img src="img/d-checagem.jpg" alt="Checagem pré-show aberta com um erro de sinal" loading="lazy"><figcaption>Exemplo: as portas do modelo simples foram esvaziadas, e o selo acusa 1 erro.</figcaption></figure>
+  <p><b>Erro</b> precisa ser resolvido antes do show. <b>Alerta</b> pede que você confira. Porta é a saída de sinal do processador.</p>
+  <table>
+    <tr><th>Mensagem</th><th>O que fazer</th></tr>
+    <tr><td>Erro: porta passa do limite de pixels</td><td>Na etapa Sinal, tire gabinetes daquela porta ou distribua em mais portas.</td></tr>
+    <tr><td>Erro: gabinetes estão sem porta de sinal</td><td>No <b>Endereçamento</b>, use <b>Cabear automático</b> ou trace o que falta.</td></tr>
+    <tr><td>Erro: mais portas que o processador tem; ou o processador tem menos portas, capacidade, largura ou altura do que a tela pede</td><td>Passe painéis para outro processador ou escolha um modelo maior.</td></tr>
+    <tr><td>Alerta: porta depende de overclock (passa do limite normal da porta)</td><td>Confira se o equipamento aceita. Se não, use mais portas.</td></tr>
+    <tr><td>Alerta: porta acima da margem (sem folga)</td><td>Se quiser folga, leve alguns gabinetes para outra porta.</td></tr>
+    <tr><td>Alerta: cabo atravessando vão entre gabinetes que não se encostam</td><td>Confira o caminho do cabo. Refaça a ordem ou separe em portas diferentes.</td></tr>
+    <tr><td>Erro: painel fora do canvas (a área de pixels do processador)</td><td>Na aba <b>Screens</b>, use <b>Trazer para dentro</b> ou mude a posição do painel.</td></tr>
+    <tr><td>Erro: painéis sobrepostos no canvas (mostram os mesmos pixels)</td><td>Na aba <b>Screens</b>, afaste os painéis com contorno vermelho.</td></tr>
+    <tr><td>Erro: o comprimento passa do limite do cabo</td><td>Use fibra com conversor. Se já for fibra multimodo, use monomodo. Ajuste em <b>Documentos</b>, <b>Personalizar</b>, <b>Cadeia de sinal</b>.</td></tr>
+    <tr><td>Erro: fibra sem conversor junto do LED, ou conversor de tipo diferente da fibra</td><td>Escolha o <b>Conversor no LED</b> certo no mesmo lugar. A placa do gabinete só recebe cabo de rede.</td></tr>
+    <tr><td>Erro: cabo de energia passa da corrente do conector</td><td>Coloque menos gabinetes por cabo. Confira na etapa <b>Energia</b> e a margem do cabo nas premissas do <b>Projeto</b>.</td></tr>
+    <tr><td>Alerta: cabo de energia acima de 80% do conector</td><td>Confira. Se puder, divida em mais um cabo.</td></tr>
+    <tr><td>Alerta: fases desequilibradas (mais de 20% de diferença)</td><td>As fases se revezam pela ordem dos cabos. Confira a divisão na etapa <b>Energia</b> junto com o eletricista.</td></tr>
+    <tr><td>Alerta: gabinete com dados a confirmar</td><td>Confira potência, FP (fator de potência) e tamanho no manual do fabricante e salve a ficha na biblioteca de Gabinetes.</td></tr>
+  </table>
+  <p class="atencao"><b>Atenção:</b> o app serve para planejar. Confira os dados no manual do fabricante. A parte elétrica é do eletricista responsável.</p>
+</section>
+
+<section id="glossario">
+  <h2>Glossário</h2>
+  <table>
+    <tr><th>Termo</th><th>O que é</th></tr>
+    <tr><td><b>Gabinete</b></td><td>A caixa de LED. É a menor peça de montagem.</td></tr>
+    <tr><td><b>Painel</b></td><td>Um conjunto de gabinetes montados juntos.</td></tr>
+    <tr><td><b>Pixel</b></td><td>Cada ponto da imagem.</td></tr>
+    <tr><td><b>Pitch</b></td><td>Distância entre os LEDs, em milímetros. P3.9 quer dizer 3,9 mm. Quanto menor, mais definição.</td></tr>
+    <tr><td><b>Processador</b></td><td>O aparelho que recebe o vídeo e manda para o LED.</td></tr>
+    <tr><td><b>Screen</b></td><td>O conjunto de painéis que o processador enxerga como uma tela.</td></tr>
+    <tr><td><b>Canvas</b></td><td>A área de pixels do processador, onde cada painel tem a sua posição.</td></tr>
+    <tr><td><b>Porta</b></td><td>Saída de sinal do processador. Cada uma aguenta um limite de pixels.</td></tr>
+    <tr><td><b>Backup</b></td><td>Segundo caminho do sinal, que assume se o principal falhar.</td></tr>
+    <tr><td><b>Placa receptora</b></td><td>Placa dentro do gabinete que recebe o sinal.</td></tr>
+    <tr><td><b>Conversor (CVT)</b></td><td>Aparelho que passa o sinal de fibra para cabo de rede.</td></tr>
+    <tr><td><b>Hub</b></td><td>No app, o desenho do caminho do sinal: fontes, processadores, conversores e telas.</td></tr>
+    <tr><td><b>Circuito</b></td><td>Um cabo de energia e os gabinetes que ele alimenta.</td></tr>
+    <tr><td><b>Fase</b></td><td>Cada condutor energizado da rede. A carga deve ser dividida por igual entre elas.</td></tr>
+    <tr><td><b>Distro</b></td><td>Quadro que distribui a energia.</td></tr>
+    <tr><td><b>kW e kVA</b></td><td>kW é a potência usada. kVA é a aparente, que dimensiona cabo e gerador.</td></tr>
+    <tr><td><b>Pico e típico</b></td><td>Pico é o consumo em branco total. Típico é o consumo médio com o conteúdo do show.</td></tr>
+    <tr><td><b>Case</b></td><td>Caixa de transporte dos gabinetes.</td></tr>
+    <tr><td><b>CSV, PNG e MVR</b></td><td>Planilha, imagem e cena 3D.</td></tr>
+  </table>
+</section>
+</main></body></html>

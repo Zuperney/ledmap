@@ -11,6 +11,7 @@ import { best } from "./canvas-edicao.js";
 import { twoStep, routes } from "./cabeamento.js";
 import { curTab } from "./abas.js";
 import { excluirPaineis, openAdd, duplicarPainel, commitAndReload } from "./telas.js";
+import { caixaRig } from "./rig-cartao.js";
 
 let editM, dragM, magnetM, btnMagM;
 
@@ -295,7 +296,9 @@ function concluirRecorte() {
     if (!commitAndReload((curTab || "m") + (selected ? ":" + selected : ""))) { try { localStorage.removeItem("ledmap-msg"); } catch (e) {} pmsg("Não consegui salvar o recorte neste navegador."); }
   }
 
+var camAntes = null; // a câmera de antes de recortar, para voltar a ela
 function setRecorte(on) {
+    if (on && !recorte) camAntes = viewM.estado();
     recorte = on;
     var b = document.getElementById("m-rec");
     b.setAttribute("aria-pressed", String(on));
@@ -307,7 +310,14 @@ function setRecorte(on) {
     if (on) {
       mudou = false;
       document.getElementById("m-rec-txt").textContent = "Recortando" + (selected ? " o painel " + selected : "") + ": toque nos gabinetes para tirar ou devolver; arraste para vários.";
-    } else if (mudou) { mudou = false; concluirRecorte(); }
+      // o desenho muda de tamanho (o cartão e os outros quadros saem): traz o painel para o meio depois do novo tamanho
+      var alvo = selected && tById[selected];
+      if (alvo) setTimeout(function () { if (recorte) viewM.enquadrar(caixaRig([alvo])); }, 260);
+    } else {
+      var cam = camAntes; camAntes = null;
+      if (cam) setTimeout(function () { if (!recorte) viewM.restaurar(cam); }, 260);
+      if (mudou) { mudou = false; concluirRecorte(); }
+    }
   }
 
 // sair da aba Rig (ou do projeto) com o Recortar ligado grava o recorte

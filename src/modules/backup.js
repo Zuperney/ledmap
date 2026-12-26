@@ -39,3 +39,18 @@ export function avaliarBackup(modo, portas, opcoes) {
   }
   return r;
 }
+
+// Desenho curto de como ligar: ida do processador pela corrente de placas e, com backup, o cabo de volta tracejado da
+// última placa para outra porta (do mesmo processador ou do segundo). modo = o efetivo de avaliarBackup.
+export function desenhoBackup(modo, nomeProc, nomeBk) {
+  var esc = function (t) { return String(t).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;"); };
+  var curto = function (t) { t = String(t); return esc(t.length > 14 ? t.slice(0, 13) + "…" : t); };
+  var outro = !!modo && modo !== "mesmo";
+  var caixa = function (y, h, nome) { return '<rect class="bk-proc" x="1" y="' + y + '" width="96" height="' + h + '" rx="4"/><text x="49" y="' + (y + h / 2 + 4) + '" text-anchor="middle">' + curto(nome) + "</text>"; };
+  var s = caixa(8, outro || !modo ? 34 : 68, nomeProc || "Processador");
+  if (outro) s += caixa(50, 34, nomeBk || "Backup");
+  s += '<path class="bk-ida" d="M97 25 H128"/>';
+  for (var i = 0; i < 4; i++) s += '<rect class="bk-gab" x="' + (128 + i * 32) + '" y="13" width="24" height="24" rx="2"/>' + (i ? '<path class="bk-ida" d="M' + (120 + i * 32) + " 25 h8" + '"/>' : "");
+  if (modo) s += '<path class="bk-volta" d="M236 37 V' + (outro ? 67 : 60) + ' H97"/>';
+  return '<svg class="bk-svg" viewBox="0 0 250 ' + (modo ? 86 : 50) + '" role="img" aria-label="' + (modo ? "Ida do processador e volta da última placa para " + (outro ? "o processador de backup" : "outra porta do mesmo processador") : "Só a ida: sem cabo de volta") + '">' + s + "</svg>";
+}

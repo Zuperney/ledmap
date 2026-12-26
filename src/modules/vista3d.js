@@ -15,7 +15,7 @@ import { tiles, res, selected, painelById, membrosPainel, mnum } from "./core.js
 import { grupoAberto, aplicarVivoLista } from "./rig-cartao.js";
 import { caixaGrupo, girarGrupoPara } from "./grupos.js";
 import { VISTAS, ORDEM_VISTAS, pai, noEspacoDe, deMatriz, pivoLocal as pinQuadro } from "./espaco.js";
-import { imagemMontagem, PRESETS } from "./composicao.js";
+import { imagemMontagem, presets } from "./composicao.js";
 import { projetoAtivo } from "./projetos.js";
 import { saveFile, pmsg } from "./exportar.js";
 import { select } from "./tabela.js";
@@ -35,14 +35,12 @@ function matrizPainel(t) {
   return new THREE.Matrix4().set(M[0][0], M[0][1], M[0][2], tx, M[1][0], M[1][1], M[1][2], ty, M[2][0], M[2][1], M[2][2], tz, 0, 0, 0, 1);
 }
 
-// textura da frente de um painel: o recorte dele na imagem da Montagem, com os gabinetes recortados transparentes
+// textura da frente de um painel: a imagem dele na Montagem, com os gabinetes recortados transparentes
 function texturaPainel(img, t) {
-  var r = img.rects[t.id], q = res(t);
-  if (!r) return null;
-  var w = Math.max(2, Math.round(r.w)), h = Math.max(2, Math.round(r.h)), cv = document.createElement("canvas");
-  cv.width = w; cv.height = h;
-  var ctx = cv.getContext("2d");
-  ctx.drawImage(img.canvas, r.x, r.y, r.w, r.h, 0, 0, w, h);
+  var cv = img.texturas[t.id], q = res(t);
+  if (!cv) return null;
+  var w = cv.width, h = cv.height, ctx = cv.getContext("2d");
+  ctx.setTransform(1, 0, 0, 1, 0, 0);
   Object.keys(q.fora).forEach(function (k) {
     var p = k.split(":"), cw = w / q.cols, ch = h / q.rows;
     ctx.clearRect(Math.floor(Number(p[0]) * cw), Math.floor(Number(p[1]) * ch), Math.ceil(cw), Math.ceil(ch));
@@ -79,7 +77,7 @@ function criar(alvo, op) {
   var box = el("div", "v3d" + (cheia ? "" : " v3d-rig")), barra = el("div", "v3d-bar"), palco = el("div", "v3d-palco");
   barra.appendChild(el("b", "v3d-tit", cheia ? "Vista 3D" : "3D"));
   var sel = el("select"); sel.setAttribute("aria-label", "O que aparece nos painéis");
-  Object.keys(PRESETS).forEach(function (k) { var o = el("option", null, PRESETS[k]); o.value = k; sel.appendChild(o); });
+  presets().forEach(function (p) { var o = el("option", null, p[1]); o.value = p[0]; sel.appendChild(o); });
   var comCabos = function () { var b = document.getElementById("m-cab"); return !cheia && b && b.getAttribute("aria-pressed") === "true"; };
   sel.value = comCabos() ? "cabos" : "cores";
   barra.appendChild(sel);
@@ -219,7 +217,7 @@ function criar(alvo, op) {
     var img = tiles.length ? imagemMontagem(sel.value, 4096) : null;
     tiles.forEach(function (t) {
       var q = res(t), w = q.cols * q.mw, h = q.rows * q.mh, tx = img && texturaPainel(img, t);
-      var mat = new THREE.MeshBasicMaterial({ map: tx, color: tx ? 0xffffff : 0x445566, transparent: true, alphaTest: 0.5 });
+      var mat = new THREE.MeshBasicMaterial({ map: tx, color: tx ? 0xffffff : 0x445566, transparent: true, alphaTest: 0.5, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -4 });
       var pl = new THREE.Mesh(new THREE.PlaneGeometry(w, h), mat);
       pl.matrixAutoUpdate = false;
       pl.matrix.copy(matrizes[t.id]).multiply(new THREE.Matrix4().makeTranslation(t.mx + w / 2, t.my + h / 2, -(t.z || 0) + 0.002));

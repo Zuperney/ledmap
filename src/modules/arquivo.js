@@ -2,7 +2,7 @@
 // mesmo arquivo sem perguntar. Usa a API de arquivos do navegador (Chrome e Edge no computador, e o app de Windows);
 // a "alça" do arquivo fica no IndexedDB, por projeto, e sobrevive às recargas. Onde a API não existe (celular, Firefox,
 // Safari), Salvar baixa o JSON como o Exportar de sempre e Abrir usa o Importar.
-import { buildProject } from "./projeto.js";
+import { buildProject, conciliarGabs } from "./projeto.js";
 import { projetoAtivo, ativoIdAtual, criarProjeto, atualizarMeta, abrirProjeto, chave, chaveDe, idsDosProjetos } from "./projetos.js";
 import { paraV3 } from "./modelo.js";
 import { saveFile, pmsg } from "./exportar.js";
@@ -94,7 +94,7 @@ export function abrir(alternativa) {
     var meta = (o && o.projeto) || {}, nome = meta.nome || h.name.replace(/\.json$/i, "") || "Importado";
     var id = criarProjeto(nome, "vazio");
     atualizarMeta(id, { cliente: meta.cliente || "", local: meta.local || "", data: meta.data || "", obs: meta.obs || "" });
-    localStorage.setItem(KEY_PEND, txt);
+    localStorage.setItem(KEY_PEND, conciliarGabs(txt));
     try { localStorage.setItem(chaveDe(id, "arquivo"), JSON.stringify({ nome: h.name, quando: Date.now() })); } catch (e) {}
     return guardarAlca(id, h).then(function () { abrirProjeto(id); });
   }).catch(function (e) {

@@ -1,5 +1,5 @@
 // Bancada do espaço do palco (giro, vistas, quadros e migração das vistas antigas): node testes/espaco.mjs
-import { matriz, aplicar, noMundo, afim, casco, caixa, deslocQuadro, trocarPivo, deVistaAntiga, limpaGiro, encara, profundidadeNaVista, extensao, deMatriz, matrizDe, matrizEixo, definirPai, paiDeGrupo, pivo, medidaNoPin, agrupar, noPalco, noEspacoDe, trocarPinGrupo, migrarGrupoAntigo, caixaNoGrupo, multiplicar } from "../src/modules/espaco.js";
+import { matriz, aplicar, noMundo, afim, casco, caixa, deslocQuadro, trocarPivo, deVistaAntiga, limpaGiro, encara, profundidadeNaVista, extensao, deMatriz, matrizDe, matrizEixo, definirPai, paiDeGrupo, pivo, medidaNoPin, agrupar, noPalco, noEspacoDe, trocarPinGrupo, migrarGrupoAntigo, caixaNoGrupo, multiplicar, posicoesMontagem, encaixar } from "../src/modules/espaco.js";
 
 var falhas = 0;
 function perto(a, b, msg) {
@@ -81,6 +81,23 @@ perto(limpaGiro(12.345), 12.35, "centésimos de grau");
 // casco: retângulo na frente, faixa fina no topo
 perto(casco(painel({}), "frente").length, 4, "casco de frente tem 4 pontos");
 perto(profundidadeNaVista(painel({ z: 2 }), "frente") < profundidadeNaVista(painel({ z: 0 }), "frente") ? 1 : 0, 1, "recuado fica atrás na Frente");
+
+// Montagem (entrada): quem está virado para o público fica onde está no palco; parede lateral vai para a faixa ao lado
+var frente = painel({ id: "a", mx: -5, w: 10, h: 3, z: 5, pv: "b" }), virado = painel({ id: "b", mx: 4, my: 1, w: 3, h: 3, ry: -60, pv: "b" });
+var parede = painel({ id: "c", mx: 8, w: 4, h: 2, ry: 90, pv: "b" });
+var pm = posicoesMontagem([frente, virado, parede]);
+perto([pm.a.x, pm.a.y], [-5, 0], "painel sem giro não se mexe na Montagem");
+perto([pm.b.x, pm.b.y], [4, 1], "painel girado 60° fica centrado onde está no palco, com a largura real");
+perto(pm.c.x, 7 + 1, "parede de 90° vai para a faixa depois do painel mais à direita, com 1 m");
+perto(pm.a.z < pm.b.z ? 1 : 0, 1, "o de trás tem profundidade menor (é desenhado antes)");
+// dois painéis encostados com o mesmo giro andam juntos, sem se sobrepor
+var v1 = painel({ id: "d", mx: 0, w: 2, h: 2, ry: 60 }), v2 = painel({ id: "e", mx: 2, w: 2, h: 2, ry: 60 }), par = posicoesMontagem([v1, v2]);
+perto(par.e.x - par.d.x, 2, "vizinhos com o mesmo giro continuam encostados");
+
+// arrastar na Entrada: a borda gruda na do vizinho quando está perto; longe, fica onde soltou (em px inteiros)
+var viz = [{ x: 0, y: 0, w: 100, h: 50 }];
+perto(encaixar({ x: 104, y: 3, w: 40, h: 20 }, viz, 8), [100, 0], "gruda na borda direita e no topo do vizinho");
+perto(encaixar({ x: 130.4, y: 80.6, w: 40, h: 20 }, viz, 8), [130, 81], "longe de tudo não gruda");
 
 console.log(falhas ? falhas + " falha(s)." : "Espaço: tudo certo.");
 process.exitCode = falhas ? 1 : 0;

@@ -28,7 +28,7 @@ export function membroAbertoId() { return membroAberto; }
 export function abrirMembro(id) { membroAberto = id; grupoFoco = null; select(id); renderCartao(); }
 
 // retângulo (unidades do desenho do Rig, na vista atual) de uma lista de painéis, para o "Ir até"
-function caixaRig(lista) {
+export function caixaRig(lista) {
   var c = caixaDe(lista, vistaM);
   return { x: c.u0, y: FLOOR - c.v1, w: c.u1 - c.u0, h: c.v1 - c.v0 };
 }

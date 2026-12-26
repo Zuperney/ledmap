@@ -30,14 +30,19 @@ function cota(pai, x1, y1, x2, y2, txt) {
   if (vert) t.setAttribute("transform", "rotate(-90 " + (cx - 1.6) + " " + cy + ")");
 }
 
-// balões com o número de cada tela; quando dois se encostam, o segundo sai para o lado com um fio
-function baloes(pai, itens) {
+// balões com o número de cada tela; quando dois se encostam, o segundo sai para o lado com um fio, sem sair da área lim
+function baloes(pai, itens, lim) {
   var postos = [];
   var livre = function (x, y) { return postos.every(function (p) { return Math.hypot(p[0] - x, p[1] - y) > 7; }); };
   var fios = s("g", {}, pai); // os fios vão por baixo de todos os balões
   itens.forEach(function (it) {
-    var x = it.x, y = it.y, tent = [[0, 0], [0, -8], [0, 8], [-9, 0], [9, 0], [-9, -8], [9, -8], [-9, 8], [9, 8], [0, -16], [0, 16], [-18, 0], [18, 0]];
-    for (var i = 0; i < tent.length; i++) if (livre(it.x + tent[i][0], it.y + tent[i][1])) { x = it.x + tent[i][0]; y = it.y + tent[i][1]; break; }
+    var x = it.x, y = it.y, tent = [[0, 0], [0, -8], [0, 8], [-9, 0], [9, 0], [-9, -8], [9, -8], [-9, 8], [9, 8], [0, -16], [0, 16], [-18, 0], [18, 0],
+      [-18, -8], [18, -8], [-18, 8], [18, 8], [-27, 0], [27, 0], [-9, 16], [9, 16]];
+    var cabe = function (a, b) { return !lim || (a >= lim.x0 && a <= lim.x1 && b >= lim.y0 && b <= lim.y1); };
+    for (var i = 0; i < tent.length; i++) {
+      var a = it.x + tent[i][0], b = it.y + tent[i][1];
+      if (cabe(a, b) && livre(a, b)) { x = a; y = b; break; }
+    }
     postos.push([x, y]);
     if (x !== it.x || y !== it.y) { s("line", { x1: it.x, y1: it.y, x2: x, y2: y, style: "stroke:#111;stroke-width:.2" }, fios); s("circle", { cx: it.x, cy: it.y, r: 0.6, style: "fill:#111" }, fios); }
     s("circle", { cx: x, cy: y, r: 3.3, style: "fill:" + (it.destaque ? "#ebf51e" : "#fff") + ";stroke:#111;stroke-width:.3" }, pai);
@@ -50,22 +55,25 @@ function vista(svg, lista, nome, b, X, Y, f, opts) {
   var P = function (u, v) { return [X + (u - b.u0) * f, Y + (b.v1 - v) * f]; }, marcas = [];
   lista.slice().sort(function (a, c) { return profundidadeNaVista(a, nome) - profundidadeNaVista(c, nome); }).forEach(function (t) {
     var c = casco(t, nome).map(function (p) { return P(p[0], p[1]); }), alvo = opts.destaque === t.id;
-    s("polygon", { points: pts(c), style: "fill:" + (alvo ? "#ebf51e" : "#eef2f6") + ";fill-opacity:.85;stroke:#111;stroke-width:" + (alvo ? 0.6 : 0.35) + ";stroke-linejoin:round" }, svg);
+    var q = res(t), deFrente = Math.abs(encara(t, nome)) >= 0.3, recortada = deFrente && q.fora && Object.keys(q.fora).length > 0;
+    var cor = alvo ? "#ebf51e" : "#eef2f6";
+    // tela com recortes: o contorno cheio vira só uma guia, e a forma aparece pelos gabinetes que existem
+    s("polygon", { points: pts(c), style: recortada ? "fill:none;stroke:#99a;stroke-width:.2;stroke-dasharray:1.2 1" : "fill:" + cor + ";fill-opacity:.85;stroke:#111;stroke-width:" + (alvo ? 0.6 : 0.35) + ";stroke-linejoin:round" }, svg);
     // a grade só aparece quando a tela está de frente o bastante para os gabinetes se lerem
-    if (!opts.mini && Math.abs(encara(t, nome)) >= 0.3) {
-      var a = afim(t, nome, 0), q = res(t);
+    if (deFrente && (!opts.mini || recortada)) {
+      var a = afim(t, nome, 0);
       // afim devolve (U, −V) do palco: passa para o papel
       var g = s("g", { transform: "matrix(" + [a[0] * f, a[1] * f, a[2] * f, a[3] * f, X + (a[4] - b.u0) * f, Y + (b.v1 + a[5]) * f].join(" ") + ")" }, svg);
       for (var r = 0; r < q.rows; r++) for (var k = 0; k < q.cols; k++) {
         if (q.fora && q.fora[k + ":" + r]) continue;
-        s("rect", { x: k * q.mw, y: r * q.mh, width: q.mw, height: q.mh, "vector-effect": "non-scaling-stroke", style: "fill:none;stroke:#667;stroke-width:.15" }, g);
+        s("rect", { x: k * q.mw, y: r * q.mh, width: q.mw, height: q.mh, "vector-effect": "non-scaling-stroke", style: recortada ? "fill:" + (alvo ? cor : "#d5dde6") + ";stroke:" + (opts.mini ? "none" : "#111") + ";stroke-width:.25" : "fill:none;stroke:#667;stroke-width:.15" }, g);
       }
     }
     var cx = 0, cy = 0;
     c.forEach(function (p) { cx += p[0] / c.length; cy += p[1] / c.length; });
     marcas.push({ x: cx, y: cy, txt: String(t.id), destaque: alvo });
   });
-  if (!opts.mini) baloes(svg, marcas);
+  if (!opts.mini) baloes(svg, marcas, opts.lim);
   return P;
 }
 
@@ -79,26 +87,33 @@ export function desenharVistas(lista) {
   var larg = F.u1 - F.u0, lat = D.u1 - D.u0, prof = T.v1 - T.v0;
   // margens fixas no papel: cotas à esquerda, vão entre as vistas e títulos
   var ML = 16, VAO = 22, TIT = 9, COTA = 9;
-  var n = escalaQueCabe(larg + lat, prof + alt, 312, 195, ML + VAO + 6, 2 * TIT + 2 * COTA, ESCALAS_OBRA.concat(125).sort(function (a, b) { return a - b; })), f = 1000 / n;
-  var W = ML + larg * f + VAO + Math.max(lat * f, 24) + 6, H = TIT + prof * f + COTA + TIT + alt * f + COTA;
+  // a lateral precisa de largura para o título e os balões mesmo quando o palco é raso
+  var LATMIN = 40, FOLGA = 8;
+  var escalas = ESCALAS_OBRA.concat(125).sort(function (a, b) { return a - b; });
+  var i = escalas.indexOf(escalaQueCabe(larg + lat, prof + alt, 312, 195, ML + VAO + FOLGA, 2 * TIT + 2 * COTA, escalas));
+  var largura = function (e) { return ML + larg * 1000 / e + VAO + Math.max(lat * 1000 / e, LATMIN) + FOLGA; };
+  while (i >= 0 && i < escalas.length - 1 && largura(escalas[i]) > 312) i++;
+  var n = i >= 0 ? escalas[i] : escalaQueCabe(larg + lat, prof + alt, 312, 195, ML + VAO + FOLGA, 2 * TIT + 2 * COTA, escalas), f = 1000 / n;
+  var W = largura(n), H = TIT + prof * f + COTA + TIT + alt * f + COTA;
   var svg = s("svg", { xmlns: NS, viewBox: "0 0 " + W + " " + H, width: W + "mm", height: H + "mm", "class": "obra-vistas", role: "img" });
   var yT = TIT, yF = TIT + prof * f + COTA + TIT, xD = ML + larg * f + VAO;
   var titulo = function (x, y, t) { texto(svg, x, y, t, 3.6, "font-weight:700;text-anchor:start"); };
 
   titulo(ML, yT - 4, "VISTA DE CIMA");
   s("text", { x: ML + larg * f, y: yT - 4, "text-anchor": "end", style: "font-size:2.6px;fill:#555" }, svg, "público embaixo");
-  vista(svg, lista, "topo", T, ML, yT, f, {});
+  var area = function (x0, x1, y0, y1) { return { x0: x0 + 4, x1: x1 - 4, y0: y0, y1: y1 }; };
+  vista(svg, lista, "topo", T, ML, yT, f, { lim: area(ML - 3, xD - 4, yT - 1, yF - 9) });
   cota(svg, ML - 7, yT, ML - 7, yT + prof * f, m(prof));
 
   titulo(ML, yF - 4, "VISTA DE FRENTE");
-  var PF = vista(svg, lista, "frente", F, ML, yF, f, {});
+  var PF = vista(svg, lista, "frente", F, ML, yF, f, { lim: area(ML - 3, xD - 4, yF - 1, H - 4) });
   var chao = PF(F.u0, 0)[1];
   if (chaoF <= 0) s("line", { x1: ML - 3, y1: chao, x2: ML + larg * f + 3, y2: chao, style: "stroke:#111;stroke-width:.5;stroke-dasharray:3 1.5" }, svg);
   cota(svg, ML - 7, yF, ML - 7, yF + alt * f, m(alt));
   cota(svg, ML, yF + alt * f + 7, ML + larg * f, yF + alt * f + 7, m(larg));
 
   titulo(xD, yF - 4, "LATERAL (direita)");
-  vista(svg, lista, "dir", D, xD, yF, f, {});
+  vista(svg, lista, "dir", D, xD, yF, f, { lim: area(xD - 12, W, yF - 1, H - 4) });
   if (chaoF <= 0) s("line", { x1: xD - 3, y1: chao, x2: xD + lat * f + 3, y2: chao, style: "stroke:#111;stroke-width:.5;stroke-dasharray:3 1.5" }, svg);
   s("text", { x: xD, y: yF + alt * f + 4, style: "font-size:2.6px;fill:#555" }, svg, "público");
   cota(svg, xD, yF + alt * f + 7, xD + lat * f, yF + alt * f + 7, m(lat));

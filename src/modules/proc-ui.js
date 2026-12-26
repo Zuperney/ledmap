@@ -3,7 +3,8 @@
 // cartões de cada slot se montam na vista do Montador (serie-h.js e serie-h-ui.js).
 import { groups, groupById, save, nf, tiles } from "./core.js";
 import { colocarNaScreen } from "./screen-cartao.js";
-import { twoStep, renderCabling, vjState, setBackup, usoProcessadores } from "./cabeamento.js";
+import { twoStep, renderCabling, vjState, setBackup, usoProcessadores, resumoScreens } from "./cabeamento.js";
+import { desenhoBackup } from "./backup.js";
 import { TIPOS, ORIGENS, PAPEIS, tipoPorId, proximoIdEntrada, nomeEntrada, verificarEntradas, MAX_ENTRADAS } from "./entradas.js";
 import { fluxoDasEntradas } from "./fluxo.js";
 import { sinalState } from "./cabeamento.js";
@@ -94,6 +95,7 @@ function desenharLista() {
   var box = $("proc-lista");
   box.textContent = "";
   $("proc-g-proj").textContent = "Neste projeto (" + lista().length + ")";
+  desenharBackup();
   lista().forEach(function (p) {
     var r = resolver(p), b = document.createElement("button");
     b.type = "button"; b.className = "grow" + (atual && atual.id === p.id ? " sel" : "");
@@ -108,6 +110,47 @@ function desenharLista() {
     box.appendChild(li);
   });
   if (!box.children.length) { var e = document.createElement("p"); e.className = "empty"; e.textContent = "Nenhum processador ainda. Sem processador, cada Screen usa o máximo manual de portas do painel Sinal."; box.appendChild(e); }
+}
+
+// backup de porta de cada Screen, escolhido aqui (é o mesmo dado do painel do Endereçamento), com o desenho da ligação
+function desenharBackup() {
+  var box = $("proc-backup"), telas = resumoScreens(groups).filter(function (x) { return x.id; });
+  box.textContent = "";
+  $("proc-g-bk").hidden = !telas.length || !lista().length;
+  if ($("proc-g-bk").hidden) return;
+  var nome = function (p) { var r = resolver(p); return r ? r.nome : p.nome || p.modelo; };
+  telas.forEach(function (x) {
+    var d = document.createElement("div"); d.className = "bk-card";
+    var t = document.createElement("strong"); t.textContent = x.nome; d.appendChild(t);
+    var outros = lista().filter(function (p) { return p.id !== x.processador; });
+    var modo = x.backup, emOutro = !!modo && modo !== "mesmo";
+    var ops = document.createElement("div"); ops.className = "bk-ops";
+    function op(rot, ligado, valor, desligado) {
+      var b = document.createElement("button"); b.type = "button"; b.textContent = rot; b.disabled = !!desligado;
+      b.setAttribute("aria-pressed", String(ligado));
+      b.addEventListener("click", function () { escolherBackup(x.id, valor); desenharLista(); });
+      ops.appendChild(b);
+    }
+    // "em outro" começa pelo processador sem Screen própria (o que costuma estar ali de reserva)
+    var livre = outros.filter(function (p) { return !groups.some(function (g) { return g.processador === p.id; }); })[0] || outros[0];
+    op("Sem backup", !modo, "");
+    op("No mesmo", modo === "mesmo", "mesmo");
+    op("Em outro", emOutro, emOutro ? modo : livre ? livre.id : "", !livre);
+    d.appendChild(ops);
+    if (emOutro && outros.length > 1) {
+      var sel = document.createElement("select"); sel.setAttribute("aria-label", "Processador de backup da Screen " + x.nome);
+      outros.forEach(function (p) { var o = document.createElement("option"); o.value = p.id; o.textContent = nome(p); sel.appendChild(o); });
+      sel.value = modo;
+      sel.addEventListener("change", function () { escolherBackup(x.id, sel.value); desenharLista(); });
+      d.appendChild(sel);
+    }
+    var bk = emOutro ? lista().filter(function (p) { return p.id === modo; })[0] : null;
+    var fig = document.createElement("div");
+    fig.innerHTML = desenhoBackup(modo, x.proc ? x.proc.nome : "Processador", bk ? nome(bk) : "");
+    d.appendChild(fig);
+    var p = document.createElement("p"); p.textContent = x.backupTxt + (livre ? "" : " Para ligar o backup em outro, adicione um segundo processador."); d.appendChild(p);
+    box.appendChild(d);
+  });
 }
 
 // catálogo de modelos (só leitura): "Usar" abre a ficha de um processador novo com aquele modelo

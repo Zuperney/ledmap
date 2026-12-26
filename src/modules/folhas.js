@@ -7,18 +7,17 @@
 
 export const FOLHAS = [
   { id: "capa", nome: "Capa (projeto e resumo)" },
-  { id: "checagem", nome: "Checagem pré-show" },
   { id: "planta", nome: "Planta da frente, em escala" },
   { id: "verso", nome: "Planta de trás, em escala" },
   { id: "cargas", nome: "Cargas e dimensões" },
   { id: "gabinetes", nome: "Gabinetes" },
   { id: "screens", nome: "Screens" },
+  { id: "hub", nome: "Hub do fluxo" },
   { id: "processadores", nome: "Processadores" },
   { id: "entradas", nome: "Entradas de vídeo" },
   { id: "cadeia", nome: "Cadeia de sinal" },
   { id: "msinal", nome: "Mapa de sinal" },
   { id: "menergia", nome: "Mapa de energia" },
-  { id: "hub", nome: "Hub do fluxo" },
   { id: "materiais", nome: "Lista de materiais" },
   { id: "cabos", nome: "Lista de cabos" },
   { id: "checklist", nome: "Checklist antes de energizar" },
@@ -32,12 +31,12 @@ export const FOLHAS = [
 
 // versões do caderno por competência: as folhas que saem, nesta ordem; as outras ficam no fim, desligadas
 export const PUBLICOS = [
-  { id: "tudo", nome: "Geral", folhas: FOLHAS.map(function (f) { return f.id; }) },
+  { id: "tudo", nome: "Geral", folhas: FOLHAS.map(function (f) { return f.id; }).filter(function (id) { return id !== "cadeia"; }) },
   { id: "estrutural", nome: "Estrutural", folhas: ["capa", "planta", "verso", "cargas", "gabinetes"] },
-  { id: "energia", nome: "Energia", folhas: ["capa", "checagem", "menergia", "cabos", "materiais", "checklist", "criterios"] },
-  { id: "video", nome: "Vídeo", folhas: ["capa", "checagem", "screens", "processadores", "entradas", "cadeia", "msinal", "hub", "portas", "cabos", "checklist", "programacao"] },
+  { id: "energia", nome: "Energia", folhas: ["capa", "menergia", "cabos", "materiais", "checklist", "criterios"] },
+  { id: "video", nome: "Vídeo", folhas: ["capa", "screens", "hub", "processadores", "entradas", "msinal", "portas", "cabos", "checklist", "programacao"] },
   { id: "estoque", nome: "Estoque", folhas: ["capa", "materiais", "cabos", "gabinetes"] },
-  { id: "montagem", nome: "Montagem", folhas: ["capa", "checagem", "planta", "verso", "cargas", "msinal", "menergia", "cabos", "portas", "checklist", "equipe", "programacao"] }
+  { id: "montagem", nome: "Montagem", folhas: ["capa", "planta", "verso", "cargas", "msinal", "menergia", "cabos", "portas", "checklist", "equipe", "programacao"] }
 ];
 // energia e vídeo levam só o que é da sua área nas listas e conferências ("" = tudo)
 export function areaDoPublico(id) { return id === "energia" ? "energia" : id === "video" ? "video" : ""; }

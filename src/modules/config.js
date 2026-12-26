@@ -38,8 +38,9 @@ function comandos() {
     { t: "Ir para Sinal: Processador", k: "etapa processadores novastar", f: function () { showTab("o"); } },
     { t: "Ir para Sinal: Endereçamento", k: "etapa cabeamento cabos portas", f: function () { showTab("k"); } },
     { t: "Ir para Sinal: Composição", k: "etapa", f: function () { showTab("n"); } },
+    { t: "Ir para Hub", k: "etapa fluxo fontes conversor fibra", f: function () { showTab("h"); } },
     { t: "Ir para Energia", k: "etapa elétrica", f: function () { showTab("e"); } },
-    { t: "Ir para Entrega", k: "etapa caderno relatório", f: function () { showTab("r"); } },
+    { t: "Ir para Documentos", k: "etapa entrega caderno relatório pranchas etiquetas", f: function () { showTab("r"); } },
     { t: "Biblioteca de gabinetes", k: "gabinetes", f: function () { clicar("gab-open"); } },
     { t: "Processadores e entradas", k: "processadores", f: function () { clicar("proc-open"); } },
     { t: "Configurações", k: "tema atalhos", f: function () { abrirConfig(); } },
@@ -101,18 +102,16 @@ export function init() {
     var b = e.target.closest && e.target.closest("[data-clica]");
     if (b) clicar(b.getAttribute("data-clica"));
   }, true); // na captura: o menu do Exportar (ui.js) para a propagação do clique e o ouvinte do document nunca o receberia
-  // Entrega: Relatório (limpo) ou Editar (mostra os editores)
-  var rv = $("view-r"), mRel = $("r-m-rel"), mEd = $("r-m-ed"), mObra = $("r-m-obra");
+  // Documentos (lista e prévia) ou Personalizar (mostra os editores)
+  var rv = $("view-r"), mRel = $("r-m-rel"), mEd = $("r-m-ed");
   function modoEntrega(m) {
     rv.classList.toggle("r-rel", m !== "ed");
-    rv.classList.toggle("obra", m === "obra");
-    mRel.setAttribute("aria-pressed", String(m === "rel")); mEd.setAttribute("aria-pressed", String(m === "ed")); mObra.setAttribute("aria-pressed", String(m === "obra"));
+    mRel.hidden = m !== "ed";
     try { localStorage.setItem("ledmap-entrega-modo", m); } catch (e) {}
   }
   mRel.addEventListener("click", function () { modoEntrega("rel"); });
   mEd.addEventListener("click", function () { modoEntrega("ed"); });
-  mObra.addEventListener("click", function () { modoEntrega("obra"); });
-  try { var salvo = localStorage.getItem("ledmap-entrega-modo"); if (salvo === "ed" || salvo === "obra") modoEntrega(salvo); } catch (e) {}
+  try { var salvo = localStorage.getItem("ledmap-entrega-modo"); if (salvo === "ed") modoEntrega(salvo); } catch (e) {}
   $("k-vazio-ir").addEventListener("click", function () { showTab("m"); });
   $("busca-btn").addEventListener("click", function () { abrirPal(); });
   // premissas do cálculo de energia moram no Projeto, com os mesmos campos e ligações; à vista só a tensão
@@ -124,7 +123,7 @@ export function init() {
   // busca de comandos
   pal = document.createElement("div"); pal.className = "modal"; pal.id = "cmd-modal"; pal.hidden = true;
   pal.setAttribute("role", "dialog"); pal.setAttribute("aria-modal", "true"); pal.setAttribute("aria-label", "Buscar comando");
-  pal.innerHTML = '<div class="box cmd-box"><input type="text" id="cmd-in" autocomplete="off" placeholder="Buscar comando… (ex.: cabear, mvr, tema)" aria-label="Buscar comando"><div class="cmd-lista" role="listbox" id="cmd-lista"></div><p class="hint">↑ ↓ escolhe · Enter executa · Esc fecha</p></div>';
+  pal.innerHTML = '<div class="box cmd-box"><input type="text" id="cmd-in" autocomplete="off" placeholder="Buscar (ex.: cabear, pdf)" aria-label="Buscar comando"><div class="cmd-lista" role="listbox" id="cmd-lista"></div><p class="hint">↑ ↓ escolhe · Enter executa · Esc fecha</p></div>';
   document.body.appendChild(pal);
   palIn = $("cmd-in"); palLista = $("cmd-lista");
   prender(pal);

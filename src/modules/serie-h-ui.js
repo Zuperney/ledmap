@@ -18,7 +18,7 @@ function fmt(n) { return Math.round(n).toLocaleString("pt-BR"); }
 function el(tag, cls, txt) { var e = document.createElement(tag); if (cls) e.className = cls; if (txt != null) e.textContent = txt; return e; }
 
 // ---- frente do cartão: a mesma do painel do processador (equip-paineis.js), com as peças de equip-pecas.js ----
-function faceEl(d) { var w = el("div", "mh-face"); w.innerHTML = faceCartaoSVG(d); w.appendChild(el("span", "mh-nm", d.n)); return w; }
+function faceEl(d, pe) { var w = el("div", "mh-face"); w.innerHTML = faceCartaoSVG(d, { vertical: pe }); w.appendChild(el("span", "mh-nm", d.n)); return w; }
 
 // ---- estado ----
 function temPreview() { return st.L.slots.some(function (s) { return s.aceita.indexOf("preview") >= 0; }); }
@@ -55,11 +55,13 @@ function desenharRack() {
   var box = st.els.rack, ext = extensoes(st.m, st.slots);
   box.textContent = "";
   box.classList.toggle("mh-num", !st.L.fisico);
+  box.classList.toggle("mh-vert", !!st.L.vertical);
   st.L.grupos.forEach(function (g) {
     var col = el("div", "mh-grp"), vis = slotsVisiveis(g[1]);
     col.appendChild(el("div", "mh-sub", g[0]));
     vis.forEach(function (s) {
-      var v = st.slots[s.id], d = cartaoH(v), row = el("div", "mh-slot" + (!st.L.fisico && d && d.u === 2 ? " alto" : ""));
+      if (st.L.vertical && ext[s.id]) return; // a RJ45 à esquerda toma esta coluna
+      var v = st.slots[s.id], d = cartaoH(v), row = el("div", "mh-slot" + (!st.L.fisico && d && d.u === 2 ? " alto" : "") + (st.L.vertical && d && d.u === 2 ? " largo" : ""));
       row.appendChild(el("div", "mh-lb", s.rot));
       var z = el("div", "mh-dz");
       z.setAttribute("data-slot", s.id);
@@ -67,9 +69,9 @@ function desenharRack() {
       else if (ext[s.id]) z.classList.add("hid");
       else if (d) {
         z.classList.add("full");
-        if (d.u === 2 && st.L.fisico) z.classList.add("two");
+        if (d.u === 2 && st.L.fisico && !st.L.vertical) z.classList.add("two");
         z.title = d.n + " · " + tipoCartao(d.t).nome;
-        z.appendChild(faceEl(d));
+        z.appendChild(faceEl(d, st.L.vertical));
         var ov = el("div", "mh-over"), gr = el("div", "mh-grip", "⋮⋮"), x = el("button", "mh-x", "×");
         gr.setAttribute("aria-hidden", "true");
         gr.addEventListener("pointerdown", function (e) { comecarArrasto(e, v, s.id); });
@@ -78,7 +80,7 @@ function desenharRack() {
         x.addEventListener("click", function (e) { e.stopPropagation(); aviso(""); mudar(tirar(st.m, st.slots, s.id)); });
         ov.appendChild(gr); ov.appendChild(x); z.appendChild(ov);
         if (d.u === 2) z.appendChild(el("span", "mh-tg", "2 slots"));
-      } else z.textContent = s.k === "pv" ? "preview" : "vazio";
+      } else if (!st.L.vertical) z.textContent = s.k === "pv" ? "preview" : "vazio";
       if (st.pick && s.k !== "ext" && !ext[s.id] && !motivo(st.m, st.slots, s.id, st.pick)) z.classList.add("can");
       if (s.k !== "ext" && !ext[s.id]) {
         z.tabIndex = st.pick ? 0 : -1;
@@ -237,14 +239,14 @@ export function abrirMontador(raiz, m, slots, aoMudar) {
   st.els.msg = el("div", "mh-msg");
   st.els.msg.setAttribute("role", "status"); st.els.msg.hidden = true;
   var dica = el("p", "sub", "Arraste pelo ⋮⋮ ou toque num cartão e depois nos slots destacados; o cartão continua escolhido para os próximos." +
-    (L.fisico ? " As RJ45 de saída ocupam 2 slots (o de saída e a extensão acima)." : " Slots numerados em ordem: a ficha do " + m.modelo + " diz quantos cartões cabem, não onde fica cada slot."));
+    (L.vertical ? " As RJ45 de saída ocupam 2 slots (o de saída e o de entrada à direita)." : L.fisico ? " As RJ45 de saída ocupam 2 slots (o de saída e a extensão acima)." : " Slots numerados em ordem: a ficha do " + m.modelo + " diz quantos cartões cabem, não onde fica cada slot."));
   var ls = el("div", "mh-ls"), h1 = el("h3", "", "Entradas "), h2 = el("h3", "", "Saídas ");
   st.els.nin = el("em"); st.els.nout = el("em");
   h1.appendChild(st.els.nin); h2.appendChild(st.els.nout);
   st.els.lin = el("div"); st.els.lout = el("div");
   ls.appendChild(h1); ls.appendChild(st.els.lin); ls.appendChild(h2); ls.appendChild(st.els.lout);
   // o rack dentro da moldura dos equipamentos (equip-ui.js): cabeçalho com o modelo, chassi com as orelhas
-  var dev = el("div", "eq-dev eq-dev-rack"), cab = cabecalhoEquip({ titulo: m.modelo, info: L.fisico ? "Painel traseiro do " + m.modelo + " como no Montador série H." : "A ficha do " + m.modelo + " diz quantos cartões cabem, não onde fica cada slot: os slots são numerados em ordem." });
+  var dev = el("div", "eq-dev eq-dev-rack"), cab = cabecalhoEquip({ titulo: m.modelo, info: L.vertical ? "Painel traseiro do " + m.modelo + " como na ficha." : L.fisico ? "Painel traseiro do " + m.modelo + " como no Montador série H." : "A ficha do " + m.modelo + " diz quantos cartões cabem, não onde fica cada slot: os slots são numerados em ordem." });
   dev.appendChild(cab.top); dev.appendChild(cab.info); dev.appendChild(st.els.rack);
   [dev, st.els.met, st.els.ws, st.els.msg, dica, ls].forEach(function (x) { rackCol.appendChild(x); });
   raiz.appendChild(libCol); raiz.appendChild(rackCol);

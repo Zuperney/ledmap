@@ -15,5 +15,15 @@ eq("porta travada guarda o número dela", A.numerosLivres([{ ...porta(1), fixa: 
 eq("número diferente do id: nenhum dos dois é repetido", A.numerosLivres([porta(3, "p1")], 3), [2, 4, 5]);
 eq("nenhuma porta nova", A.numerosLivres([porta(1)], 0), []);
 
+// três painéis lado a lado no mapa, cada um com três portas empilhadas: a numeração termina um painel antes do próximo
+const mapa = [];
+["A", "B", "C"].forEach((painel, i) => [0, 1, 2].forEach(lin => {
+  const p = [{ x: i * 1000, y: lin * 100, w: 1000, h: 100 }];
+  p.painel = painel; p.nome = painel + (lin + 1); mapa.push(p);
+}));
+eq("cada painel tem números seguidos", A.ordemPorPainel(mapa, A.esquemaDe("row", true, "tl")).map(p => p.nome),
+  ["A1", "A2", "A3", "B1", "B2", "B3", "C1", "C2", "C3"]);
+eq("os painéis seguem o canto escolhido", A.ordemPorPainel(mapa, A.esquemaDe("row", false, "tr")).map(p => p.painel).join(""), "CCCBBBAAA");
+
 console.log(ok + " ok, " + falhou + " falhou");
 if (falhou) process.exit(1);

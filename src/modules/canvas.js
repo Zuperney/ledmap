@@ -5,6 +5,14 @@ let i;
 
 let gridC, occupied, layerC, boxes, guideV, guideH;
 
+// escreve a primeira opção de texto que cabe na largura sem ficar pequena demais; a última encolhe o que for preciso
+function linha(g, x, y, corpo, larg, opcoes) {
+  for (var k = 0; k < opcoes.length; k++) {
+    var t = opcoes[k], f = Math.min(corpo, larg * 0.92 / (t.length * 0.6));
+    if (f >= corpo * 0.75 || k === opcoes.length - 1) { if (f >= 24) text(g, "dim-t", x, y, Math.round(f), t); return; }
+  }
+}
+
 export function init() {
   gridC = el("g", { "class": "grid", id: "grid-c" }, svgC);
   for (i = 0; i <= CW; i += 256) el("line", { x1: i, y1: 0, x2: i, y2: CH }, gridC);
@@ -29,21 +37,26 @@ export function init() {
       var gab = rs.n < bc * br ? rs.n + " gab." : bc + " × " + br + " gab.";
       var num = bls.length > 1 ? s.id + "·" + (bi + 1) : s.id;
       if (bls.length > 1) gab = "bloco " + (bi + 1) + "/" + bls.length + " · " + gab;
+      var curto = (rs.n < rs.cols * rs.rows ? rs.n : rs.cols + "×" + rs.rows) + " gab";
       if (rs.h >= 600 && rs.w >= 600) {
         el("circle", { "class": "badge", cx: rs.w / 2, cy: rs.h / 2 - 170, r: 125 }, g);
         text(g, "num", rs.w / 2, rs.h / 2 - 166, 170, num);
-        text(g, "dim-t", rs.w / 2, rs.h / 2 + 55, 80, rs.w + " × " + rs.h + " px");
-        text(g, "dim-t", rs.w / 2, rs.h / 2 + 165, 74, fmt(s.w) + " × " + fmt(s.h) + " m");
-        text(g, "dim-t", rs.w / 2, rs.h / 2 + 265, 70, gab);
+        linha(g, rs.w / 2, rs.h / 2 + 55, 80, rs.w, [rs.w + " × " + rs.h + " px"]);
+        linha(g, rs.w / 2, rs.h / 2 + 165, 74, rs.w, [fmt(s.w) + " × " + fmt(s.h) + " m"]);
+        linha(g, rs.w / 2, rs.h / 2 + 265, 70, rs.w, [gab, curto]);
       } else if (rs.h >= 600) {
-        el("circle", { "class": "badge", cx: rs.w / 2, cy: rs.h / 2 - 160, r: 110 }, g);
-        text(g, "num", rs.w / 2, rs.h / 2 - 156, 140, num);
-        text(g, "dim-t", rs.w / 2, rs.h / 2 + 50, 70, rs.w + "×" + rs.h);
-        text(g, "dim-t", rs.w / 2, rs.h / 2 + 140, 60, (rs.n < rs.cols * rs.rows ? rs.n : rs.cols + "×" + rs.rows) + " gab");
+        // painel estreito: cada texto encolhe até caber na largura, para não invadir o vizinho
+        var rb = Math.min(110, rs.w * 0.42);
+        el("circle", { "class": "badge", cx: rs.w / 2, cy: rs.h / 2 - 160, r: rb }, g);
+        text(g, "num", rs.w / 2, rs.h / 2 - 156, rb * 1.27, num);
+        linha(g, rs.w / 2, rs.h / 2 + 50, 70, rs.w, [rs.w + "×" + rs.h]);
+        linha(g, rs.w / 2, rs.h / 2 + 140, 60, rs.w, [curto]);
       } else {
-        el("circle", { "class": "badge", cx: 120, cy: rs.h / 2, r: 90 }, g);
-        text(g, "num", 120, rs.h / 2 + 4, num.length > 3 ? 90 : 120, num);
-        text(g, "dim-t", (rs.w + 240) / 2, rs.h / 2, 70, rs.w + " × " + rs.h + " px · " + (bls.length > 1 ? gab : fmt(s.w) + " × " + fmt(s.h) + " m · " + (rs.n < rs.cols * rs.rows ? rs.n : rs.cols + "×" + rs.rows) + " gab"));
+        // painel baixo: o número à esquerda; o texto usa o que sobra e, se preciso, fica mais curto
+        var r0 = Math.min(90, rs.h * 0.3, rs.w * 0.2), esq = r0 + 30, vao = rs.w - esq - r0 - 20;
+        el("circle", { "class": "badge", cx: esq, cy: rs.h / 2, r: r0 }, g);
+        text(g, "num", esq, rs.h / 2 + 4, num.length > 3 ? r0 : r0 * 1.33, num);
+        linha(g, esq + r0 + vao / 2, rs.h / 2, 70, vao, [rs.w + " × " + rs.h + " px · " + (bls.length > 1 ? gab : fmt(s.w) + " × " + fmt(s.h) + " m · " + curto), rs.w + "×" + rs.h + " · " + curto, rs.w + "×" + rs.h]);
       }
       });
     });

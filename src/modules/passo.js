@@ -1,16 +1,16 @@
 // Navegação entre as etapas: "Anterior / Próximo" no rodapé, selo de alertas da Checagem em todas as abas e
 // "← Voltar" da biblioteca de Gabinetes, que devolve à aba de onde o usuário veio.
-import { showTab, aoMudarAba, PASSOS, NOME_MODO } from "./abas.js";
+import { showTab, aoMudarAba, PASSOS, NOME_MODO, irCadeia } from "./abas.js";
 import { tiles } from "./core.js";
 import { checagemPreShow } from "./checagem.js";
 import { dadosChecagem } from "./caderno.js";
 
 var $ = function (id) { return document.getElementById(id); };
-var ETAPAS = ["Projeto", "Palco", "Sinal", "Energia", "Entrega"];
-var IDS = ["p", "m", "x", "e", "r"];
+var ETAPAS = ["Projeto", "Palco", "Sinal", "Hub", "Energia", "Documentos"];
+var IDS = ["p", "m", "x", "h", "e", "r"];
 var atual = 1, aba = "m", origemLib = "p", resumo = { erros: 0, alertas: 0, itens: [] }, tmr = null, gav = null;
 
-function etapaDe(w) { return w === "p" || w === "g" ? 0 : w === "m" ? 1 : (w === "o" || w === "c" || w === "k" || w === "n") ? 2 : w === "e" ? 3 : 4; }
+function etapaDe(w) { return w === "p" || w === "g" ? 0 : w === "m" ? 1 : (w === "o" || w === "c" || w === "k" || w === "n") ? 2 : w === "h" ? 3 : w === "e" ? 4 : 5; }
 // dentro do Sinal, o rodapé anda pelos passos (Processador → Endereçamento → Screens) antes de mudar de etapa
 function passoVizinho(d) { return atual === 2 ? PASSOS[PASSOS.indexOf(aba === "n" ? "c" : aba) + d] : undefined; }
 function irEtapa(i) { if (IDS[i] === "x") $("tab-x").click(); else showTab(IDS[i]); }
@@ -62,12 +62,9 @@ function desenharGaveta() {
     var b = document.createElement("b"); b.textContent = (i.nivel === "erro" ? "Erro" : "Alerta") + " · " + i.area; li.appendChild(b);
     var s = document.createElement("span"); s.textContent = i.texto; li.appendChild(s);
     var v = document.createElement("button"); v.type = "button"; v.className = "btn"; v.textContent = "Ver onde";
-    v.addEventListener("click", function () { fecharGaveta(); var d = destinoDaArea(i.area); showTab(d); });
+    v.addEventListener("click", function () { fecharGaveta(); if (i.area === "Meio físico") irCadeia(); else showTab(destinoDaArea(i.area)); });
     li.appendChild(v); gav.appendChild(li);
   });
-  var tudo = document.createElement("button"); tudo.type = "button"; tudo.className = "btn"; tudo.textContent = "Abrir a Checagem completa (Entrega)";
-  tudo.addEventListener("click", function () { fecharGaveta(); showTab("r"); var c = document.querySelector("#view-r .r-check"); if (c && c.scrollIntoView) c.scrollIntoView({ block: "start" }); });
-  gav.appendChild(tudo);
 }
 function abrirGaveta() {
   recalcular();
