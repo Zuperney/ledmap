@@ -5,20 +5,22 @@ import { bancada } from "./util-projeto.mjs";
 const b = bancada("Folhas do PDF");
 
 const c0 = limpaPdfCfg(null);
-b.igual([c0.publico, c0.papel, c0.orient, c0.escala, folhasLigadas(c0).length], ["tudo", "A4", "retrato", 0, FOLHAS.length], "padrão: tudo, A4 retrato, escala automática");
-b.igual(folhasLigadas(limpaPdfCfg({ publico: "cliente" })), PUBLICOS.find(p => p.id === "cliente").folhas, "só o público, sem lista: as folhas dele");
-b.igual(folhasLigadas(limpaPdfCfg({ publico: "equipe", folhas: [{ id: "capa", on: true }] })), PUBLICOS.find(p => p.id === "equipe").folhas, "seleção pronta gravada antes de uma folha nova: segue a lista atual do público");
-const eq = aplicarPublico(c0, "equipe");
-b.igual(folhasLigadas(eq), PUBLICOS.find(p => p.id === "equipe").folhas, "equipe: as folhas da seleção, na ordem dela");
-b.igual([eq.publico, eq.folhas.length, eq.folhas[eq.folhas.length - 1].on], ["equipe", FOLHAS.length, false], "as outras folhas ficam no fim, desligadas");
-b.igual(folhasLigadas(aplicarPublico(c0, "cliente")).indexOf("checagem"), -1, "cliente não recebe a checagem");
+b.igual([c0.publico, c0.papel, c0.orient, c0.escala, folhasLigadas(c0).length], ["tudo", "A4", "paisagem", 0, FOLHAS.length - 1], "padrão: tudo, A4 deitado (o modelo do caderno), escala automática");
+b.igual(PUBLICOS.map(p => p.nome), ["Geral", "Estrutural", "Energia", "Vídeo", "Estoque", "Montagem"], "as seis versões do caderno");
+b.igual(limpaPdfCfg({ publico: "equipe" }).publico, "montagem", "a antiga Equipe de montagem vira Montagem");
+b.igual(folhasLigadas(limpaPdfCfg({ publico: "estoque" })), PUBLICOS.find(p => p.id === "estoque").folhas, "só o público, sem lista: as folhas dele");
+b.igual(folhasLigadas(limpaPdfCfg({ publico: "montagem", folhas: [{ id: "capa", on: true }] })), PUBLICOS.find(p => p.id === "montagem").folhas, "seleção pronta gravada antes de uma folha nova: segue a lista atual do público");
+const eq = aplicarPublico(c0, "montagem");
+b.igual(folhasLigadas(eq), PUBLICOS.find(p => p.id === "montagem").folhas, "montagem: as folhas da seleção, na ordem dela");
+b.igual([eq.publico, eq.folhas.length, eq.folhas[eq.folhas.length - 1].on], ["montagem", FOLHAS.length, false], "as outras folhas ficam no fim, desligadas");
+b.igual(folhasLigadas(aplicarPublico(c0, "estrutural")).indexOf("cabos"), -1, "estrutural não recebe a lista de cabos");
 const mv = moverFolha(eq, "planta", -1);
-b.igual([folhasLigadas(mv).slice(0, 3), mv.publico], [["capa", "planta", "checagem"], ""], "mover sobe a folha e a seleção deixa de ser a pronta");
-b.igual(folhasLigadas(moverFolha(eq, "capa", -1)).slice(0, 2), ["capa", "checagem"], "a primeira não sobe mais");
+b.igual([folhasLigadas(mv).slice(0, 3), mv.publico], [["planta", "capa", "verso"], ""], "mover sobe a folha e a seleção deixa de ser a pronta");
+b.igual(folhasLigadas(moverFolha(eq, "capa", -1)).slice(0, 2), ["capa", "planta"], "a primeira não sobe mais");
 b.igual(folhasLigadas(ligarFolha(eq, "verso", false)).indexOf("verso"), -1, "desligar tira a folha");
 // configuração gravada antes de uma folha nova existir: a nova entra no fim, desligada
-const velha = limpaPdfCfg({ folhas: [{ id: "portas", on: true }, { id: "capa", on: true }, { id: "xyz", on: true }, { id: "capa", on: false }], papel: "A5", orient: "deitado", escala: 120, checklist: ["  Conferir talhas ", "", 3] });
-b.igual([folhasLigadas(velha), velha.folhas.length, velha.papel, velha.orient, velha.escala, velha.checklist], [["portas", "capa"], FOLHAS.length, "A4", "retrato", 0, ["Conferir talhas"]], "limpeza: folha desconhecida e repetida saem, papel e escala inválidos voltam ao padrão");
+const velha = limpaPdfCfg({ folhas: [{ id: "portas", on: true }, { id: "capa", on: true }, { id: "xyz", on: true }, { id: "capa", on: false }], papel: "A5", orient: "torto", escala: 120, checklist: ["  Conferir talhas ", "", 3] });
+b.igual([folhasLigadas(velha), velha.folhas.length, velha.papel, velha.orient, velha.escala, velha.checklist], [["portas", "capa"], FOLHAS.length, "A4", "paisagem", 0, ["Conferir talhas"]], "limpeza: folha desconhecida e repetida saem, papel e escala inválidos voltam ao padrão");
 
 // papel e escala
 b.igual(areaUtil("A4", "retrato"), { w: 186, h: 245, papelW: 210, papelH: 297 }, "A4 retrato: 210 − 24 de largura, 297 − 24 − 28 de altura");

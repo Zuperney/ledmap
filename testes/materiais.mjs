@@ -1,5 +1,5 @@
 // Lista de materiais (node testes/materiais.mjs): o que cada parte do palco soma, a reserva por categoria e o CSV.
-import { listaDeMateriais, limpaMateriaisCfg, reservaDe, materiaisCsv, CATEGORIAS } from "../src/modules/materiais.js";
+import { listaDeMateriais, limpaMateriaisCfg, reservaDe, materiaisCsv, CATEGORIAS, agruparMateriais } from "../src/modules/materiais.js";
 import { estimarEquipe, limpaEquipeCfg } from "../src/modules/equipe.js";
 import { limpaCenario, limpaCenarios, montarCenario, compararCenarios, proximoIdCenario, MAX_CENARIOS } from "../src/modules/cenarios.js";
 import { listaDeCabos, cabosCsv, textoComprimento } from "../src/modules/lista-cabos.js";
@@ -148,4 +148,11 @@ b.igual(lc.linhas.filter(x => x.num[0] === "F").map(x => [x.de, x.para, x.obs]),
 lc = listaDeCabos({ screens: [{ nome: "Delay", proc: "VX", meio: MEIO.sm, comprimento: 140, conversor: "CVT10 Pro-S", porConversor: 10, backup: "outro", backupProc: "Reserva", portas: [P(1)] }] });
 b.igual(lc.linhas.find(x => x.num === "F02").de, "Reserva · saída de fibra 1 (backup)", "backup em outro processador: a fibra sai dele");
 
+// por competência: fibra só com conversor no Hub
+const misto = [{ cat: "gerador", item: "Gerador", qtd: 1 }, { cat: "gabinete", item: "G", qtd: 4 }, { cat: "sinal", item: "Cabo de rede (Cat6) · a medir", qtd: 2 }, { cat: "sinal", item: "SM duplex · 300 m", qtd: 1 }, { cat: "conversor", item: "CVT10", qtd: 2 }, { cat: "processador", item: "VX1000", qtd: 1 }];
+const sem = agruparMateriais(misto, 0, []);
+b.igual(sem.map(g => [g.id, g.linhas.map(l => l.item)]), [["gabinetes", ["G"]], ["cabos", ["Cabo de rede (Cat6) · a medir"]], ["processadores", ["VX1000"]], ["mainpower", ["Gerador"]]], "sem conversor no Hub: nada de fibra");
+const com = agruparMateriais(misto.filter(l => l.cat !== "conversor"), 2, [{ item: "Fonte de vídeo", qtd: 1 }]);
+b.igual(com.map(g => g.id), ["gabinetes", "cabos", "processadores", "mainpower", "perifericos"], "os cinco grupos, nesta ordem");
+b.igual(com[1].linhas.map(l => [l.cat, l.qtd]), [["sinal", 2], ["sinal", 1], ["conversor", 2]], "com conversor no Hub: a fibra fica e o conversor entra");
 b.fim();

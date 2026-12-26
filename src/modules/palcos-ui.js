@@ -5,6 +5,7 @@ import { buildProject, applyProject } from "./projeto.js";
 import { palcosState, renomearAtivo, onPalcos } from "./palcos.js";
 import { comPalcoAtivo, novoPalco, duplicarPalco, excluirPalco, anexarProjeto } from "./modelo.js";
 import { tiles, CW, CH } from "./core.js";
+import { GABINETES } from "./gabinetes.js";
 import { kflush, twoStep } from "./cabeamento.js";
 import { KEY_REOPEN } from "./telas.js";
 import { curTab } from "./abas.js";
@@ -73,7 +74,7 @@ function trazer(arquivo) {
     var o;
     try { o = JSON.parse(txt); } catch (e) { pmsg("O arquivo não é um JSON válido."); return; }
     var r;
-    try { r = anexarProjeto(atual(), o, (o.projeto && o.projeto.nome) || arquivo.name.replace(/\.json$/i, "")); }
+    try { r = anexarProjeto(atual(), o, (o.projeto && o.projeto.nome) || arquivo.name.replace(/\.json$/i, ""), GABINETES); }
     catch (e) { pmsg(e.message); return; }
     aplicar(r.projeto, r.novos.length === 1 ? "Palco " + nomeDe(r.projeto, r.novos[0]) + " trazido de " + arquivo.name + "." : r.novos.length + " palcos trazidos de " + arquivo.name + ".");
   });

@@ -35,10 +35,12 @@ function comandos() {
     { t: "Ir para Projeto", k: "etapa", f: function () { showTab("p"); } },
     { t: "Ir para Palco", k: "etapa", f: function () { showTab("m"); } },
     { t: "Ir para Sinal: Screen (mapa de pixels)", k: "etapa", f: function () { showTab("c"); } },
-    { t: "Ir para Sinal: Cabeamento", k: "etapa cabos portas", f: function () { showTab("k"); } },
+    { t: "Ir para Sinal: Processador", k: "etapa processadores novastar", f: function () { showTab("o"); } },
+    { t: "Ir para Sinal: Endereçamento", k: "etapa cabeamento cabos portas", f: function () { showTab("k"); } },
     { t: "Ir para Sinal: Composição", k: "etapa", f: function () { showTab("n"); } },
+    { t: "Ir para Hub", k: "etapa fluxo fontes conversor fibra", f: function () { showTab("h"); } },
     { t: "Ir para Energia", k: "etapa elétrica", f: function () { showTab("e"); } },
-    { t: "Ir para Entrega", k: "etapa caderno relatório", f: function () { showTab("r"); } },
+    { t: "Ir para Documentos", k: "etapa entrega caderno relatório pranchas etiquetas", f: function () { showTab("r"); } },
     { t: "Biblioteca de gabinetes", k: "gabinetes", f: function () { clicar("gab-open"); } },
     { t: "Processadores e entradas", k: "processadores", f: function () { clicar("proc-open"); } },
     { t: "Configurações", k: "tema atalhos", f: function () { abrirConfig(); } },
@@ -58,7 +60,7 @@ function comandos() {
     { t: "Exportar: Screens (PNG)", k: "imagem", f: function () { clicar("scr-png"); } },
     { t: "Exportar: Composição (PNG)", k: "imagem", f: function () { clicar("n-png"); } },
     { t: "Exportar: Cabos de energia (CSV)", k: "elétrica lista", f: function () { clicar("e-csv"); } },
-    { t: "Premissas do projeto (bits, Hz, genlock, tensão)", k: "sinal energia brilho margem", f: function () { showTab("p"); var c = $("p-premissas"); if (c && c.scrollIntoView) c.scrollIntoView({ block: "start" }); } },
+    { t: "Premissas do projeto (tensão, brilho, margem do cabo)", k: "sinal energia brilho margem", f: function () { showTab("p"); var c = $("p-premissas"); if (c && c.scrollIntoView) c.scrollIntoView({ block: "start" }); } },
     { t: "Novo painel", k: "adicionar", f: function () { showTab("m"); setTimeout(function () { clicar("m-novo"); }, 50); } },
     { t: "Exportar: Materiais (CSV)", k: "lista", f: function () { clicar("r-mat"); } }
   ];
@@ -100,29 +102,28 @@ export function init() {
     var b = e.target.closest && e.target.closest("[data-clica]");
     if (b) clicar(b.getAttribute("data-clica"));
   }, true); // na captura: o menu do Exportar (ui.js) para a propagação do clique e o ouvinte do document nunca o receberia
-  // Entrega: Relatório (limpo) ou Editar (mostra os editores)
+  // Documentos (lista e prévia) ou Personalizar (mostra os editores)
   var rv = $("view-r"), mRel = $("r-m-rel"), mEd = $("r-m-ed");
-  function modoEntrega(ed) {
-    rv.classList.toggle("r-rel", !ed);
-    mRel.setAttribute("aria-pressed", String(!ed)); mEd.setAttribute("aria-pressed", String(ed));
-    try { localStorage.setItem("ledmap-entrega-modo", ed ? "ed" : "rel"); } catch (e) {}
+  function modoEntrega(m) {
+    rv.classList.toggle("r-rel", m !== "ed");
+    mRel.hidden = m !== "ed";
+    try { localStorage.setItem("ledmap-entrega-modo", m); } catch (e) {}
   }
-  mRel.addEventListener("click", function () { modoEntrega(false); });
-  mEd.addEventListener("click", function () { modoEntrega(true); });
-  try { if (localStorage.getItem("ledmap-entrega-modo") === "ed") modoEntrega(true); } catch (e) {}
+  mRel.addEventListener("click", function () { modoEntrega("rel"); });
+  mEd.addEventListener("click", function () { modoEntrega("ed"); });
+  try { var salvo = localStorage.getItem("ledmap-entrega-modo"); if (salvo === "ed") modoEntrega(salvo); } catch (e) {}
   $("k-vazio-ir").addEventListener("click", function () { showTab("m"); });
   $("busca-btn").addEventListener("click", function () { abrirPal(); });
-  // premissas: os blocos de Sinal (bits, Hz, margem), do palco (VJ, genlock) e da energia vão para Projeto, com os mesmos
-  // campos e ligações (só mudam de lugar na página)
-  var pp = $("pp-corpo");
-  [["k-sinal", "Sinal de vídeo"], ["k-palco", "Palco"]].forEach(function (x) { var s = $(x[0]); if (s) pp.appendChild(s); });
+  // premissas do cálculo de energia moram no Projeto, com os mesmos campos e ligações; à vista só a tensão
   var en = document.querySelector("#ep-prem > section");
-  if (en) pp.appendChild(en);
+  if (en) $("pp-corpo").appendChild(en);
+  var vk = $("e-vk") && $("e-vk").closest("label");
+  if (vk) { if (vk.firstChild.nodeType === 3) vk.firstChild.textContent = "Tensão da rede "; $("pp-vista").appendChild(vk); }
   $("e-prem-ir").addEventListener("click", function () { showTab("p"); var c = $("p-premissas"); if (c && c.scrollIntoView) c.scrollIntoView({ block: "start" }); });
   // busca de comandos
   pal = document.createElement("div"); pal.className = "modal"; pal.id = "cmd-modal"; pal.hidden = true;
   pal.setAttribute("role", "dialog"); pal.setAttribute("aria-modal", "true"); pal.setAttribute("aria-label", "Buscar comando");
-  pal.innerHTML = '<div class="box cmd-box"><input type="text" id="cmd-in" autocomplete="off" placeholder="Buscar comando… (ex.: cabear, mvr, tema)" aria-label="Buscar comando"><div class="cmd-lista" role="listbox" id="cmd-lista"></div><p class="hint">↑ ↓ escolhe · Enter executa · Esc fecha</p></div>';
+  pal.innerHTML = '<div class="box cmd-box"><input type="text" id="cmd-in" autocomplete="off" placeholder="Buscar (ex.: cabear, pdf)" aria-label="Buscar comando"><div class="cmd-lista" role="listbox" id="cmd-lista"></div><p class="hint">↑ ↓ escolhe · Enter executa · Esc fecha</p></div>';
   document.body.appendChild(pal);
   palIn = $("cmd-in"); palLista = $("cmd-lista");
   prender(pal);

@@ -11,6 +11,7 @@ import { best } from "./canvas-edicao.js";
 import { twoStep, routes } from "./cabeamento.js";
 import { curTab } from "./abas.js";
 import { excluirPaineis, openAdd, duplicarPainel, commitAndReload } from "./telas.js";
+import { caixaRig } from "./rig-cartao.js";
 
 let editM, dragM, magnetM, btnMagM;
 
@@ -40,39 +41,53 @@ export function syncMPanel() {
     desenharAlca();
   }
 
-// ---- alça de giro: com Mover ligado e um painel selecionado, girar em volta do pivô no plano da tela ----
-// Gira em volta do pin, no eixo que aponta para quem olha (Frente → Z, Topo → Y, laterais → X), exato em qualquer
-// vista e com qualquer giro anterior; o passo vem de "Passo do giro". Cada passo parte do giro do começo do arrasto
+// ---- gizmo de giro: em volta do pin, no plano da tela ----
+// Ferramenta Girar: anel inteiro em volta do pin (arraste o anel). Ferramenta Selecionar: um puxador acima da seleção,
+// como nos programas de desenho. Gira no eixo que aponta para quem olha (Frente → Z, Topo → Y, laterais → X), exato
+// em qualquer vista e com qualquer giro anterior; o passo vem de "Giro". Cada passo parte do giro do começo do arrasto
 // (sem somar erro). Grupo selecionado: gira o grupo em volta do pin dele (os membros não mudam).
-var alca = null, giro = null, RAIO = 1.1;
-// a alça só aparece com a ferramenta Girar do Palco (com Selecionar, arrastar move sem a alça no caminho)
-var alcaLigada = false;
+var alca = null, giro = null, ANEL_PX = 64, HASTE_PX = 26;
+var alcaLigada = false; // true = ferramenta Girar (anel)
 export function setAlcaLigada(on) { alcaLigada = !!on; desenharAlca(); }
 function anguloTela(e, px, py) { var w = toWorldM(e); return Math.atan2(-(w.y - py), w.x - px); }
 export function desenharAlca() {
     if (!svgM) return;
     if (!alca) {
       alca = el("g", { "class": "alca" }, svgM);
+      alca.anel = el("circle", { "class": "alca-anel" }, alca);
+      alca.toque = el("circle", { "class": "alca-toque" }, alca);
       alca.linha = el("line", { "class": "alca-l" }, alca);
-      alca.piv = el("circle", { "class": "alca-p", r: 0.12 }, alca);
-      alca.bot = el("circle", { "class": "alca-b", r: 0.26 }, alca);
+      alca.piv = el("circle", { "class": "alca-p" }, alca);
+      alca.bot = el("circle", { "class": "alca-b" }, alca);
       alca.txt = text(alca, "alca-t", 0, 0, 0.34, "");
       alca.bot.addEventListener("pointerdown", iniciarGiro);
+      alca.toque.addEventListener("pointerdown", iniciarGiro);
     }
-    var t = selected && tById[selected], on = !!(editM && alcaLigada && t && !recorte && mselM.length < 2);
+    var t = selected && tById[selected], on = !!(editM && !dragM && !laco && t && !t.tv && !t.oc && !recorte && mselM.length < 2);
     alca.style.display = on ? "" : "none";
-    desenharCruz(); // a cruz de mover vale para o Selecionar; a alça, para o Girar
+    desenharCruz(); // a cruz de mover vale para o Selecionar
     if (!on) return;
-    svgM.appendChild(alca); // por cima de tudo
-    // grupo selecionado como um painel: a alça gira o grupo inteiro em volta do pin dele
+    if (!giro && svgM.lastChild !== alca) svgM.appendChild(alca); // por cima de tudo
     var pn = grupoAberto(), pg = pn && painelById(pn);
     var V = VISTAS[vistaM], P = projetar(vistaM, pg ? pinGrupo(pg) : pivo(t)), px = P[0], py = FLOOR - P[1];
-    var a = giro ? giro.a : Math.PI / 2, bx = px + RAIO * Math.cos(a), by = py - RAIO * Math.sin(a);
-    alca.piv.setAttribute("cx", px); alca.piv.setAttribute("cy", py);
-    alca.bot.setAttribute("cx", bx); alca.bot.setAttribute("cy", by);
-    alca.linha.setAttribute("x1", px); alca.linha.setAttribute("y1", py); alca.linha.setAttribute("x2", bx); alca.linha.setAttribute("y2", by);
-    alca.txt.setAttribute("x", bx + 0.35); alca.txt.setAttribute("y", by);
-    alca.txt.textContent = (pg ? "Grupo " : "Giro ") + (giro ? (giro.aplicado > 0 ? "+" : "") + fmt(giro.aplicado) + "°" : pg ? "↻" : V.eixo.slice(1).toUpperCase() + " " + fmt(t[V.eixo] || 0) + "°");
+    var k = (grosso ? 1.35 : 1) / pxPorMetro(), a = giro ? giro.a : Math.PI / 2, bx, by, R = ANEL_PX * k;
+    alca.anel.style.display = alca.toque.style.display = alcaLigada ? "" : "none";
+    if (alcaLigada) {
+      bx = px + R * Math.cos(a); by = py - R * Math.sin(a);
+      [alca.anel, alca.toque].forEach(function (c) { c.setAttribute("cx", px); c.setAttribute("cy", py); c.setAttribute("r", R); });
+      alca.anel.setAttribute("class", "alca-anel eixo-" + V.eixo.slice(1));
+      alca.toque.setAttribute("stroke-width", 18 * k);
+      alca.linha.setAttribute("x1", px); alca.linha.setAttribute("y1", py);
+    } else {
+      var c = caixaDe(conjunto(t, false).lista, vistaM), tx = (c.u0 + c.u1) / 2, ty = FLOOR - c.v1;
+      if (giro) { bx = px + giro.r * Math.cos(a); by = py - giro.r * Math.sin(a); alca.linha.setAttribute("x1", px); alca.linha.setAttribute("y1", py); }
+      else { bx = tx; by = Math.min(ty - HASTE_PX * k, FLOOR - (c.v0 + c.v1) / 2 - (CRUZ_PX + 22) * k); alca.linha.setAttribute("x1", tx); alca.linha.setAttribute("y1", ty); }
+    }
+    alca.linha.setAttribute("x2", bx); alca.linha.setAttribute("y2", by);
+    alca.piv.setAttribute("cx", px); alca.piv.setAttribute("cy", py); alca.piv.setAttribute("r", 4.5 * k); alca.piv.setAttribute("stroke-width", 1.5 * k);
+    alca.bot.setAttribute("cx", bx); alca.bot.setAttribute("cy", by); alca.bot.setAttribute("r", 7 * k);
+    alca.txt.setAttribute("x", bx + 12 * k); alca.txt.setAttribute("y", by); alca.txt.style.fontSize = 12 * k + "px";
+    alca.txt.textContent = giro ? (giro.aplicado > 0 ? "+" : "") + fmt(giro.aplicado) + "°" : !alcaLigada ? "" : (pg ? "Grupo" : V.eixo.slice(1).toUpperCase() + " " + fmt(t[V.eixo] || 0) + "°");
   }
 function iniciarGiro(e) {
     var t = selected && tById[selected];
@@ -80,11 +95,12 @@ function iniciarGiro(e) {
     e.stopPropagation(); e.preventDefault();
     var pn = grupoAberto(), pg = pn && painelById(pn);
     var P = projetar(vistaM, pg ? pinGrupo(pg) : pivo(t)), px = P[0], py = FLOOR - P[1], a = anguloTela(e, px, py), V = VISTAS[vistaM];
-    giro = { t: t, px: px, py: py, ult: a, acc: 0, a: a, grupo: pg ? pn : null, w: V.w, aplicado: 0 };
+    var w0 = toWorldM(e);
+    giro = { r: Math.hypot(w0.x - px, w0.y - py), t: t, px: px, py: py, ult: a, acc: 0, a: a, grupo: pg ? pn : null, w: V.w, aplicado: 0 };
     // guarda o giro do começo; cada passo gira a partir daqui (um arredondamento só, sem acumular erro)
     if (pg) giro.gIni = { rx: pg.rx, ry: pg.ry, rz: pg.rz };
     else giro.Mini = matriz(t);
-    alca.bot.setPointerCapture(e.pointerId);
+    e.currentTarget.setPointerCapture(e.pointerId);
   }
 function moverGiro(e) {
     var a = anguloTela(e, giro.px, giro.py), d = a - giro.ult;
@@ -146,6 +162,7 @@ function pxPorMetro() {
 export function desenharCruz() {
     if (!svgM) return;
     if (!cruz) criarCruz();
+    if (dragM && alca) alca.style.display = "none"; // arrastando, o puxador sai e volta no fim
     var a = !giro && !laco && editM && !alcaLigada && !recorte && cruzAlvo(), cj = a && conjunto(a.t, a.naSel);
     var on = !!(cj && cj.lista.length && !cj.lista.some(function (o) { return o.tv; }) && !cj.lista.every(function (o) { return o.oc; }));
     cruz.style.display = on ? "" : "none";
@@ -279,7 +296,9 @@ function concluirRecorte() {
     if (!commitAndReload((curTab || "m") + (selected ? ":" + selected : ""))) { try { localStorage.removeItem("ledmap-msg"); } catch (e) {} pmsg("Não consegui salvar o recorte neste navegador."); }
   }
 
+var camAntes = null; // a câmera de antes de recortar, para voltar a ela
 function setRecorte(on) {
+    if (on && !recorte) camAntes = viewM.estado();
     recorte = on;
     var b = document.getElementById("m-rec");
     b.setAttribute("aria-pressed", String(on));
@@ -291,7 +310,14 @@ function setRecorte(on) {
     if (on) {
       mudou = false;
       document.getElementById("m-rec-txt").textContent = "Recortando" + (selected ? " o painel " + selected : "") + ": toque nos gabinetes para tirar ou devolver; arraste para vários.";
-    } else if (mudou) { mudou = false; concluirRecorte(); }
+      // o desenho muda de tamanho (o cartão e os outros quadros saem): traz o painel para o meio depois do novo tamanho
+      var alvo = selected && tById[selected];
+      if (alvo) setTimeout(function () { if (recorte) viewM.enquadrar(caixaRig([alvo])); }, 260);
+    } else {
+      var cam = camAntes; camAntes = null;
+      if (cam) setTimeout(function () { if (!recorte) viewM.restaurar(cam); }, 260);
+      if (mudou) { mudou = false; concluirRecorte(); }
+    }
   }
 
 // sair da aba Rig (ou do projeto) com o Recortar ligado grava o recorte
@@ -363,12 +389,11 @@ function endDragM() {
     pintar = null;
     var was = dragM && dragM.moveu;
     if (was) { ignorarAte = performance.now() + 350; gravarVivo(dragM.lista); } // no Topo e nas laterais o recuo muda
-    var pelaCruz = dragM && dragM.cruz;
     dragM = null;
     guideMV.classList.add("off");
     guideMH.classList.add("off");
     if (was) { save(); fitM(); }
-    if (pelaCruz) desenharCruz(); // tira o destaque do braço
+    desenharAlca(); // puxador e cruz no lugar novo
   }
 
 // ---- laço: com Mover ligado, arrastar no vazio desenha um retângulo e seleciona os painéis que ele toca ----

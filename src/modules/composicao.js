@@ -2,26 +2,26 @@
 //   Montagem (entrada): os painéis nas posições do Rig, numa escala única (px por metro) — onde o conteúdo é feito.
 //   Composição (saída): os painéis nas posições da aba Screen, em px nativos — o que vai para o processador.
 // Não tem posição própria: test card por painel, regiões das duas pontas e proporção.
-import { tiles, groups, gname, members, res, nf, fmt, painelById, pnome, existe, mxMont, myMont, blocosDe, gabPx } from "./core.js";
+import { tiles, groups, gname, members, res, nf, fmt, painelById, pnome, existe, posMont, blocosDe, gabPx, CW, CH } from "./core.js";
+import { encaixar } from "./espaco.js";
+import { semPaineisNaComposicao } from "./modelo.js";
+import { corPainel, casaEscura, arcoIris } from "./cores.js";
+import { FUNDOS, TEXTOS, LIGAS, limpaCamadas, camadasDe, limpaMeus, listaPresets, chaveDe } from "./preset-mapa.js";
 import { chave, projetoAtivo } from "./projetos.js";
 import { cabDe } from "./gabinetes.js";
 import { ports, routes, cellEl, owners, pcolor, portById } from "./cabeamento.js";
 import { saveFile, csv, pmsg } from "./exportar.js";
 import { histTick } from "./historico.js";
 import { gravarDados } from "./gravacao.js";
+import { pacoteResolume, nomeArquivo } from "./resolume.js";
+import { criarZip } from "./zip.js";
 
-var CSTORE, cfg = { preset: "mapa", escopo: "", modo: "comp", cores: {} };
+var CSTORE, cfg = { preset: "mapa", camadas: camadasDe("mapa"), escopo: "", modo: "comp", cores: {}, entrada: {} };
+var MEUS_KEY = "ledmap-presets-mapa", meus = []; // presets salvos: valem para todos os projetos deste aparelho
+var vistaPrevia = null; // { k, b, items } da prévia na tela, para o arrasto na Entrada
 var MONO = "IBM Plex Mono, ui-monospace, Menlo, Consolas, monospace";
 var DISP = "Barlow Condensed, Arial Narrow, sans-serif";
 
-export var PRESETS = {
-  mapa: "Mapa de gabinetes",
-  cores: "Cor por painel",
-  alinhamento: "Alinhamento",
-  cabos: "Mapa de cabos (sinal)",
-  barras: "Barras de cor",
-  branco: "Branco sólido"
-};
 var CORES = ["#e6194b", "#3cb44b", "#ffe119", "#4363d8", "#f58231", "#911eb4", "#46f0f0", "#f032e6", "#bcf60c", "#fabebe", "#008080", "#9a6324"];
 var BARRAS = ["#ffffff", "#ffff00", "#00ffff", "#00ff00", "#ff00ff", "#ff0000", "#0000ff"];
 var FORMATOS = [[16, 9], [4, 3], [1, 1], [21, 9], [32, 9], [9, 16], [3, 1], [4, 1], [5, 4], [2, 1]];
@@ -31,10 +31,20 @@ function limpa(c) {
   var esc = typeof c.escopo === "string" && groups.some(function (g) { return g.id === c.escopo; }) ? c.escopo : "";
   var cores = {};
   if (c.cores && typeof c.cores === "object") Object.keys(c.cores).forEach(function (k) { if (/^[pa]:[\w-]{1,12}$/.test(k) && /^#[0-9a-f]{6}$/i.test(c.cores[k])) cores[k] = c.cores[k].toLowerCase(); });
-  return { preset: PRESETS[c.preset] ? c.preset : "mapa", escopo: esc, modo: c.modo === "mont" ? "mont" : "comp", cores: cores };
+  // lugar escolhido à mão na Entrada (m: x à esquerda, y do chão); sem isso vale a posição do palco
+  var entrada = {};
+  if (c.entrada && typeof c.entrada === "object") Object.keys(c.entrada).forEach(function (k) {
+    var p = c.entrada[k];
+    if (/^[\w-]{1,12}$/.test(k) && p && isFinite(p.x) && isFinite(p.y)) entrada[k] = { x: Number(p.x), y: Number(p.y) };
+  });
+  // o arquivo guarda as camadas; sem elas (projeto antigo) valem as do preset escolhido
+  var camadas = c.camadas ? limpaCamadas(c.camadas) : camadasDe(c.preset, meus) || camadasDe("mapa");
+  return { preset: chaveDe(camadas, c.preset, meus), camadas: camadas, escopo: esc, modo: c.modo === "mont" ? "mont" : "comp", cores: cores, entrada: entrada };
 }
 
 export function compState() { return cfg; }
+export function presets() { return listaPresets(meus); }
+export function esquecerPaineis(ids) { cfg = semPaineisNaComposicao(cfg, ids); salvar(); }
 export function loadComp(c) {
   cfg = limpa(c);
   gravarDados(CSTORE, JSON.stringify(cfg));
@@ -62,18 +72,25 @@ function escalaMont() {
   return s || 1;
 }
 
+// lugar do painel na Entrada: o escolhido à mão ou o do palco
+// as posições do palco são contadas uma vez por desenho (itensDoEscopo)
+var noPalco = {};
+function entX(t) { var p = cfg.entrada[t.id]; return p ? p.x : noPalco[t.id].x; }
+function entY(t) { var p = cfg.entrada[t.id]; return p ? p.y : noPalco[t.id].y; }
+
 // retângulos de um painel: entrada (montagem, escala única, y do topo) e saída (canvas do Screen, px nativos)
 function geo(t, S, minX, topo) {
   var q = res(t);
   return {
-    ent: { x: Math.round((mxMont(t) - minX) * S), y: Math.round((topo - myMont(t) - t.h) * S), w: Math.round(q.cols * q.mw * S), h: Math.round(q.rows * q.mh * S) },
+    ent: { x: Math.round((entX(t) - minX) * S), y: Math.round((topo - entY(t) - t.h) * S), w: Math.round(q.cols * q.mw * S), h: Math.round(q.rows * q.mh * S) },
     sai: { x: t.cx, y: t.cy, w: q.w, h: q.h }
   };
 }
 
 function itensDoEscopo() {
+  noPalco = posMont();
   var list = cfg.escopo ? members(cfg.escopo) : tiles.slice(), S = escalaMont(), minX = Infinity, topo = -Infinity;
-  tiles.forEach(function (t) { minX = Math.min(minX, mxMont(t)); topo = Math.max(topo, myMont(t) + t.h); });
+  tiles.forEach(function (t) { minX = Math.min(minX, entX(t)); topo = Math.max(topo, entY(t) + t.h); });
   var out = [];
   list.forEach(function (t) {
     var q = res(t), g = geo(t, S, minX, topo), r = cfg.modo === "mont" ? g.ent : g.sai, bls = blocosDe(t);
@@ -97,17 +114,8 @@ function caixa(rs) {
   return { x: x0, y: y0, w: x1 - x0, h: y1 - y0 };
 }
 
-// ---- cor por painel: a mesma na entrada e na saída; painéis agrupados usam a cor do grupo ----
-var PALETA = ["#e6194b", "#3cb44b", "#4363d8", "#f58231", "#911eb4", "#42d4f4", "#f032e6", "#bfef45", "#ffe119", "#469990", "#9a6324", "#800000", "#000075", "#808000", "#fabed4", "#dcbeff"];
-
-function chaveCor(t) { return t.pn && painelById(t.pn) ? "a:" + t.pn : "p:" + t.id; }
-
-export function corDe(t) {
-  var k = chaveCor(t);
-  if (cfg.cores[k]) return cfg.cores[k];
-  var n = parseInt(k.replace(/^\D+/, ""), 10) || 0, base = k.charAt(0) === "a" ? 7 : 0;
-  return PALETA[(n - 1 + base + PALETA.length * 4) % PALETA.length];
-}
+// ---- cor por painel: a mesma na entrada e na saída (regra em cores.js) ----
+export function corDe(t) { return corPainel(t, cfg.cores); }
 
 function tom(hex, f) {
   var n = parseInt(hex.slice(1), 16), r = n >> 16, g = (n >> 8) & 255, b = n & 255;
@@ -117,10 +125,11 @@ function tom(hex, f) {
 
 // rótulo grande no centro, com contorno escuro para ler sobre qualquer cor
 function rotulo(ctx, linhas, x, y, w, h) {
+  // no máximo 80% da largura e 55% da altura: o texto não toma o painel
   ctx.font = "700 100px " + DISP;
   var larg = Math.max.apply(null, linhas.map(function (l, i) { return ctx.measureText(l).width * (i ? 0.5 : 1); }));
   var fat = linhas.map(function (_, i) { return i ? 0.5 : 1; }), soma = fat.reduce(function (a, v) { return a + v * 1.15; }, 0);
-  var fs = Math.min(100 * w * 0.85 / larg, h * 0.7 / soma);
+  var fs = Math.min(100 * w * 0.8 / larg, h * 0.55 / soma);
   if (fs < 6) return;
   ctx.textAlign = "center"; ctx.textBaseline = "middle"; ctx.lineJoin = "round";
   var cur = y + (h - fs * soma) / 2;
@@ -138,26 +147,6 @@ function textOn(hex) {
   return (0.299 * r + 0.587 * g + 0.114 * b) / 255 > 0.6 ? "#111" : "#fff";
 }
 
-// caixa de informações: a maior fonte que cabe, com teto para não dominar telas grandes
-function infoBox(ctx, it, x, y) {
-  var t = it.t, q = it.q, g = cabDe(t);
-  caixaInfo(ctx, [t.name, q.w + " × " + q.h + " px", q.n < q.cols * q.rows ? q.n + " gab. (recortado)" : q.cols + " × " + q.rows + " = " + q.n + " gab.", fmt(t.w) + " × " + fmt(t.h) + " m · pitch " + fmt(g.mw / g.rx * 1000) + " mm"], x, y, q.w, q.h);
-}
-
-function caixaInfo(ctx, linhas, x, y, w, h) {
-  var q = { w: w, h: h };
-  ctx.font = "600 100px " + MONO;
-  var larg = Math.max.apply(null, linhas.map(function (l) { return ctx.measureText(l).width; }));
-  var fs = Math.min(100 * q.w * 0.8 / larg, q.h * 0.8 / (linhas.length * 1.3 + 0.6), Math.pow(q.w * q.h, 0.25) * 0.85);
-  if (fs < 6) return;
-  ctx.font = "600 " + fs + "px " + MONO;
-  var pad = fs * 0.4, bw = larg * fs / 100 + pad * 2, bh = linhas.length * fs * 1.3 + pad;
-  var bx = x + (q.w - bw) / 2, by = y + (q.h - bh) / 2;
-  ctx.fillStyle = "rgba(0,0,0,0.72)"; ctx.fillRect(bx, by, bw, bh);
-  ctx.fillStyle = "#fff"; ctx.textAlign = "left"; ctx.textBaseline = "top";
-  linhas.forEach(function (l, i) { ctx.fillText(l, bx + pad, by + pad / 2 + i * fs * 1.3); });
-}
-
 function geometria(ctx, x, y, w, h) {
   var lw = Math.max(2, Math.min(w, h) * 0.006), rr = Math.min(w, h) * 0.08;
   ctx.strokeStyle = "#fff"; ctx.lineWidth = lw;
@@ -169,53 +158,57 @@ function geometria(ctx, x, y, w, h) {
 
 // semSobre: o painel faz parte de um grupo que vira uma imagem só; barras, geometria e info vão sobre o grupo
 function tela(ctx, it, ox, oy, own, semSobre) {
-  var t = it.t, q = it.q, x = 0, y = 0, p = cfg.preset, r, c, n = 1;
+  var t = it.t, q = it.q, x = 0, y = 0, k = cfg.camadas, r, c, n = 1;
+  var iGrupo = t.pn && painelById(t.pn) ? tiles.filter(function (o) { return o.pn === t.pn; }).indexOf(t) : -1;
   ctx.save();
   if (it.clip) { ctx.beginPath(); ctx.rect(it.clip.x - ox, it.clip.y - oy, it.clip.w, it.clip.h); ctx.clip(); } // bloco do mapa de pixels
   ctx.translate(it.x - ox, it.y - oy); ctx.scale(it.sx, it.sy);
   ctx.beginPath(); ctx.rect(x, y, q.w, q.h); ctx.clip();
   for (r = 0; r < q.rows; r++) {
     for (c = 0; c < q.cols; c++) {
-      var cx = x + c * q.cw, cy = y + r * q.ch, cor;
+      var cx = x + c * q.cw, cy = y + r * q.ch, cor, o = null;
       if (!existe(q, c, r)) { ctx.fillStyle = "#000"; ctx.fillRect(cx, cy, q.cw, q.ch); continue; } // recortado: fica preto
-      if (p === "branco") cor = "#ffffff";
-      else if (p === "barras" || p === "alinhamento") cor = p === "barras" ? "#000000" : CORES[(r + c) % 2 ? 3 : 0];
-      else if (p === "cabos") { var o = own[t.id + ":" + c + ":" + r]; cor = o ? pcolor(portById(o.pid)) : "#2a2a2a"; }
-      else if (p === "cores") cor = tom(corDe(t), (r + c) % 2 ? -0.28 : 0);
-      else cor = CORES[(r * q.cols + c) % CORES.length];
+      if (k.fundo === "branco") cor = "#ffffff";
+      else if (k.fundo === "preto") cor = "#000000";
+      else if (k.fundo === "alinhamento") cor = CORES[(r + c) % 2 ? 3 : 0];
+      else if (k.fundo === "cabos") { o = own[t.id + ":" + c + ":" + r]; cor = o ? pcolor(portById(o.pid)) : "#2a2a2a"; }
+      else if (k.fundo === "gabinete") cor = arcoIris(c, r, q.cols, q.rows);
+      else cor = tom(corDe(t), casaEscura(r, c, iGrupo) ? -0.28 : 0);
       ctx.fillStyle = cor; ctx.fillRect(cx, cy, q.cw, q.ch);
-      if (p === "branco" || p === "barras") continue;
-      ctx.strokeStyle = "rgba(0,0,0,0.55)"; ctx.lineWidth = Math.max(1, q.cw * 0.02); ctx.strokeRect(cx, cy, q.cw, q.ch);
-      if (p === "cabos" && o) {
-        // ordem do gabinete no cabo, como na aba Cabeamento (a linha da rota passa pelo centro)
-        ctx.font = "700 " + (q.ch * 0.3) + "px " + MONO; ctx.textAlign = "left"; ctx.textBaseline = "top"; ctx.lineJoin = "round";
-        ctx.lineWidth = q.ch * 0.06; ctx.strokeStyle = "rgba(0,0,0,0.8)"; ctx.strokeText(String(o.i + 1), cx + q.cw * 0.08, cy + q.ch * 0.06);
-        ctx.fillStyle = "#fff"; ctx.fillText(String(o.i + 1), cx + q.cw * 0.08, cy + q.ch * 0.06);
+      if (k.grade) {
+        // em fundo preto a linha escura sumiria
+        ctx.strokeStyle = k.fundo === "preto" ? "rgba(255,255,255,0.45)" : "rgba(0,0,0,0.55)";
+        ctx.lineWidth = Math.max(1, q.cw * 0.02); ctx.strokeRect(cx, cy, q.cw, q.ch);
       }
-      if (p === "mapa") {
-        ctx.fillStyle = cor.charAt(0) === "#" ? textOn(cor) : "#fff";
-        ctx.font = "700 " + (q.ch * 0.26) + "px " + MONO; ctx.textAlign = "left"; ctx.textBaseline = "top";
-        ctx.fillText(String(n), cx + q.cw * 0.08, cy + q.ch * 0.06);
+      if (k.numeros && (k.fundo !== "cabos" || o)) {
+        // nos cabos é a ordem do gabinete no cabo, como na aba Cabeamento; nos outros, a contagem no painel (discreta)
+        var num = String(o ? o.i + 1 : n), tx = cx + q.cw * 0.08, ty = cy + q.ch * 0.07;
+        ctx.font = "700 " + (q.ch * (o ? 0.3 : 0.2)) + "px " + MONO; ctx.textAlign = "left"; ctx.textBaseline = "top"; ctx.lineJoin = "round";
+        ctx.lineWidth = q.ch * (o ? 0.06 : 0.035); ctx.strokeStyle = "rgba(0,0,0,0.75)"; ctx.strokeText(num, tx, ty);
+        ctx.fillStyle = o ? "#fff" : "rgba(255,255,255,0.85)"; ctx.fillText(num, tx, ty);
       }
       n++;
     }
   }
-  if (!semSobre && it.blk) {
-    // bloco do mapa de pixels: barras, geometria e rótulo dentro do bloco (a numeração dos gabinetes é a do painel)
-    var B = it.blk;
-    if (p === "barras") barras(ctx, B.x, B.y, B.w, B.h);
-    if (p === "alinhamento") geometria(ctx, B.x, B.y, B.w, B.h);
-    if (p === "cores" || p === "mapa") rotulo(ctx, [t.name + " · bloco " + it.bloco + "/" + it.nBlocos], B.x, B.y, B.w, B.h);
-  } else if (!semSobre) {
-    if (p === "barras") barras(ctx, x, y, q.w, q.h);
-    if (p === "alinhamento") geometria(ctx, x, y, q.w, q.h);
-    if (p === "mapa") infoBox(ctx, it, x, y);
-    if (p === "cores") rotulo(ctx, t.pn && painelById(t.pn) ? [t.name, pnome(painelById(t.pn))] : [t.name], x, y, q.w, q.h);
+  if (!semSobre) {
+    // bloco do mapa de pixels: camadas e rótulo dentro do bloco (a numeração dos gabinetes é a do painel)
+    var B = it.blk || { x: x, y: y, w: q.w, h: q.h }, linhas = [];
+    if (k.texto) linhas.push(it.blk ? t.name + " · bloco " + it.bloco + "/" + it.nBlocos : t.name);
+    if (k.texto === "medidas") linhas.push(nf(q.w) + " × " + nf(q.h) + " px", q.n < q.cols * q.rows ? q.n + " gab. (recortado)" : q.cols + " × " + q.rows + " gab.");
+    sobre(ctx, linhas, B.x, B.y, B.w, B.h);
   }
   ctx.restore();
 }
 
-function barras(ctx, x, y, w, h) { var bh = h * 0.2, bw = w / BARRAS.length; BARRAS.forEach(function (col, i) { ctx.fillStyle = col; ctx.fillRect(x + i * bw, y + (h - bh) / 2, bw + 0.5, bh); }); }
+// o que vai por cima de um painel (ou grupo): círculos, barras e o texto; com texto, as barras descem para não cobri-lo
+function sobre(ctx, linhas, x, y, w, h) {
+  var k = cfg.camadas;
+  if (k.geometria) geometria(ctx, x, y, w, h);
+  if (k.barras) barras(ctx, x, y, w, h, linhas.length > 0);
+  if (linhas.length) rotulo(ctx, linhas, x, y, w, h);
+}
+
+function barras(ctx, x, y, w, h, embaixo) { var bh = h * (embaixo ? 0.14 : 0.2), bw = w / BARRAS.length; BARRAS.forEach(function (col, i) { ctx.fillStyle = col; ctx.fillRect(x + i * bw, y + (embaixo ? h - bh - h * 0.06 : (h - bh) / 2), bw + 0.5, bh); }); }
 
 // na Montagem, cada grupo de painéis (com 2 ou mais no escopo) é uma imagem só
 function unidades(items) {
@@ -225,19 +218,18 @@ function unidades(items) {
   Object.keys(por).forEach(function (pn) {
     if (por[pn].length < 2) return;
     var gabs = {}, n = 0, x0 = Infinity, x1 = -Infinity, y0 = Infinity, y1 = -Infinity;
-    por[pn].forEach(function (it) { gabs[it.t.cab] = 1; n += it.q.n; x0 = Math.min(x0, mxMont(it.t)); x1 = Math.max(x1, mxMont(it.t) + it.t.w); y0 = Math.min(y0, myMont(it.t)); y1 = Math.max(y1, myMont(it.t) + it.t.h); });
+    por[pn].forEach(function (it) { gabs[it.t.cab] = 1; n += it.q.n; x0 = Math.min(x0, entX(it.t)); x1 = Math.max(x1, entX(it.t) + it.t.w); y0 = Math.min(y0, entY(it.t)); y1 = Math.max(y1, entY(it.t) + it.t.h); });
     out.push({ p: painelById(pn), items: por[pn], r: caixa(por[pn].map(function (it) { return it.ent; })), gab: n, tipos: Object.keys(gabs).length, mw: x1 - x0, mh: y1 - y0 });
   });
   return out;
 }
 
 function sobreGrupo(ctx, u, ox, oy) {
-  var x = u.r.x - ox, y = u.r.y - oy, w = u.r.w, h = u.r.h, p = cfg.preset;
+  var x = u.r.x - ox, y = u.r.y - oy, w = u.r.w, h = u.r.h, k = cfg.camadas, linhas = [];
   ctx.save(); ctx.beginPath(); ctx.rect(x, y, w, h); ctx.clip();
-  if (p === "barras") barras(ctx, x, y, w, h);
-  if (p === "alinhamento") geometria(ctx, x, y, w, h);
-  if (p === "cores") rotulo(ctx, [pnome(u.p), u.items.map(function (it) { return it.t.name; }).join(" + ")], x, y, w, h);
-  if (p === "mapa") caixaInfo(ctx, [pnome(u.p), nf(w) + " × " + nf(h) + " px", u.items.length + " painéis · " + u.gab + " gab.", fmt(u.mw) + " × " + fmt(u.mh) + " m · " + u.tipos + (u.tipos === 1 ? " gabinete" : " gabinetes")], x, y, w, h);
+  if (k.texto) linhas.push(pnome(u.p));
+  if (k.texto === "medidas") linhas.push(nf(w) + " × " + nf(h) + " px", u.items.length + " painéis · " + u.gab + " gab.");
+  sobre(ctx, linhas, x, y, w, h);
   ctx.restore();
 }
 
@@ -259,6 +251,53 @@ function rotasDeCabo(ctx, ox, oy, noEscopo) {
   });
 }
 
+function porProfundidade(items) {
+  if (cfg.modo !== "mont") return items;
+  return items.map(function (it) { return { it: it, z: noPalco[it.t.id].z }; }).sort(function (a, b) { return a.z - b.z; }).map(function (o) { return o.it; });
+}
+
+// Entrada: arrastar um painel (o grupo vai junto) escolhe o lugar dele na imagem do conteúdo. Durante o arrasto anda só
+// o contorno; ao soltar grava e redesenha.
+function ligarArrasto(cv) {
+  var drag = null;
+  function solta() { if (drag) { drag.marca.remove(); drag = null; } }
+  function pego(e) {
+    var v = vistaPrevia, x = v.b.x + e.offsetX / v.k, y = v.b.y + e.offsetY / v.k;
+    return porProfundidade(v.items).filter(function (it) { var r = it.clip || it; return x >= r.x && x < r.x + r.w && y >= r.y && y < r.y + r.h; }).pop();
+  }
+  cv.addEventListener("pointerdown", function (e) {
+    if (cfg.modo !== "mont" || !vistaPrevia || e.button) return;
+    var it = pego(e); if (!it) return;
+    var pn = it.t.pn && painelById(it.t.pn) ? it.t.pn : "";
+    var meus = vistaPrevia.items.filter(function (o) { return o.t.id === it.t.id || (pn && o.t.pn === pn); });
+    var outros = vistaPrevia.items.filter(function (o) { return meus.indexOf(o) < 0; }).map(function (o) { return o.ent; });
+    var marca = h("div"); marca.style.cssText = "position:absolute;pointer-events:none;border:2px dashed #fff;outline:1px solid #000;";
+    cv.parentNode.style.position = "relative"; cv.parentNode.appendChild(marca);
+    drag = { x: e.clientX, y: e.clientY, r: caixa(meus.map(function (o) { return o.ent; })), ids: pn ? tiles.filter(function (t) { return t.pn === pn; }) : [it.t], outros: outros, marca: marca, dx: 0, dy: 0 };
+    cv.setPointerCapture(e.pointerId); e.preventDefault();
+  });
+  cv.addEventListener("pointermove", function (e) {
+    if (!drag) { if (cfg.modo === "mont" && vistaPrevia) cv.style.cursor = pego(e) ? "grab" : ""; else cv.style.cursor = ""; return; }
+    var v = vistaPrevia, r = drag.r;
+    var p = encaixar({ x: r.x + (e.clientX - drag.x) / v.k, y: r.y + (e.clientY - drag.y) / v.k, w: r.w, h: r.h }, drag.outros, 8 / v.k);
+    drag.dx = p[0] - r.x; drag.dy = p[1] - r.y;
+    var s = drag.marca.style;
+    s.left = (cv.offsetLeft + (p[0] - v.b.x) * v.k) + "px"; s.top = (cv.offsetTop + (p[1] - v.b.y) * v.k) + "px";
+    s.width = r.w * v.k + "px"; s.height = r.h * v.k + "px";
+  });
+  cv.addEventListener("pointerup", function () {
+    if (!drag) return;
+    var S = escalaMont(), dx = drag.dx / S, dy = -drag.dy / S, ids = drag.ids, andou = drag.dx || drag.dy;
+    solta();
+    if (!andou) return;
+    var novo = ids.map(function (t) { return { id: t.id, x: entX(t) + dx, y: entY(t) + dy }; });
+    novo.forEach(function (n) { cfg.entrada[n.id] = { x: n.x, y: n.y }; });
+    salvar(); renderComp();
+  });
+  cv.addEventListener("pointercancel", solta);
+  cv.addEventListener("lostpointercapture", solta);
+}
+
 // desenha o escopo inteiro em px reais; k reduz para a prévia
 function desenhar(cv, k) {
   var items = itensDoEscopo(), b = caixa(items.map(function (it) { return it.clip || it; })); // painel em blocos: a área é a dos blocos
@@ -266,28 +305,94 @@ function desenhar(cv, k) {
   var ctx = cv.getContext("2d");
   ctx.setTransform(k, 0, 0, k, 0, 0);
   ctx.fillStyle = "#000"; ctx.fillRect(0, 0, b.w, b.h);
-  var own = cfg.preset === "cabos" ? owners() : {}, noEscopo = {}, us = unidades(items), emGrupo = {};
+  var own = cfg.camadas.fundo === "cabos" ? owners() : {}, noEscopo = {}, us = unidades(items), emGrupo = {};
   us.forEach(function (u) { u.items.forEach(function (it) { emGrupo[it.t.id] = 1; }); });
-  items.forEach(function (it) { noEscopo[it.t.id] = it; tela(ctx, it, b.x, b.y, own, !!emGrupo[it.t.id]); });
-  us.forEach(function (u) { sobreGrupo(ctx, u, b.x, b.y); });
-  if (cfg.preset === "cabos") rotasDeCabo(ctx, b.x, b.y, noEscopo);
+  var falta = us.map(function (u) { return u.items.length; });
+  var fundo = porProfundidade(items);
+  fundo.forEach(function (it) {
+    noEscopo[it.t.id] = it; tela(ctx, it, b.x, b.y, own, !!emGrupo[it.t.id]);
+    us.forEach(function (u, i) { if (u.items.indexOf(it) >= 0 && !--falta[i]) sobreGrupo(ctx, u, b.x, b.y); });
+  });
+  if (cfg.camadas.fundo === "cabos") rotasDeCabo(ctx, b.x, b.y, noEscopo);
   return b;
 }
 
 // imagem da Montagem (entrada) com um test card, para a Vista 3D colar nos painéis — como o UV map do disguise.
-// Não muda a configuração da aba. rects = recorte de cada painel nessa imagem, em px da imagem.
+// Cada painel é desenhado no próprio canvas: quem se cruza visto de frente não pinta o outro.
+// Não muda a configuração da aba. texturas = { id do painel: canvas }
 export function imagemMontagem(preset, maxLado) {
-  var salvo = { modo: cfg.modo, escopo: cfg.escopo, preset: cfg.preset };
+  var salvo = { modo: cfg.modo, escopo: cfg.escopo, camadas: cfg.camadas };
   cfg.modo = "mont"; cfg.escopo = "";
-  if (preset && PRESETS[preset]) cfg.preset = preset;
+  cfg.camadas = camadasDe(preset, meus) || cfg.camadas;
   try {
     var items = itensDoEscopo();
     if (!items.length) return null;
-    var b = caixa(items.map(function (it) { return it.clip || it; })), k = Math.min(1, (maxLado || 4096) / Math.max(b.w, b.h)), cv = document.createElement("canvas"), rects = {};
-    desenhar(cv, k);
-    items.forEach(function (it) { rects[it.t.id] = { x: (it.x - b.x) * k, y: (it.y - b.y) * k, w: it.w * k, h: it.h * k }; });
-    return { canvas: cv, rects: rects };
-  } finally { cfg.modo = salvo.modo; cfg.escopo = salvo.escopo; cfg.preset = salvo.preset; }
+    var b = caixa(items.map(function (it) { return it.clip || it; })), k = Math.min(1, (maxLado || 4096) / Math.max(b.w, b.h));
+    var own = cfg.camadas.fundo === "cabos" ? owners() : {}, us = unidades(items), porId = {}, texturas = {};
+    items.forEach(function (it) { (porId[it.t.id] = porId[it.t.id] || []).push(it); });
+    Object.keys(porId).forEach(function (id) {
+      var meus = porId[id], o = meus[0], cv = document.createElement("canvas");
+      cv.width = Math.max(2, Math.round(o.w * k)); cv.height = Math.max(2, Math.round(o.h * k));
+      var ctx = cv.getContext("2d"), so = {};
+      ctx.setTransform(k, 0, 0, k, 0, 0);
+      var meuGrupo = us.filter(function (u) { return u.items.some(function (x) { return x.t.id === id; }); });
+      meus.forEach(function (it) { so[id] = it; tela(ctx, it, o.x, o.y, own, meuGrupo.length > 0); });
+      meuGrupo.forEach(function (u) { sobreGrupo(ctx, u, o.x, o.y); });
+      if (cfg.camadas.fundo === "cabos") rotasDeCabo(ctx, o.x, o.y, so);
+      texturas[id] = cv;
+    });
+    return { texturas: texturas };
+  } finally { cfg.modo = salvo.modo; cfg.escopo = salvo.escopo; cfg.camadas = salvo.camadas; }
+}
+
+// ---- export para o Resolume (resolume.js): BG, uma imagem por painel no tamanho da região e as duas pontas de cada uma
+export function dadosResolume() {
+  var salvo = { modo: cfg.modo, escopo: cfg.escopo, camadas: cfg.camadas };
+  cfg.modo = "mont"; cfg.escopo = "";
+  try {
+    var items = itensDoEscopo();
+    if (!items.length) return null;
+    var b = caixa(items.map(function (it) { return it.ent; })), paineis = [], ids = [], telas = [], porGrupo = {};
+    porProfundidade(items).forEach(function (it) {
+      if (ids.indexOf(it.t.id) < 0) { ids.push(it.t.id); paineis.push({ nome: it.t.name, x: it.x - b.x, y: it.y - b.y }); }
+    });
+    // uma lista por coluna (MAPAS de resolume.js): BG e um por painel
+    var canvases = ["cores", "cabos"].map(function (preset) {
+      var texturas = imagemMontagem(preset, 1e9).texturas, bg = document.createElement("canvas");
+      cfg.modo = "mont"; cfg.escopo = ""; cfg.camadas = camadasDe(preset, meus); // imagemMontagem devolveu a configuração da aba
+      desenhar(bg, 1);
+      return [bg].concat(ids.map(function (id) { return texturas[id]; }));
+    });
+    paineis.forEach(function (p, i) { p.w = canvases[0][i + 1].width; p.h = canvases[0][i + 1].height; });
+    items.forEach(function (it) {
+      var g = groups.filter(function (o) { return o.id === it.t.grp; })[0], k = g ? g.id : "";
+      if (!porGrupo[k]) telas.push(porGrupo[k] = { nome: g ? gname(g) : "Sem Screen", w: CW, h: CH, fatias: [] });
+      porGrupo[k].fatias.push({ nome: it.t.name + (it.bloco ? " - bloco " + it.bloco : ""), ent: { x: it.ent.x - b.x, y: it.ent.y - b.y, w: it.ent.w, h: it.ent.h }, sai: it.sai });
+    });
+    var nome = (projetoAtivo() || {}).nome || "Led Map";
+    return { d: { nome: nome, w: b.w, h: b.h, paineis: paineis, telas: telas }, canvases: canvases };
+  } finally { cfg.modo = salvo.modo; cfg.escopo = salvo.escopo; cfg.camadas = salvo.camadas; }
+}
+
+function png(cv) {
+  return new Promise(function (ok, erro) { cv.toBlob(function (bl) { if (bl) bl.arrayBuffer().then(function (a) { ok(new Uint8Array(a)); }, erro); else erro(new Error("imagem")); }, "image/png"); });
+}
+
+// o caminho das imagens vai dentro da composição: a pasta onde o zip será aberto é pedida antes e fica guardada
+function pastaResolume() {
+  var v = "";
+  try { v = localStorage.getItem(chave("resolume")) || ""; } catch (e) {}
+  return v || "C:\\Resolume\\" + nomeArquivo((projetoAtivo() || {}).nome || "Led Map");
+}
+
+function exportarResolume() {
+  if (!tiles.length) { pmsg("Adicione painéis antes de exportar."); return; }
+  var pasta = document.getElementById("n-res-pasta").value.trim() || pastaResolume();
+  gravarDados(chave("resolume"), pasta);
+  var r = dadosResolume();
+  Promise.all(r.canvases.map(function (col) { return Promise.all(col.map(png)); })).then(function (pngs) {
+    saveFile(nomeArquivo(r.d.nome) + " - Resolume.zip", new Blob([criarZip(pacoteResolume(r.d, pasta, pngs), new Date())], { type: "application/zip" }));
+  }, function () { pmsg("Não consegui gerar as imagens para o Resolume."); });
 }
 
 function h(tag, cls, txt) { var e = document.createElement(tag); if (cls) e.className = cls; if (txt != null) e.textContent = txt; return e; }
@@ -314,7 +419,7 @@ export function renderComp() {
   }
   cfg = limpa(cfg);
   sel.value = cfg.escopo;
-  document.getElementById("n-preset").value = cfg.preset;
+  desenharMontador();
   var mont = cfg.modo === "mont";
   document.getElementById("n-m-mont").setAttribute("aria-pressed", String(mont));
   document.getElementById("n-m-comp").setAttribute("aria-pressed", String(!mont));
@@ -328,6 +433,8 @@ export function renderComp() {
   var maxH = window.innerWidth >= 900 && box.clientHeight > 200 ? box.clientHeight - 18 : Math.max(160, Math.min(window.innerHeight * 0.55, 520));
   var k = Math.min(W / b.w, maxH / b.h), dpr = Math.min(2, window.devicePixelRatio || 1);
   desenhar(cv, k * dpr);
+  vistaPrevia = { k: k, b: b, items: r.items };
+  cv.style.touchAction = mont ? "none" : "";
   cv.style.width = Math.round(b.w * k) + "px"; cv.style.height = Math.round(b.h * k) + "px";
   stat.textContent = (mont ? "Entrada · " : "Saída · ") + nf(b.w) + " × " + nf(b.h) + " px · " + proporcao(b.w, b.h) + " · " + r.telas.length + (r.telas.length === 1 ? " painel" : " painéis") + (mont ? " · " + fmt(Math.round(escalaMont() * 10) / 10) + " px/m" : "");
 
@@ -338,19 +445,28 @@ export function renderComp() {
     ? "Canvas do conteúdo: os painéis como o público vê, todos na mesma escala (" + fmt(Math.round(escalaMont() * 10) / 10) + " px por metro, a maior densidade do projeto). x e y a partir do canto de cima à esquerda. Saída mostra para onde cada região vai."
     : "Canvas do processador: as posições da aba Screen, em px nativos. x e y a partir do canto de cima à esquerda" + (b.x || b.y ? " (no canvas do processador ela começa em " + b.x + ", " + b.y + ")" : "") + "."));
   c.appendChild(hd);
+  if (mont) {
+    c.appendChild(h("p", "sb", "Arraste um painel na imagem para escolher o lugar dele. Grupo anda junto."));
+    if (Object.keys(cfg.entrada).length) {
+      var rp = h("button", "btn", "Voltar às posições do palco");
+      rp.type = "button";
+      rp.addEventListener("click", function () { cfg.entrada = {}; salvar(); renderComp(); });
+      c.appendChild(rp);
+    }
+  }
   var tw = h("div", "tablewrap"), tb = h("table"), th = h("thead"), tr = h("tr");
   tr.appendChild(h("th", null, "Cor"));
   ["Painel", "Screen", "x", "y", "L × A (px)", "Proporção", mont ? "Saída (x, y · L × A)" : "Entrada (x, y · L × A)"].forEach(function (s, i) { tr.appendChild(h("th", i > 1 ? "r" : null, s)); });
   th.appendChild(tr); tb.appendChild(th);
   var bd = h("tbody");
-  // amostra de cor: toque para trocar (painel agrupado troca a cor do grupo todo)
+  // amostra de cor: toque para trocar
   function amostra(l, t) {
     var td = h("td", "ncor");
     if (t) {
       var inp = document.createElement("input");
       inp.type = "color"; inp.value = corDe(t);
-      inp.setAttribute("aria-label", "Cor de " + (t.pn && painelById(t.pn) ? pnome(painelById(t.pn)) : t.name));
-      inp.addEventListener("change", function () { cfg.cores[chaveCor(t)] = inp.value.toLowerCase(); salvar(); renderComp(); });
+      inp.setAttribute("aria-label", "Cor de " + t.name);
+      inp.addEventListener("change", function () { cfg.cores["p:" + t.id] = inp.value.toLowerCase(); salvar(); renderComp(); });
       td.appendChild(inp);
     }
     l.appendChild(td);
@@ -366,7 +482,7 @@ export function renderComp() {
   }
   // grupos de painel: na Montagem cada um é uma imagem só (uma região de entrada); os painéis dele seguem embaixo
   unidades(r.items).forEach(function (u) {
-    var l = amostra(h("tr", "grow"), u.items[0].t);
+    var l = amostra(h("tr", "grow"), null);
     [pnome(u.p), "grupo", nf(u.r.x - b.x), nf(u.r.y - b.y), nf(u.r.w) + " × " + nf(u.r.h), proporcao(u.r.w, u.r.h), "painéis " + u.items.map(function (it) { return it.t.id; }).join(", ")].forEach(function (s, i) { l.appendChild(h("td", i > 1 ? "r" : null, s)); });
     bd.appendChild(l);
   });
@@ -389,7 +505,7 @@ function nomeArq(ext) {
   var p = ((projetoAtivo() || {}).nome || "ledmap").replace(/[^\w\-]+/g, "-").replace(/^-+|-+$/g, "").toLowerCase();
   var g = cfg.escopo ? groups.filter(function (o) { return o.id === cfg.escopo; })[0] : null;
   var s = g ? "-" + gname(g).replace(/[^\w\-]+/g, "-").replace(/^-+|-+$/g, "").toLowerCase() : "";
-  return p + (cfg.modo === "mont" ? "-montagem" : "-composicao") + s + "-" + cfg.preset + "." + ext;
+  return p + (cfg.modo === "mont" ? "-montagem" : "-composicao") + s + "-" + (ext === "csv" ? "regioes" : (cfg.preset || "personalizado").replace(/[^\w\-]+/g, "-")) + "." + ext;
 }
 
 // as duas pontas de cada região, como uma fatia do Resolume: entrada (conteúdo) → saída (processador)
@@ -413,15 +529,66 @@ function csvRegioes() {
   return csv(rows);
 }
 
+// opções do preset e do montador, com o que está em uso
+function desenharMontador() {
+  var ps = document.getElementById("n-preset"), lista = listaPresets(meus);
+  if (!cfg.preset) lista = lista.concat([["", "Personalizado"]]);
+  ps.textContent = "";
+  lista.forEach(function (p) { var o = document.createElement("option"); o.value = p[0]; o.textContent = p[1]; ps.appendChild(o); });
+  ps.value = cfg.preset;
+  document.getElementById("n-fundo").value = cfg.camadas.fundo;
+  document.getElementById("n-texto").value = cfg.camadas.texto;
+  LIGAS.forEach(function (l) { document.getElementById("n-c-" + l[0]).checked = cfg.camadas[l[0]]; });
+  document.getElementById("n-excluir").hidden = cfg.preset.indexOf("meu:") !== 0;
+}
+
+// cada mudança vale na hora; o nome do preset acompanha (vira "Personalizado" quando não bate com nenhum)
+function mudarCamadas(c) {
+  cfg.camadas = limpaCamadas(c);
+  cfg.preset = chaveDe(cfg.camadas, cfg.preset, meus);
+  salvar(); renderComp();
+}
+
+function gravarMeus(lista) {
+  meus = limpaMeus(lista);
+  gravarDados(MEUS_KEY, JSON.stringify(meus));
+}
+
+function ligarMontador() {
+  var ps = document.getElementById("n-preset"), fundo = document.getElementById("n-fundo"), texto = document.getElementById("n-texto"), ligas = document.getElementById("n-ligas");
+  [[fundo, FUNDOS], [texto, TEXTOS]].forEach(function (par) { par[1].forEach(function (v) { var o = document.createElement("option"); o.value = v[0]; o.textContent = v[1]; par[0].appendChild(o); }); });
+  LIGAS.forEach(function (l) {
+    var lb = h("label", "n-liga"), i = document.createElement("input");
+    i.type = "checkbox"; i.id = "n-c-" + l[0];
+    i.addEventListener("change", function () { var c = Object.assign({}, cfg.camadas); c[l[0]] = i.checked; mudarCamadas(c); });
+    lb.appendChild(i); lb.appendChild(document.createTextNode(l[1])); ligas.appendChild(lb);
+  });
+  ps.addEventListener("change", function () { var c = camadasDe(ps.value, meus); if (c) { cfg.preset = ps.value; mudarCamadas(c); } });
+  fundo.addEventListener("change", function () { mudarCamadas(Object.assign({}, cfg.camadas, { fundo: fundo.value })); });
+  texto.addEventListener("change", function () { mudarCamadas(Object.assign({}, cfg.camadas, { texto: texto.value })); });
+  document.getElementById("n-salvar").addEventListener("click", function () {
+    var campo = document.getElementById("n-nome"), nome = campo.value.trim().slice(0, 40);
+    if (!nome) { pmsg("Dê um nome ao preset antes de salvar."); campo.focus(); return; }
+    gravarMeus(meus.concat([{ nome: nome, c: cfg.camadas }]));
+    campo.value = ""; cfg.preset = "meu:" + nome; salvar(); renderComp(); pmsg("Preset salvo: " + nome);
+  });
+  document.getElementById("n-excluir").addEventListener("click", function () {
+    var chaveAtual = cfg.preset;
+    gravarMeus(meus.filter(function (p) { return "meu:" + p.nome !== chaveAtual; }));
+    cfg.preset = chaveDe(cfg.camadas, "", meus); salvar(); renderComp();
+  });
+}
+
 export function init() {
   CSTORE = chave("comp");
   var sv = null;
   try { sv = JSON.parse(localStorage.getItem(CSTORE) || "null"); } catch (e) {}
+  try { meus = limpaMeus(JSON.parse(localStorage.getItem(MEUS_KEY) || "[]")); } catch (e) {}
   cfg = limpa(sv);
-  var ps = document.getElementById("n-preset");
-  Object.keys(PRESETS).forEach(function (k) { var o = document.createElement("option"); o.value = k; o.textContent = PRESETS[k]; ps.appendChild(o); });
-  ps.value = cfg.preset;
-  ps.addEventListener("change", function () { cfg.preset = limpa({ preset: ps.value }).preset; salvar(); renderComp(); });
+  ligarArrasto(document.getElementById("n-cv"));
+  ligarMontador();
+  document.getElementById("n-res-pasta").value = pastaResolume();
+  document.getElementById("n-resolume").addEventListener("click", exportarResolume);
   [["n-m-mont", "mont"], ["n-m-comp", "comp"]].forEach(function (m) {
     document.getElementById(m[0]).addEventListener("click", function () { if (cfg.modo !== m[1]) { cfg.modo = m[1]; salvar(); renderComp(); } });
   });
@@ -435,7 +602,7 @@ export function init() {
   });
   document.getElementById("n-csv").addEventListener("click", function () {
     if (!tiles.length) { pmsg("Adicione painéis antes de exportar."); return; }
-    saveFile(nomeArq("csv").replace("-" + cfg.preset, "-regioes"), csvRegioes());
+    saveFile(nomeArq("csv"), csvRegioes());
   });
   document.getElementById("n-copy").addEventListener("click", function () {
     if (!tiles.length) { pmsg("Adicione painéis antes de copiar."); return; }

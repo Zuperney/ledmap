@@ -4,6 +4,7 @@ import { chave } from "./projetos.js";
 import { cabDe, cabNome } from "./gabinetes.js";
 import { cellEl, ports, routes, autoState, pname } from "./cabeamento.js";
 import { snakePorTela } from "./auto-cabos.js";
+import { desenharComparar } from "./eletrica-comparar.js";
 import { VOLT, voltNome, phaseOf, phaseBalance, acTone, ampCab, typicalPerTile, dividirPorAmp } from "./eletrica-calc.js";
 import { saveFile, csv, pmsg } from "./exportar.js";
 import { histTick } from "./historico.js";
@@ -26,7 +27,7 @@ function salvar() { histTick(); gravarDados(ESTORE, JSON.stringify(cfg)); }
 function celula(key) { var c = cellEl[key]; return { key: key, t: c.t, c: c.c, r: c.r }; }
 
 // cabos de energia de uma Screen: acompanham as portas de sinal; o que não tem porta segue a serpentina padrão.
-// antes = quantos cabos as Screens anteriores já têm: o rodízio de fases segue contando pelo palco todo (n é o da Screen)
+// antes = quantos cabos as Screens anteriores já têm: o número (C1, C2…) e o rodízio de fases contam pelo palco todo
 function cabosDaScreen(grp, antes) {
   var vc = VOLT[cfg.vk], m = cfg.margem / 100, usadas = {}, seqs = [];
   ports.forEach(function (p) {
@@ -39,16 +40,16 @@ function cabosDaScreen(grp, antes) {
   if (sobras.length) {
     var por = {};
     sobras.forEach(function (c) { var id = cabDe(c.t).id; (por[id] = por[id] || []).push(c); });
-    Object.keys(por).forEach(function (id) { seqs.push(snakePorTela(por[id], autoState().routing, autoState().corner)); });
+    Object.keys(por).forEach(function (id) { seqs.push(snakePorTela(por[id], autoState().routing.replace("-z", ""), autoState().corner)); });
   }
   var cabos = [];
   seqs.forEach(function (seq) {
     var g0 = cabDe(seq[0].t), lim = g0.amp * m;
     seq.forEach(function (c) { c.a = ampCab(cabDe(c.t)); });
     dividirPorAmp(seq, lim).forEach(function (seg) {
-      var A = seg.reduce(function (a, c) { return a + c.a; }, 0), n = cabos.length + 1;
+      var A = seg.reduce(function (a, c) { return a + c.a; }, 0), n = (antes || 0) + cabos.length + 1;
       var rating = Math.min.apply(null, seg.map(function (c) { return cabDe(c.t).amp; }));
-      cabos.push({ n: n, fase: phaseOf((antes || 0) + n, vc), cells: seg, A: A, rating: rating, pct: A / rating * 100, conector: cabDe(seg[0].t).conector, telas: seg.map(function (c) { return c.t.id; }).filter(function (v, i, a) { return a.indexOf(v) === i; }) });
+      cabos.push({ n: n, fase: phaseOf(n, vc), cells: seg, A: A, rating: rating, pct: A / rating * 100, conector: cabDe(seg[0].t).conector, telas: seg.map(function (c) { return c.t.id; }).filter(function (v, i, a) { return a.indexOf(v) === i; }) });
     });
   });
   return cabos;
@@ -137,6 +138,13 @@ function desenharMapa(r) {
   });
 }
 
+var comparando = false;
+function renderComparar(r) {
+  var cabos = r.screens.reduce(function (a, s) { return a.concat(s.cabos); }, []);
+  desenharComparar(document.getElementById("e-comp"), { pico: r.total.kVA * 1000, trab: r.total.tkVA * 1000, cabos: cabos, vk: cfg.vk, brilho: cfg.brilho, conteudo: cfg.conteudo },
+    function (vk) { cfg.vk = limpa(Object.assign({}, cfg, { vk: vk })).vk; salvar(); renderEletrica(); });
+}
+
 export function renderEletrica() {
   var root = document.getElementById("e-root");
   if (!root) return;
@@ -147,6 +155,8 @@ export function renderEletrica() {
   if (document.activeElement !== document.getElementById("e-con")) document.getElementById("e-con").value = cfg.conteudo;
   if (document.activeElement !== document.getElementById("e-mar")) document.getElementById("e-mar").value = cfg.margem;
   var nCabos = r.screens.reduce(function (a, s) { return a + s.cabos.length; }, 0), al = alertas(r);
+
+  if (comparando) renderComparar(r);
 
   // barra de cima: veredito e a resposta que importa
   var vd = document.getElementById("e-veredito");
@@ -240,6 +250,15 @@ export function init() {
     });
   });
   abrirAba(abas[0]);
+  Array.prototype.forEach.call(document.querySelectorAll("#e-vista .btn"), function (b) {
+    b.addEventListener("click", function () {
+      comparando = b.getAttribute("data-v") === "comp";
+      Array.prototype.forEach.call(document.querySelectorAll("#e-vista .btn"), function (x) { x.classList.toggle("on", x === b); x.setAttribute("aria-pressed", String(x === b)); });
+      document.getElementById("view-e").classList.toggle("comparando", comparando);
+      renderEletrica();
+      if (!comparando && viewE) viewE.apply();
+    });
+  });
   document.getElementById("e-csv").addEventListener("click", function () {
     if (!tiles.length) { pmsg("Adicione painéis antes de exportar."); return; }
     saveFile("eletrica-cabos.csv", csvCabos());

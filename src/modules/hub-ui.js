@@ -1,4 +1,4 @@
-// Editor do HUB (Fase 4 do roadmap): janela com o diagrama do fluxo do palco aberto (hub.js, desenho em hub-desenho.js).
+// Editor do HUB (Fase 4 do roadmap): aba com o diagrama do fluxo do palco aberto (hub.js, desenho em hub-desenho.js).
 // Arrastar move os nós; "Ligar" liga dois nós (clique na origem e depois no destino); o painel do lado edita o nó ou a
 // ligação escolhidos; Delete apaga. Enquanto ninguém mexe, o hub é o gerado do projeto (hubState() null) e acompanha as
 // mudanças do projeto; a primeira mudança guarda o do usuário com o palco (cabeamento), com desfazer.
@@ -8,8 +8,9 @@ import { palcosState } from "./palcos.js";
 import { resolver } from "./processadores.js";
 import { TIPOS_NO, SINAIS, MODELOS, NO_W, NO_H, LIN_H, MAX_NOS, gerarHub, proximoId, nomeNo, tipoNoPorId } from "./hub.js";
 import { desenharHub, tamanhoHub, paleta } from "./hub-desenho.js";
+import { showTab, aoMudarAba, irCadeia } from "./abas.js";
 
-var modal, svg, h = null, sel = null, ligando = false, origem = "", arrasto = null, tam = null, probs = [], zoom = null; // zoom null = ajustar à largura
+var vista, svg, h = null, sel = null, ligando = false, origem = "", arrasto = null, tam = null, probs = [], zoom = null; // zoom null = ajustar à largura
 var GRADE = 8;
 
 function $(id) { return document.getElementById(id); }
@@ -127,6 +128,7 @@ function lado() {
   co.value = l.comprimento || "";
   co.addEventListener("change", function () { var v = Number(co.value); if (co.value !== "" && v > 0) l.comprimento = v; else delete l.comprimento; gravar(); });
   box.appendChild(campo("Comprimento (m)", co));
+  box.appendChild(el("p", "hint", "Este comprimento é só do desenho. Para a lista de materiais, preencha em Cabos e distâncias."));
   var inv = el("button", "btn", "Inverter o sentido");
   inv.type = "button";
   inv.addEventListener("click", function () { var d = l.de; l.de = l.para; l.para = d; gravar(); });
@@ -217,15 +219,13 @@ function pointerUp() {
   if (moveu) gravar(); else desenhar();
 }
 
-export function abrirHub() {
-  tam = null; sel = null; ligando = false; origem = ""; zoom = null; msg("");
-  modal.hidden = false;
-  recarregar();
-}
-function fechar() { modal.hidden = true; arrasto = null; ligando = false; origem = ""; }
+export function abrirHub() { showTab("h"); }
+function entrar() { tam = null; sel = null; ligando = false; origem = ""; zoom = null; msg(""); recarregar(); }
+function sair() { arrasto = null; ligando = false; origem = ""; }
 
 export function init() {
-  modal = $("hub-modal");
+  vista = $("view-h");
+  aoMudarAba(function (w, antes) { if (w === "h") entrar(); else if (antes === "h") sair(); });
   svg = $("hub-svg");
   MODELOS.forEach(function (m) { var o = document.createElement("option"); o.value = m.id; o.textContent = m.nome; $("hub-modelo").appendChild(o); });
   TIPOS_NO.forEach(function (t) { var o = document.createElement("option"); o.value = t.id; o.textContent = t.nome; $("hub-tipo").appendChild(o); });
@@ -239,23 +239,21 @@ export function init() {
   $("hub-add").addEventListener("click", addNo);
   $("hub-ligar").addEventListener("click", function () { ligando = !ligando; origem = ""; msg(ligando ? "Clique no nó de origem." : ""); desenhar(); });
   $("hub-del").addEventListener("click", apagar);
+  $("hub-cabos").addEventListener("click", irCadeia);
   $("hub-zm").addEventListener("click", function () { mudarZoom(-0.1); });
   $("hub-zp").addEventListener("click", function () { mudarZoom(0.1); });
   $("hub-zv").addEventListener("click", function () { zoom = null; desenhar(); });
-  $("hub-fechar").addEventListener("click", fechar);
   svg.addEventListener("pointerdown", pointerDown);
   svg.addEventListener("pointermove", pointerMove);
   svg.addEventListener("pointerup", pointerUp);
   svg.addEventListener("pointercancel", pointerUp);
-  modal.addEventListener("click", function (e) { if (e.target === modal) fechar(); });
   document.addEventListener("keydown", function (e) {
-    if (modal.hidden) return;
+    if (vista.hidden || document.querySelector(".modal:not([hidden])")) return;
     var digitando = /^(INPUT|TEXTAREA|SELECT)$/.test((e.target && e.target.tagName) || "");
     if (e.key === "Escape") {
-      e.stopImmediatePropagation();
-      if (ligando || origem) { ligando = false; origem = ""; msg(""); desenhar(); } else fechar();
+      if (ligando || origem) { e.stopImmediatePropagation(); ligando = false; origem = ""; msg(""); desenhar(); }
     } else if ((e.key === "Delete" || e.key === "Backspace") && !digitando && sel) { e.preventDefault(); e.stopImmediatePropagation(); apagar(); }
   }, true);
-  // desfazer, abrir outro projeto, trocar de palco ou mudar o projeto: a janela aberta acompanha
-  onHub(function () { if (!modal.hidden && !arrasto) recarregar(); });
+  // desfazer, abrir outro projeto, trocar de palco ou mudar o projeto: a aba aberta acompanha
+  onHub(function () { if (!vista.hidden && !arrasto) recarregar(); });
 }

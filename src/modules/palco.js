@@ -21,6 +21,7 @@ import { pmsg } from "./exportar.js";
 function $(id) { return document.getElementById(id); }
 
 var NOMES = { selecionar: "Selecionar", navegar: "Navegar", girar: "Girar", painel: "Painel", medir: "Medir" };
+var NO_3D = { selecionar: 1, girar: 1, navegar: 1 };
 var CHAVE = "ledmap-ferramenta"; // preferência do aparelho
 var ferramenta = "selecionar";
 
@@ -33,6 +34,7 @@ export function usar(f) {
   ferramenta = f;
   try { localStorage.setItem(CHAVE, f); } catch (e) {}
   aplicar();
+  window.dispatchEvent(new CustomEvent("ledmap:ferramenta")); // o gizmo do 3D acompanha
 }
 
 function aplicar() {
@@ -43,7 +45,7 @@ function aplicar() {
   setAlcaLigada(ferramenta === "girar");
   document.querySelectorAll("#m-tools .ptool[data-tool]").forEach(function (b) {
     b.setAttribute("aria-pressed", String(b.getAttribute("data-tool") === ferramenta));
-    b.disabled = em3; // no 3D, mover e girar são pelo gizmo (setas e anéis) e pelo cartão
+    b.disabled = em3 && !NO_3D[b.getAttribute("data-tool")]; // no 3D, Selecionar, Girar e Navegar valem (mudam o gizmo)
   });
   document.body.classList.toggle("p-navegar", !em3 && ferramenta === "navegar"); // cursor de mãozinha no desenho
   var ctx = em3 ? "3d" : ferramenta;
@@ -183,7 +185,7 @@ export function init() {
   document.addEventListener("keydown", function (e) {
     if (!noPalco() || e.ctrlKey || e.metaKey || e.altKey || /^(INPUT|SELECT|TEXTAREA)$/.test(e.target.tagName || "") || e.target.isContentEditable) return;
     var k = e.key.toLowerCase(), f = { v: "selecionar", h: "navegar", r: "girar", p: "painel", m: "medir" }[k];
-    if (f && !no3D()) { e.preventDefault(); usar(f); return; }
+    if (f && (!no3D() || NO_3D[f])) { e.preventDefault(); usar(f); return; }
     if (k === "c" && !no3D()) { e.preventDefault(); recortar(); return; }
     if (k === "f") { e.preventDefault(); $("m-zfit").click(); return; }
     if (k === "n") { e.preventDefault(); $("m-novo").click(); return; } // novo painel: a janela, também no 3D

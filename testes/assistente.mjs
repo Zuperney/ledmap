@@ -20,16 +20,17 @@ function comparar(arquivo) {
   return { cells, resultados, minimo: A.minimoTeorico(cells, () => lim), rec: A.recomendar(resultados), intacto: JSON.stringify(cells) === antes };
 }
 
-// Arena H9: Contínuo fecha 15 portas cheias (o mínimo); a recomendação tem de ser o Contínuo
+// Arena H9: seguindo só as colunas seriam 17 portas; "Menos portas" também experimenta linhas, colunas e blocos e fica
+// com as 15 do mínimo pela área. Aqui não há margem no plano, então elas saem cheias (no app a margem entra no plano)
 const arena = comparar("prime-rock-arena-h9.json");
 const cont = arena.resultados.find(r => r.estrategia === "continuo");
 b.igual(arena.minimo, 15, "Arena: mínimo teórico");
-b.igual(cont.portas, 15, "Arena: Contínuo com 15 portas");
+b.igual(cont.portas, 15, "Arena: Menos portas chega ao mínimo pela área");
 b.igual(Math.round(cont.cargaMax * 100), 100, "Arena: Contínuo com carga máxima 100%");
-b.igual(Math.round(cont.cargaMin * 100), 100, "Arena: Contínuo com carga mínima 100%");
+b.igual(Math.round(cont.cargaMin * 100), 100, "Arena: Contínuo com todas as portas cheias");
 b.igual(cont.abaixo50, 0, "Arena: Contínuo sem porta abaixo de 50%");
-b.igual(cont.alerta, 15, "Arena: as 15 em Alerta (margem 90%)");
-b.igual(arena.rec.estrategia, "bloco", "Arena: sem planejar com margem, o Contínuo fica todo em Alerta e a recomendação vai para quem não tem Alerta");
+b.igual(cont.alerta, 15, "Arena: cheias, as 15 ficam em Alerta (margem 90%)");
+b.igual(arena.rec.estrategia, "coluna", "Arena: sem planejar com margem, a recomendação vai para quem tem menos Alerta");
 b.ok(arena.rec.motivo.length > 0, "Arena: a recomendação diz o motivo");
 b.ok(arena.intacto, "Arena: comparar não altera as células");
 arena.resultados.forEach(r => {

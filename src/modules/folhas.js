@@ -7,35 +7,44 @@
 
 export const FOLHAS = [
   { id: "capa", nome: "Capa (projeto e resumo)" },
-  { id: "checagem", nome: "Checagem pré-show" },
   { id: "planta", nome: "Planta da frente, em escala" },
   { id: "verso", nome: "Planta de trás, em escala" },
+  { id: "cargas", nome: "Cargas e dimensões" },
   { id: "gabinetes", nome: "Gabinetes" },
   { id: "screens", nome: "Screens" },
+  { id: "hub", nome: "Hub do fluxo" },
   { id: "processadores", nome: "Processadores" },
   { id: "entradas", nome: "Entradas de vídeo" },
   { id: "cadeia", nome: "Cadeia de sinal" },
-  { id: "hub", nome: "Hub do fluxo" },
+  { id: "msinal", nome: "Mapa de sinal" },
+  { id: "menergia", nome: "Mapa de energia" },
   { id: "materiais", nome: "Lista de materiais" },
   { id: "cabos", nome: "Lista de cabos" },
   { id: "checklist", nome: "Checklist antes de energizar" },
   { id: "programacao", nome: "Programação do evento" },
   { id: "equipe", nome: "Equipe (hipótese)" },
   { id: "cenarios", nome: "Cenários" },
-  { id: "portas", nome: "Portas" }
+  { id: "portas", nome: "Portas" },
+  { id: "criterios", nome: "Critérios de cálculo" },
+  { id: "glossario", nome: "Glossário" }
 ];
 
-// seleções prontas: as folhas que saem, nesta ordem; as outras ficam no fim, desligadas
+// versões do caderno por competência: as folhas que saem, nesta ordem; as outras ficam no fim, desligadas
 export const PUBLICOS = [
-  { id: "tudo", nome: "Tudo", folhas: FOLHAS.map(function (f) { return f.id; }) },
-  { id: "equipe", nome: "Equipe de montagem", folhas: ["capa", "checagem", "planta", "verso", "checklist", "cabos", "portas", "materiais", "programacao"] },
-  { id: "cliente", nome: "Cliente", folhas: ["capa", "planta", "gabinetes", "screens", "equipe"] },
-  { id: "video", nome: "Engenheiro de vídeo", folhas: ["capa", "checagem", "screens", "processadores", "entradas", "cadeia", "hub", "programacao", "portas", "cabos", "planta"] }
+  { id: "tudo", nome: "Geral", folhas: FOLHAS.map(function (f) { return f.id; }).filter(function (id) { return id !== "cadeia"; }) },
+  { id: "estrutural", nome: "Estrutural", folhas: ["capa", "planta", "verso", "cargas", "gabinetes"] },
+  { id: "energia", nome: "Energia", folhas: ["capa", "menergia", "cabos", "materiais", "checklist", "criterios"] },
+  { id: "video", nome: "Vídeo", folhas: ["capa", "screens", "hub", "processadores", "entradas", "msinal", "portas", "cabos", "checklist", "programacao"] },
+  { id: "estoque", nome: "Estoque", folhas: ["capa", "materiais", "cabos", "gabinetes"] },
+  { id: "montagem", nome: "Montagem", folhas: ["capa", "planta", "verso", "cargas", "msinal", "menergia", "cabos", "portas", "checklist", "equipe", "programacao"] }
 ];
+// energia e vídeo levam só o que é da sua área nas listas e conferências ("" = tudo)
+export function areaDoPublico(id) { return id === "energia" ? "energia" : id === "video" ? "video" : ""; }
 
 export const PAPEIS = { A4: [210, 297], A3: [297, 420] }; // mm, retrato
 export const ESCALAS = [50, 75, 100, 150, 200];
 export const MARGEM_MM = 12;   // a margem da página (@page)
+export const CARIMBO_MM = 24;  // carimbo no pé de cada folha do relatório
 export const CABECALHO_MM = 28; // título da folha e legenda: o que a planta não pode usar na altura
 export const MAX_ITENS_CHECK = 20;
 
@@ -58,7 +67,8 @@ export function limpaPdfCfg(c) {
   (Array.isArray(c.folhas) ? c.folhas : []).forEach(function (f) {
     if (f && ok[f.id] && !vistos[f.id]) { vistos[f.id] = 1; folhas.push({ id: f.id, on: f.on !== false }); }
   });
-  var pub = publicoPorId(c.publico) ? c.publico : "";
+  var antes = c.publico === "equipe" ? "montagem" : c.publico; // nome antigo da versão
+  var pub = publicoPorId(antes) ? antes : "";
   // seleção pronta segue sempre a lista do público (assim uma folha nova do app entra nela); sem lista: tudo
   if (pub || !folhas.length) { var p0 = publicoPorId(pub) || PUBLICOS[0]; folhas = ordenar(p0.folhas); pub = p0.id; }
   else FOLHAS.forEach(function (f) { if (!vistos[f.id]) folhas.push({ id: f.id, on: false }); }); // folha nova do app entra desligada
@@ -66,7 +76,7 @@ export function limpaPdfCfg(c) {
     publico: pub,
     folhas: folhas,
     papel: PAPEIS[c.papel] ? c.papel : "A4",
-    orient: c.orient === "paisagem" ? "paisagem" : "retrato",
+    orient: c.orient === "retrato" ? "retrato" : "paisagem",
     escala: ESCALAS.indexOf(Number(c.escala)) >= 0 ? Number(c.escala) : 0,
     checklist: (Array.isArray(c.checklist) ? c.checklist : []).filter(function (t) { return typeof t === "string" && t.trim(); }).map(function (t) { return t.trim().slice(0, 160); }).slice(0, MAX_ITENS_CHECK)
   };

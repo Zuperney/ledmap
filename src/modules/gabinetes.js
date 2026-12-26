@@ -44,10 +44,20 @@ export function limpaGab(g) {
     peso: num(g.peso, 0, 500, 0), pw: num(g.pw, 0, 10000, 0), pb: num(g.pb, 0, 10000, 0), fp: num(g.fp, 0.3, 1, 0.9),
     conector: typeof g.conector === "string" ? g.conector.trim().slice(0, 40) : "", amp: num(g.amp, 1, 125, 16),
     fonte: typeof g.fonte === "string" ? g.fonte.trim().slice(0, 160) : "",
+    porCase: Math.round(num(g.porCase, 0, 200, 0)), // quantos cabem num hard case / flight case (0 = não informado)
     placa: placa, placas: placa ? Math.round(num(g.placas, 1, 16, 1)) : 0,
     tensao: Math.round(num(g.tensao, 12, 480, 220)), ano: anoOk(g.ano), lotes: limpaLotes(g.lotes),
     aconf: g.aconf === true, origem: typeof g.origem === "string" && /^[\w.×-]{1,24}$/.test(g.origem) ? g.origem : ""
   };
+}
+
+// "3 cases + 4 gabinetes": o que sai de n gabinetes com tantos por case ("—" sem o dado)
+export function textoCases(n, porCase) {
+  if (!(porCase > 0) || !(n > 0)) return "—";
+  var c = Math.floor(n / porCase), r = n - c * porCase, l = [];
+  if (c) l.push(c + (c === 1 ? " case" : " cases"));
+  if (r) l.push(r + (r === 1 ? " gabinete" : " gabinetes"));
+  return l.join(" + ");
 }
 
 function anoOk(v) { return Math.round(num(v, 1990, 2100, 0)); }

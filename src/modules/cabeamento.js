@@ -3,7 +3,7 @@ import { cabNome, cabDe, corCab } from "./gabinetes.js";
 import { histTick } from "./historico.js";
 import { chave } from "./projetos.js";
 import { makeViewer, caixaPx } from "./visor.js";
-import { snakePorTela, esquemaDe, ordemPortas, areaRet, cortarPorArea, cabeNaPorta, diagnostico, distribuirGrupo, ESTRATEGIAS, avaliarPlano, recomendar, minimoTeorico } from "./auto-cabos.js";
+import { snakePorTela, esquemaDe, ordemPorPainel, areaRet, cortarPorArea, cabeNaPorta, diagnostico, distribuirGrupo, ESTRATEGIAS, avaliarPlano, recomendar, minimoTeorico, numerosLivres, ordemIndiferente } from "./auto-cabos.js";
 
 function m4(v) { return Math.round(v * 10000) / 10000; }
 import { SINAL_PADRAO, MAX_PORTAS_PADRAO, limpaSinal, limitePx, limpaMax, estadoCarga } from "./sinal.js";
@@ -17,7 +17,7 @@ import { limpaMateriaisCfg } from "./materiais.js";
 import { limpaEquipeCfg } from "./equipe.js";
 import { limpaPdfCfg } from "./folhas.js";
 
-let trechos = [], trechosHook = null, vj = false, genlock = false, hub = null, hubHook = null, matCfg = limpaMateriaisCfg(null), eqCfg = limpaEquipeCfg(null), pdfCfg = limpaPdfCfg(null);
+let trechos = [], trechosHook = null, vj = false, genlock = false, hub = null, hubHook = null, matCfg = limpaMateriaisCfg(null), eqCfg = limpaEquipeCfg(null), pdfCfg = emA3(null);
 let sinal, sinalScreens, maxPortas, autoCfg, CSTORE, svgK, ports, routes, nextP, activePort, oc, traceOn, orderOn, cellEl, gK, paint, linesK, viewK, btnTrace, btnOrder, btnOc;
 
 // kmsg(texto): aviso ou erro (vermelho, fica até a próxima ação); kmsg(texto, "ok"): resultado normal, em tom neutro, some em 9 s
@@ -111,11 +111,11 @@ export function setBackup(g, modo) {
 }
 
 // palco com programação de VJ (F6), guardado com o cabeamento do palco
-export function vjState() { return vj; }
+export function vjState() { return false; } // VJ e genlock deixaram de ser opções da interface; o dado salvo é mantido
 export function loadVJ(b) { vj = b === true; }
 export function setVJ(b) { vj = !!b; renderCabling(); ksave(); if (trechosHook) trechosHook(); }
 // genlock do palco (verificar fluxo): sync comum na entrada GENLOCK de todos os processadores
-export function genlockState() { return genlock; }
+export function genlockState() { return false; }
 export function loadGenlock(b) { genlock = b === true; }
 export function setGenlock(b) { genlock = !!b; renderCabling(); ksave(); if (trechosHook) trechosHook(); }
 
@@ -156,8 +156,10 @@ export function setEquipe(c) { eqCfg = limpaEquipeCfg(c); ksave(); if (trechosHo
 
 // PDF por folhas e público (Fase 5): folhas e ordem, papel, escala da planta e itens a mais do checklist
 export function pdfState() { return pdfCfg; }
-export function loadPdf(c) { pdfCfg = limpaPdfCfg(c); }
-export function setPdf(c) { pdfCfg = limpaPdfCfg(c); ksave(); if (trechosHook) trechosHook(); }
+// o relatório sai sempre em A3 deitado, como as pranchas (projetos antigos guardavam A4)
+function emA3(c) { return Object.assign(limpaPdfCfg(c), { papel: "A3", orient: "paisagem" }); }
+export function loadPdf(c) { pdfCfg = emA3(c); }
+export function setPdf(c) { pdfCfg = emA3(c); ksave(); if (trechosHook) trechosHook(); }
 // o que o hub precisa do palco aberto: Screens com painéis (processador, backup e meio físico), processadores do projeto
 // (nome, saída de fibra e entradas) e o genlock
 export function dadosHub() {
@@ -210,9 +212,11 @@ function limpaAuto(c) {
     c = c || {};
     return {
       corner: ["bl", "br", "tl", "tr"].indexOf(c.corner) >= 0 ? c.corner : "bl",
-      routing: c.routing === "zigzag" ? "zigzag" : "updown",
+      routing: ["updown", "zigzag", "updown-z", "zigzag-z"].indexOf(c.routing) >= 0 ? c.routing : "updown",
       estrategia: ["continuo", "linha", "coluna", "bloco"].indexOf(c.estrategia) >= 0 ? c.estrategia : "continuo",
       ordem: ["row", "row-serp", "col", "col-serp"].indexOf(c.ordem) >= 0 ? c.ordem : "row",
+      // canto onde entra o primeiro cabo; "" = o mesmo do caminho do cabo (projetos antigos)
+      ordemCanto: ["bl", "br", "tl", "tr"].indexOf(c.ordemCanto) >= 0 ? c.ordemCanto : "",
       // vão máximo (m) que um cabo pode atravessar na mesma linha ou coluna; 0 = só gabinetes que se encostam
       salto: (function (v) { v = Number(v); return isFinite(v) && v > 0 ? Math.min(3, Math.round(v * 20) / 20) : 0; })(c.salto),
       // true = nenhuma porta atravessa a emenda entre dois painéis (cada painel é cabeado sozinho)
@@ -221,6 +225,12 @@ function limpaAuto(c) {
   }
 
 export function setAuto(c) { autoCfg = limpaAuto(c); ksave(); }
+function cfg_routing() { return autoCfg.routing; }
+
+// painel em foco no Endereçamento: só ele é cabeado; sem foco, todos ("")
+var foco = "";
+export function focoState() { return tiles.some(function (t) { return t.id === foco; }) ? foco : ""; }
+export function setFoco(id) { foco = id || ""; renderCabling(); }
 
 // Plano da distribuição automática para o escopo ("*" = todos, "_" = sem Screen, "t:<id>" = um painel, ou id da Screen)
 // com a configuração cfg (a de autoState(), ou outra estratégia para comparar). Não mexe nas portas: só calcula.
@@ -254,34 +264,39 @@ function planoAuto(escopo, cfg) {
       });
       distribuirGrupo(g, telasG, limiteTela(t0), oc, Object.assign({}, cfg, { margem: cfgDe(t0).margem })).forEach(function (ch) { (porScreen[t0.grp || ""] = porScreen[t0.grp || ""] || []).push(ch); });
     });
-    var gi = {}, final = [];
+    var gi = {}, final = [], indiferente = true;
     groups.forEach(function (g, i) { gi[g.id] = i; });
     var eixo = cfg.ordem.split("-")[0], serp = cfg.ordem.indexOf("serp") > 0;
     Object.keys(porScreen).sort(function (a, b) { return (a in gi ? gi[a] : 1e9) - (b in gi ? gi[b] : 1e9); }).forEach(function (g) {
-      ordemPortas(porScreen[g], esquemaDe(eixo, serp, cfg.corner)).forEach(function (cs) { final.push({ grp: g, cells: cs }); });
+      var canto = cfg.ordemCanto || cfg.corner;
+      // a ordem vale sobre o mapa que se vê (posição na Screen), não sobre a posição dos painéis no palco
+      var noMapa = porScreen[g].map(function (cs) { var p = cs.map(function (c) { return { x: c.ax, y: c.ay, w: c.aw, h: c.ah }; }); p.porta = cs; p.painel = cs[0].t.pn ? "a:" + cs[0].t.pn : "t:" + cs[0].t.id; return p; });
+      if (!ordemIndiferente(noMapa, canto)) indiferente = false;
+      ordemPorPainel(noMapa, esquemaDe(eixo, serp, canto)).forEach(function (p) { final.push({ grp: g, cells: p.porta }); });
     });
-    return { alvo: alvo, cels: cels, final: final };
+    return { alvo: alvo, cels: cels, final: final, indiferente: indiferente };
   }
 
 // Distribui os gabinetes do escopo em portas automáticas, com a configuração atual.
 export function distribuirAuto(escopo) {
     var pl = planoAuto(escopo, autoCfg), alvo = pl.alvo, cels = pl.cels, final = pl.final;
-    if (!cels.length) return { portas: 0, gabinetes: 0, aviso: "Não há gabinetes nesse escopo." };
+    if (!cels.length) return { portas: 0, gabinetes: 0, aviso: "Não há gabinetes para cabear." };
     // tira os gabinetes do escopo das rotas atuais e descarta portas que ficaram vazias
     ports.forEach(function (p) { if (!p.fixa) routes[p.id] = (routes[p.id] || []).filter(function (k) { return !alvo[cellEl[k] && cellEl[k].t.id]; }); });
     ports = ports.filter(function (p) { if (routes[p.id].length) return true; delete routes[p.id]; return false; });
-    if (!ports.length) nextP = 1;
-    final.forEach(function (f) {
-      var p = { id: "p" + nextP, n: nextP, name: "" };
-      nextP++;
+    var nums = numerosLivres(ports, final.length);
+    final.forEach(function (f, i) {
+      var p = { id: "p" + nums[i], n: nums[i], name: "" };
       ports.push(p);
       routes[p.id] = f.cells.map(function (c) { return c.key; });
     });
-    setActivePort(final.length ? "p" + (nextP - final.length) : (ports.length ? ports[0].id : null));
+    ports.sort(function (a, b) { return a.n - b.n; });
+    nextP = ports.reduce(function (m, p) { return Math.max(m, p.n, Number(p.id.slice(1)) || 0); }, 0) + 1;
+    setActivePort(nums.length ? "p" + nums[0] : (ports.length ? ports[0].id : null));
     ksave();
     var estouro = resumoScreens(groups).filter(function (x) { return x.usadas + x.bkPortas > x.max; }), peq = 0, sal = 0;
     final.forEach(function (f) { var d = diagRota(f.cells.map(function (c) { return c.key; })); if (d.pequena) peq++; sal += d.saltos; });
-    return { portas: final.length, gabinetes: cels.length, pequenas: peq, saltos: sal, travadas: ports.filter(function (p) { return p.fixa; }).length, aviso: estouro.length ? "Passou do limite de portas em: " + estouro.map(function (x) { return x.nome + " (" + (x.usadas + x.bkPortas) + " de " + x.max + ")"; }).join(", ") + "." : "" };
+    return { portas: final.length, gabinetes: cels.length, ordemIndiferente: pl.indiferente, pequenas: peq, saltos: sal, travadas: ports.filter(function (p) { return p.fixa; }).length, aviso: estouro.length ? "Passou do limite de portas em: " + estouro.map(function (x) { return x.nome + " (" + (x.usadas + x.bkPortas) + " de " + x.max + ")"; }).join(", ") + ". Passe painéis para outro processador ou escolha um maior." : "" };
   }
 
 // Assistente de distribuição: roda as quatro estratégias no escopo, com o resto da configuração atual, e devolve os
@@ -291,7 +306,7 @@ export function compararEstrategias(escopo) {
     var resultados = ESTRATEGIAS.map(function (e) {
       var pl = planoAuto(escopo, Object.assign({}, autoCfg, { estrategia: e }));
       if (!cels) cels = pl.cels;
-      return Object.assign({ estrategia: e }, avaliarPlano(pl.final.map(function (f) { return f.cells; }), limDe, margemDe));
+      return Object.assign({ estrategia: e }, avaliarPlano(pl.final.map(function (f) { return f.cells; }), limDe, margemDe, cfg_routing()));
     });
     if (!cels.length) return { gabinetes: 0, minimo: 0, resultados: [], recomendada: "", motivo: "" };
     var rec = recomendar(resultados);
@@ -329,7 +344,8 @@ export function kflush() {
 
 export function portById(id) { for (var i = 0; i < ports.length; i++) if (ports[i].id === id) return ports[i]; return null; }
 
-export function pname(p) { return p.name.trim() || "Porta " + p.n; }
+// o nome padrão é curto ("P3") para não poluir o desenho; projetos antigos gravaram "Porta 3" e aparecem igual
+export function pname(p) { var n = p.name.trim(); return !n || /^Porta \d+$/.test(n) ? "P" + p.n : n; }
 
 export function pcolor(p) { return "hsl(" + Math.round((p.n * 137.508) % 360) + ", 72%, 48%)"; }
 
@@ -353,7 +369,7 @@ function cellFis(k) {
 export function diagRota(route) {
     if (!route.length) return { saltos: 0, pequena: false };
     var t = cellEl[route[0]].t, cap = Math.max(1, Math.floor(limiteRota(route) / cabPx(t)));
-    return diagnostico(route.map(cellFis), cap);
+    return diagnostico(route.map(cellFis), cap, autoCfg.routing);
   }
 
 // junta outra porta na porta ativa, na ordem em que as pontas se encostam (se couber no limite)
@@ -444,7 +460,8 @@ export function renderCabling() {
     if (quadroK) { cancelAnimationFrame(quadroK); quadroK = 0; }
     var bb = tiles.length ? bbox(tiles) : { x: 0, y: 0, w: 2000, h: 1000 }; // projeto sem painel: vista vazia
     svgK.setAttribute("viewBox", [bb.x - 100, bb.y - 100, bb.w + 200, bb.h + 200].join(" "));
-    tiles.forEach(function (t) { gK[t.id].setAttribute("transform", "translate(" + t.cx + " " + t.cy + ")"); });
+    var fc = focoState();
+    tiles.forEach(function (t) { gK[t.id].setAttribute("transform", "translate(" + t.cx + " " + t.cy + ")"); gK[t.id].classList.toggle("foco", t.id === fc); gK[t.id].classList.toggle("fora-foco", !!fc && t.id !== fc); });
     var o = owners(), assigned = 0, cores = {};
     ports.forEach(function (p) { cores[p.id] = pcolor(p); });
     Object.keys(cellEl).forEach(function (k) {
@@ -487,14 +504,33 @@ function renderLinhas(geo) {
         var ql = res(cellEl[route[route.length - 1]].t), last = pts[pts.length - 1];
         el("circle", { "class": "kend", cx: last[0], cy: last[1], r: ql.u * 0.2, stroke: col }, g);
       }
-      var tg = el("text", { "class": "ktag" + (estoura ? " bad" : ""), x: pts[0][0] + q0.u * 0.3, y: pts[0][1] - q0.u * 0.3, "font-size": q0.u * 0.5, "stroke-width": q0.u * 0.15 }, g);
+      // o nome fica sobre a própria porta: à direita do início ou, se o cabo entra pela direita, à esquerda
+      var meio = pts.reduce(function (s, a) { return s + a[0]; }, 0) / pts.length, lado = pts[0][0] > meio + 1 ? -1 : 1;
+      var tg = el("text", { "class": "ktag" + (estoura ? " bad" : ""), "text-anchor": lado < 0 ? "end" : "start", x: pts[0][0] + lado * q0.u * 0.3, y: pts[0][1] - q0.u * 0.3, "font-size": q0.u * 0.5, "stroke-width": q0.u * 0.15 }, g);
       tg.textContent = tag;
     });
     Object.keys(linhasK).forEach(function (pid) { if (!vivas[pid]) { linhasK[pid].g.remove(); delete linhasK[pid]; } });
   }
 
+// barra de portas no pé do desenho: um conector por porta e um "+" no fim
+function barraPortas() {
+    var barra = document.getElementById("k-pbar");
+    if (!barra.mais) {
+      barra.mais = document.createElement("button"); barra.mais.type = "button"; barra.mais.className = "kpi mais";
+      barra.mais.textContent = "+"; barra.mais.title = "Nova porta"; barra.mais.setAttribute("aria-label", "Nova porta");
+      barra.mais.addEventListener("click", function () { document.getElementById("k-new").click(); });
+    }
+    return barra;
+  }
+
 function renderPorts(geo) {
-    var box = document.getElementById("ports"), vivas = {};
+    var box = document.getElementById("ports"), vivas = {}, barra = barraPortas(), fc = focoState();
+    // o ícone de cada porta no pé do desenho; as que não passam pelo painel em foco ficam apagadas
+    function porIcone(bt, route, act) {
+      bt.ic.setAttribute("aria-pressed", String(act));
+      bt.ic.classList.toggle("fora", !!fc && route.length > 0 && !route.some(function (k) { return k.indexOf(fc + ":") === 0; }));
+      barra.appendChild(bt.ic);
+    }
     ports.forEach(function (p) {
       var route = routes[p.id], LIMIT = limiteRota(route), MG = margemRota(route), act = p.id === activePort;
       vivas[p.id] = 1;
@@ -502,6 +538,7 @@ function renderPorts(geo) {
       if (bt && bt.sig === sig) {
         bt.b.setAttribute("aria-pressed", String(act));
         box.appendChild(bt.b);
+        porIcone(bt, route, act);
         return;
       }
       var st = portState(route);
@@ -524,11 +561,24 @@ function renderPorts(geo) {
       b.appendChild(sw); b.appendChild(nm); b.appendChild(pill); b.appendChild(mt); b.appendChild(bar);
       var pid = p.id;
       b.addEventListener("click", function () { setActivePort(pid); });
-      if (bt) bt.b.remove();
-      botoesK[p.id] = { sig: sig, b: b };
+      var ic = document.createElement("button"); ic.type = "button";
+      var pct = Math.round(st.load / LIMIT * 100);
+      ic.className = "kpi " + st.cls + (route.length ? "" : " vazia");
+      ic.style.setProperty("--c", pcolor(p));
+      ic.title = pname(p) + " · " + (route.length ? mt.textContent : "vazia");
+      ic.setAttribute("aria-label", ic.title);
+      ic.innerHTML = '<svg viewBox="0 0 24 22" width="30" height="27" aria-hidden="true"><path d="M3 2h18v13h-4v3h-3v2h-4v-2H7v-3H3z"/></svg><b></b><i><u></u></i>';
+      ic.querySelector("b").textContent = p.n;
+      ic.querySelector("u").style.width = Math.min(100, pct) + "%";
+      ic.addEventListener("click", function () { setActivePort(pid); });
+      if (bt) { bt.b.remove(); bt.ic.remove(); }
+      botoesK[p.id] = { sig: sig, b: b, ic: ic };
       box.appendChild(b);
+      porIcone(botoesK[p.id], route, act);
     });
-    Object.keys(botoesK).forEach(function (pid) { if (!vivas[pid]) { botoesK[pid].b.remove(); delete botoesK[pid]; } });
+    Object.keys(botoesK).forEach(function (pid) { if (!vivas[pid]) { botoesK[pid].b.remove(); botoesK[pid].ic.remove(); delete botoesK[pid]; } });
+    barra.hidden = !ports.length || !tiles.length;
+    barra.appendChild(barra.mais);
   }
 
 export function setActivePort(id) {
@@ -536,7 +586,7 @@ export function setActivePort(id) {
     var p = portById(id);
     document.getElementById("k-detail").hidden = !p;
     if (p) {
-      document.getElementById("k-name").value = p.name;
+      document.getElementById("k-name").value = pname(p);
       var lk = document.getElementById("k-plock"); // o Travar da porta (o k-lock é o da vista, na faixa de baixo)
       lk.textContent = p.fixa ? "Destravar porta" : "Travar porta"; lk.setAttribute("aria-pressed", String(!!p.fixa));
       var js = document.getElementById("k-join");
@@ -611,7 +661,7 @@ export function init() {
   nextP = 1;
   activePort = null;
   oc = false;
-  traceOn = true;
+  traceOn = false;
   orderOn = true;
   cellEl = {};
   gK = {};
@@ -665,14 +715,14 @@ export function init() {
           return true;
         });
       });
-      if (!ports.length) { ports.push({ id: "p1", n: 1, name: "Porta 1" }); nextP = 2; }
+      if (!ports.length) { ports.push({ id: "p1", n: 1, name: "P1" }); nextP = 2; }
       ports.forEach(function (p) { if (!routes[p.id]) routes[p.id] = []; });
       activePort = ports[0].id;
     })();
   document.getElementById("k-caps").textContent = capsText();
   svgK.addEventListener("pointerdown", function (e) {
       var key = keyOf(e.target);
-      if (!key || (e.button && e.button > 0)) return;
+      if (!traceOn || !key || (e.button && e.button > 0)) return; // sem Traçar, o clique só foca o painel (abaixo)
       if (!activePort) { kmsg("Crie uma porta para começar o cabeamento."); return; }
       paint = { down: key, last: key, moved: false, added: false };
       if (!owners()[key]) paint.added = tryAppend(key);
@@ -699,16 +749,29 @@ export function init() {
       ksave();
     });
   svgK.addEventListener("pointercancel", function () { paint = null; });
+  // com o Traçar desligado, um clique (sem arrastar) põe o painel em foco; de novo, ou no vazio, tira
+  var toque = null;
+  svgK.parentNode.addEventListener("pointerdown", function (e) { toque = !traceOn && !e.button ? { x: e.clientX, y: e.clientY } : null; }, true);
+  svgK.parentNode.addEventListener("pointerup", function (e) {
+      var d = toque; toque = null;
+      if (!d || Math.abs(e.clientX - d.x) + Math.abs(e.clientY - d.y) > 5) return;
+      var alvo = document.elementFromPoint(e.clientX, e.clientY), key = keyOf(alvo), own = key && owners()[key];
+      var id = key ? cellEl[key].t.id : "";
+      setFoco(id && id !== focoState() ? id : "");
+      if (own) setActivePort(own.pid);
+    }, true);
   viewK = makeViewer(svgK.parentNode, svgK,
     { label: "k-zlabel", lock: "k-lock", zin: "k-zin", zout: "k-zout", zfit: "k-zfit" },
     function () { paint = null; }, undefined,
     function () { return tiles.length ? caixaPx(tiles) : null; });
   document.getElementById("k-new").addEventListener("click", function () {
-      var p = { id: "p" + nextP, n: nextP, name: "Porta " + nextP };
+      var p = { id: "p" + nextP, n: nextP, name: "P" + nextP };
       nextP++;
       ports.push(p);
       routes[p.id] = [];
+      if (!traceOn) { traceOn = true; applyTrace(); } // porta nova à mão: já pode traçar
       setActivePort(p.id);
+      kmsg("Toque ou arraste sobre os gabinetes, na ordem em que o cabo passa.", "ok");
       ksave();
     });
   document.getElementById("k-name").addEventListener("input", function (e) {
@@ -761,7 +824,7 @@ export function init() {
       ksave();
     });
   btnTrace = document.getElementById("k-trace");
-  btnTrace.addEventListener("click", function () { traceOn = !traceOn; applyTrace(); });
+  btnTrace.addEventListener("click", function () { traceOn = !traceOn; applyTrace(); kmsg(traceOn ? "Traçar ligado: toque ou arraste sobre os gabinetes, na ordem do cabo, para a porta selecionada." : "Traçar desligado: clicar num painel o põe em foco.", "ok"); });
   btnOrder = document.getElementById("k-order");
   btnOrder.addEventListener("click", function () {
       orderOn = !orderOn;

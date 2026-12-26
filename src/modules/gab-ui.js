@@ -10,7 +10,7 @@ import { preencherCabs, commitAndReload } from "./telas.js";
 import { curTab, showTab } from "./abas.js";
 
 var atual = null, doAdd = false, abaAnterior = "m", origemNova = "";
-var CAMPOS = { marca: "g-marca", nome: "g-nome", rx: "g-rx", ry: "g-ry", mw: "g-mw", mh: "g-mh", peso: "g-peso", pw: "g-pw", pb: "g-pb", fp: "g-fp", tensao: "g-tensao", ano: "g-ano", conector: "g-con", amp: "g-amp", fonte: "g-fonte", placa: "g-placa", placas: "g-placas" };
+var CAMPOS = { marca: "g-marca", nome: "g-nome", rx: "g-rx", ry: "g-ry", mw: "g-mw", mh: "g-mh", peso: "g-peso", pw: "g-pw", pb: "g-pb", fp: "g-fp", tensao: "g-tensao", ano: "g-ano", conector: "g-con", amp: "g-amp", fonte: "g-fonte", placa: "g-placa", placas: "g-placas", porCase: "g-case" };
 
 function $(id) { return document.getElementById(id); }
 function emUso(id) { return tiles.some(function (t) { return cabDe(t).id === id; }); }
@@ -72,7 +72,7 @@ function opcoesPitch(todos) {
 
 function textoSub(g) {
   return g.rx + " × " + g.ry + " px · " + nf(Math.round(g.mw * 1000)) + " × " + nf(Math.round(g.mh * 1000)) + " mm · pitch " + fmt(pitchMm(g)) + " mm" +
-    (g.ano ? " · " + g.ano : "") + " · " + (g.pw ? nf(g.pw) + " W" : "sem potência") + (g.placa ? " · " + (g.placas > 1 ? g.placas + "× " : "") + g.placa : "");
+    (g.ano ? " · " + g.ano : "") + " · " + (g.pw ? nf(g.pw) + " W" : "sem potência") + (g.porCase ? " · " + g.porCase + " por case" : "") + (g.placa ? " · " + (g.placas > 1 ? g.placas + "× " : "") + g.placa : "");
 }
 
 function pill(txt) { var u = document.createElement("span"); u.className = "pill"; u.textContent = txt; return u; }
@@ -185,7 +185,7 @@ function editar(g, modo) {
     if (k === "nome" && modo === "copia") v = (v + " (cópia)").slice(0, 60);
     if (k === "placas" && !(v > 0)) v = 1;
     if (k === "tensao" && !(v > 0)) v = 220;
-    if (k === "ano" && !(v > 0)) v = "";
+    if ((k === "ano" || k === "porCase") && !(v > 0)) v = "";
     $(CAMPOS[k]).value = v == null ? "" : v;
   });
   $("g-lotes").textContent = "";

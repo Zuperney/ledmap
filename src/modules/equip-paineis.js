@@ -203,7 +203,9 @@ export function faceCartao(d, op) {
 }
 // A frente num <svg> próprio (Montador: biblioteca, slots e o cartão arrastado)
 export function faceCartaoSVG(d, op) {
-  return '<svg class="mh-fp" viewBox="0 0 260 ' + alturaFace(d) + '" preserveAspectRatio="xMidYMid meet" role="img" aria-label="' + String(d.n).replace(/"/g, "&quot;") + '">' + faceCartao(d, Object.assign({ semFundo: true }, op)) + "</svg>";
+  var a = alturaFace(d), pe = op && op.vertical, face = faceCartao(d, Object.assign({ semFundo: true }, op));
+  return '<svg class="mh-fp" viewBox="0 0 ' + (pe ? a + " 260" : "260 " + a) + '" preserveAspectRatio="' + (pe ? "none" : "xMidYMid meet") + '" role="img" aria-label="' + String(d.n).replace(/"/g, "&quot;") + '">' +
+    (pe ? '<g transform="translate(' + a + ',0) rotate(90)">' + face + "</g>" : face) + "</svg>";
 }
 
 // estado de cada conector de um cartão no chassi: portas de saída LED numeradas pela ordem dos cartões (base = portas dos
@@ -232,6 +234,26 @@ function visiveis(lista, slots) {
   return lista.slice(0, Math.max(1, ult));
 }
 
+// chassi de slots em pé (H9): a frente de cada cartão girada 90°; a RJ45 toma a largura de dois slots
+var VK = 0.8, VS = 48 * VK + 2;
+function painelVertical(m, L, slots, estado, ext, fila, base) {
+  var s = "", x = 10, y = 24, alt = 260 * VK, larg = 0;
+  L.grupos.forEach(function (g, fila_) {
+  if (fila_) y += alt + 24;
+  x = 10;
+  g[1].forEach(function (sl) {
+    if (ext[sl.id]) return;
+    var d = cartaoH(slots[sl.id]), w = (d && d.u === 2 ? 2 : 1) * VS - 2;
+    s += rotulo(sl.rot, x + w / 2, y - 6, { tam: 9, peso: 600 }) + baia(x, y, w, alt, !d);
+    if (d) s += '<g transform="translate(' + Math.round((x + w) * 100) / 100 + "," + y + ") rotate(90) scale(" + VK + "," + Math.round(w / alturaFace(d) * 1000) / 1000 + ')">' +
+      faceCartao(d, { semFundo: true, estado: estadoNoChassi(d, sl.rot, base[sl.id] || 0, estado, fila) }) + "</g>";
+    x += w + 2;
+  });
+  larg = Math.max(larg, x);
+  });
+  return chassi(s, { x: 0, y: 0, w: larg + 8, h: y + alt + 10 }, { rotulo: "Painel traseiro do " + m.modelo, classe: "eq-svg eq-h" });
+}
+
 // SVG do chassi da série H com os cartões (slots = { "I-1": id do cartão, ... }) e o estado
 export function painelH(m, slots, estado) {
   var L = layout(m);
@@ -239,6 +261,7 @@ export function painelH(m, slots, estado) {
   slots = slots || {}; estado = estado || {};
   var ext = extensoes(m, slots), fila = filaDeEntradas(estado.entradas), base = {}, acc = 0;
   L.slots.forEach(function (s) { var d = cartaoH(slots[s.id]), c = d && d.led && cartaoPorId(d.led); if (c) { base[s.id] = acc; acc += c.portas; } });
+  if (L.vertical) return painelVertical(m, L, slots, estado, ext, fila, base);
   var s = "", y0 = 10, colX = 10, alt = 0;
   L.grupos.forEach(function (g) {
     var vis = L.fisico ? g[1] : visiveis(g[1], slots), y = y0, col = "", lx = colX + FAIXA_W + 6, bx = lx + ROT_W + 4;

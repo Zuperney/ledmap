@@ -7,6 +7,7 @@ import { curTab } from "./abas.js";
 import { pmsg } from "./exportar.js";
 import { planoMisto, sugerirComplemento, descreverEixo } from "./misto.js";
 import { formarGrupo } from "./grupos.js";
+import { esquecerPaineis } from "./composicao.js";
 
 let KEY_REOPEN, KEY_PEND, addModal, aName, aW, aH, aPrev, aErr, editando = null;
 
@@ -131,6 +132,7 @@ export function excluirPaineis(ids) {
     if (!ids.length) return;
     var prevEx = EXTRAS;
     set_EXTRAS(EXTRAS.filter(function (e) { return ids.indexOf(e.id) < 0; }));
+    esquecerPaineis(ids);
     Object.keys(routes).forEach(function (pid) {
       routes[pid] = routes[pid].filter(function (k) { return ids.indexOf(k.split(":")[0]) < 0; });
     });

@@ -1,8 +1,10 @@
 // Processadores do projeto (Fase 3 do roadmap, F2): aba com a lista, o catálogo de modelos e a ficha, e a escolha do processador de cada
 // Screen (painel Sinal do Cabeamento e aba Screen). O catálogo e as contas ficam em processadores.js. Na série H, os
 // cartões de cada slot se montam na vista do Montador (serie-h.js e serie-h-ui.js).
-import { groups, groupById, save, nf } from "./core.js";
-import { twoStep, renderCabling, vjState, setBackup, usoProcessadores } from "./cabeamento.js";
+import { groups, groupById, save, nf, tiles } from "./core.js";
+import { colocarNaScreen } from "./screen-cartao.js";
+import { twoStep, renderCabling, vjState, setBackup, usoProcessadores, resumoScreens } from "./cabeamento.js";
+import { desenhoBackup } from "./backup.js";
 import { TIPOS, ORIGENS, PAPEIS, tipoPorId, proximoIdEntrada, nomeEntrada, verificarEntradas, MAX_ENTRADAS } from "./entradas.js";
 import { fluxoDasEntradas } from "./fluxo.js";
 import { sinalState } from "./cabeamento.js";
@@ -11,12 +13,12 @@ import { CATALOGO, modeloPorId, limpaProcessador, resolver } from "./processador
 import { slotsIniciais, migrarSlots, derivar, textoMontagem } from "./serie-h.js";
 import { abrirMontador, fecharMontador, soltarEscolha, mostrarAviso } from "./serie-h-ui.js";
 import { pmsg } from "./exportar.js";
-import { curTab, showTab } from "./abas.js";
+import { curTab, showTab, aoMudarAba } from "./abas.js";
 import { estadoDoProcessador } from "./equip-paineis.js";
 import { equipDoModelo } from "./equip-ui.js";
 
 // slotsForm: os cartões da série H no formulário (gravados só no Salvar); modeloForm: o modelo de quando foram montados
-var atual = null, paraScreen = "", abaAnterior = "m", ents = [], prev = "", slotsForm = null, modeloForm = "", foraMsg = "";
+var abrindo = false, atual = null, paraScreen = "", abaAnterior = "m", ents = [], prev = "", slotsForm = null, modeloForm = "", foraMsg = "";
 function $(id) { return document.getElementById(id); }
 // vistas da ficha: "lista" (nada aberto), "form" (a ficha) ou "rack" (o Montador, que ocupa a aba toda, sem a lista)
 function vista(v) {
@@ -93,6 +95,7 @@ function desenharLista() {
   var box = $("proc-lista");
   box.textContent = "";
   $("proc-g-proj").textContent = "Neste projeto (" + lista().length + ")";
+  desenharBackup();
   lista().forEach(function (p) {
     var r = resolver(p), b = document.createElement("button");
     b.type = "button"; b.className = "grow" + (atual && atual.id === p.id ? " sel" : "");
@@ -107,6 +110,47 @@ function desenharLista() {
     box.appendChild(li);
   });
   if (!box.children.length) { var e = document.createElement("p"); e.className = "empty"; e.textContent = "Nenhum processador ainda. Sem processador, cada Screen usa o máximo manual de portas do painel Sinal."; box.appendChild(e); }
+}
+
+// backup de porta de cada Screen, escolhido aqui (é o mesmo dado do painel do Endereçamento), com o desenho da ligação
+function desenharBackup() {
+  var box = $("proc-backup"), telas = resumoScreens(groups).filter(function (x) { return x.id; });
+  box.textContent = "";
+  $("proc-g-bk").hidden = !telas.length || !lista().length;
+  if ($("proc-g-bk").hidden) return;
+  var nome = function (p) { var r = resolver(p); return r ? r.nome : p.nome || p.modelo; };
+  telas.forEach(function (x) {
+    var d = document.createElement("div"); d.className = "bk-card";
+    var t = document.createElement("strong"); t.textContent = x.nome; d.appendChild(t);
+    var outros = lista().filter(function (p) { return p.id !== x.processador; });
+    var modo = x.backup, emOutro = !!modo && modo !== "mesmo";
+    var ops = document.createElement("div"); ops.className = "bk-ops";
+    function op(rot, ligado, valor, desligado) {
+      var b = document.createElement("button"); b.type = "button"; b.textContent = rot; b.disabled = !!desligado;
+      b.setAttribute("aria-pressed", String(ligado));
+      b.addEventListener("click", function () { escolherBackup(x.id, valor); desenharLista(); });
+      ops.appendChild(b);
+    }
+    // "em outro" começa pelo processador sem Screen própria (o que costuma estar ali de reserva)
+    var livre = outros.filter(function (p) { return !groups.some(function (g) { return g.processador === p.id; }); })[0] || outros[0];
+    op("Sem backup", !modo, "");
+    op("No mesmo", modo === "mesmo", "mesmo");
+    op("Em outro", emOutro, emOutro ? modo : livre ? livre.id : "", !livre);
+    d.appendChild(ops);
+    if (emOutro && outros.length > 1) {
+      var sel = document.createElement("select"); sel.setAttribute("aria-label", "Processador de backup da Screen " + x.nome);
+      outros.forEach(function (p) { var o = document.createElement("option"); o.value = p.id; o.textContent = nome(p); sel.appendChild(o); });
+      sel.value = modo;
+      sel.addEventListener("change", function () { escolherBackup(x.id, sel.value); desenharLista(); });
+      d.appendChild(sel);
+    }
+    var bk = emOutro ? lista().filter(function (p) { return p.id === modo; })[0] : null;
+    var fig = document.createElement("div");
+    fig.innerHTML = desenhoBackup(modo, x.proc ? x.proc.nome : "Processador", bk ? nome(bk) : "");
+    d.appendChild(fig);
+    var p = document.createElement("p"); p.textContent = x.backupTxt + (livre ? "" : " Para ligar o backup em outro, adicione um segundo processador."); d.appendChild(p);
+    box.appendChild(d);
+  });
 }
 
 // catálogo de modelos (só leitura): "Usar" abre a ficha de um processador novo com aquele modelo
@@ -327,8 +371,20 @@ function salvar() {
   if (i >= 0) l.splice(i, 0, p); else l.push(p);
   if (!setProcessadores(l)) { $("pr-err").textContent = "Não consegui gravar neste navegador."; return; }
   if (paraScreen) { escolherProcessador(paraScreen, p.id); pmsg(r.nome + " ligado à Screen."); sair(); return; }
-  pmsg(r.nome + (atual ? " atualizado." : " adicionado. Escolha a Screen dele no painel Sinal ou na aba Screen."));
+  pmsg(r.nome + (atual ? " atualizado." : " adicionado." + ligarSoltos(p.id)));
   atual = null; vista(false); desenharLista();
+}
+
+// processador novo define as Screens: os painéis soltos viram uma Screen dele; sem soltos, pega as Screens sem processador
+function ligarSoltos(pid) {
+  var soltos = tiles.filter(function (t) { return !t.grp; }).map(function (t) { return t.id; });
+  if (soltos.length) {
+    escolherProcessador(colocarNaScreen(soltos, "__nova"), pid);
+    return " " + soltos.length + (soltos.length === 1 ? " painel ligado" : " painéis ligados") + " a ele. Siga para o Endereçamento.";
+  }
+  var livres = groups.filter(function (g) { return !g.processador && tiles.some(function (t) { return t.grp === g.id; }); });
+  livres.forEach(function (g) { escolherProcessador(g.id, pid); });
+  return livres.length ? " Ligado às Screens que estavam sem processador." : tiles.length ? " Mova para a Screen dele os painéis que ele vai alimentar." : " Monte os painéis no Palco para ligar a ele.";
 }
 
 function excluir() {
@@ -354,7 +410,7 @@ export function abrirProcessadores(opcoes) {
   paraScreen = opcoes.paraScreen || "";
   if (curTab !== "o") abaAnterior = curTab;
   desenharLista(); desenharModelos();
-  showTab("o");
+  abrindo = true; showTab("o"); abrindo = false;
   if (paraScreen) editar(null, opcoes.sugestao);
   else { atual = null; vista(false); }
 }
@@ -365,6 +421,12 @@ function sair() { limparForm(); desenharLista(); showTab(abaAnterior); }
 export function init() {
   preencherModelos();
   desenharModelos();
+  desenharLista();
+  // chegando pelo passo 1 (barra do Sinal, rodapé ou ao abrir o app): lista limpa e em dia
+  aoMudarAba(function (w, anterior) {
+    if (w !== "o" || anterior === "o" || abrindo) return;
+    paraScreen = ""; atual = null; vista(false); desenharLista(); desenharModelos();
+  });
   $("pr-modelo").addEventListener("change", function () { slotsParaModelo(modeloPorId($("pr-modelo").value)); ficha(); });
   ["pr-reserva", "pr-nome"].forEach(function (id) { $(id).addEventListener("input", ficha); $(id).addEventListener("change", ficha); });
   $("pr-montar").addEventListener("click", abrirRack);
